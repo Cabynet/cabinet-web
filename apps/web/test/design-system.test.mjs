@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL("../src/", import.meta.url))
 const walk = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)])
 // Flat internal seams are intentional. A new exception requires a design review.
 const flat = {
+  // The mobile preview fills the screen and gains rounded corners on desktop.
+  "app/cabinet/components/bookmark-webview.tsx": { "rounded-none": 1 },
   "components/ui/input-group.tsx": { "rounded-none": 2 },
   // The editor's isolated Base UI controls have the same joined input/calendar seams.
   "components/editor/ui/input-group.tsx": { "rounded-none": 2 },

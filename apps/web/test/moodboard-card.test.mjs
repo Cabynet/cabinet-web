@@ -79,11 +79,18 @@ test("PDF cards use the loaded document page ratio instead of a fixed frame", ()
   }
 })
 
-test("all card densities give links, notes, and files a minimum height", () => {
+test("cards with previews and notes have a minimum height", () => {
   for (const density of ["visual", "comfortable", "compact"]) {
-    for (const bookmark of [link, { type: "NOTE", title: "Short note", notes: "One line." }, { title: "File", url: "https://cdn.example.com/file.zip" }, { title: "PDF", url: "https://cdn.example.com/file.pdf" }]) {
+    for (const bookmark of [link, { type: "NOTE", title: "Short note", notes: "One line." }, { title: "PDF", url: "https://cdn.example.com/file.pdf" }]) {
       assert.match(render(bookmark, density), /data-slot="card"[^>]*class="[^"]*\bmin-h-52\b/)
     }
+  }
+})
+
+test("files without previews use a compact card in detailed densities", () => {
+  const file = { title: "File", url: "https://cdn.example.com/file.zip" }
+  for (const density of ["comfortable", "compact"]) {
+    assert.doesNotMatch(render(file, density), /data-slot="card"[^>]*class="[^"]*\bmin-h-52\b/)
   }
 })
 
