@@ -174,6 +174,7 @@ export function FolderTree({
         <button
           type="button"
           aria-current={isSelected ? "page" : undefined}
+          title={folder.name}
           onClick={() => onSelectFolder(folder.id)}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
         >

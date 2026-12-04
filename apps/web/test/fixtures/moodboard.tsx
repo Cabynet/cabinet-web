@@ -19,12 +19,27 @@ const initial = Array.from({ length: 24 }, (_, i) => ({
   description: i % 2 ? "A description for this bookmark." : "",
   tags: [], isPinned: false,
 }))
+const worst = initial.slice(0, 4).map((item, i) => ({
+  ...item,
+  title: ["Internationalization and accessibility guidelines for enterprise onboarding across multiple regions", "Benachrichtigungseinstellungen", "J", "نور الهدى عبد الرحمن 👩🏽‍💻"][i]!,
+  url: i === 1 ? "https://sub.department.region.example.test/workspaces/project/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved" : item.url,
+  description: i === 0 ? "A practical guide to accessibility, localization, keyboard navigation, and responsive layouts for teams working across multiple time zones." : "",
+  tags: i === 2 ? [{ id: "long", name: "customer-feedback-from-enterprise-onboarding" }] : [],
+  imageUrl: i === 3 ? "" : item.imageUrl,
+}))
+const datasets = { demo: initial, worst, empty: [], one: worst.slice(0, 1), large: Array.from({ length: 1000 }, (_, i) => ({ ...worst[i % worst.length]!, id: `stress-${i}` })) }
+type Dataset = keyof typeof datasets
+const datasetFromUrl = (): Dataset => {
+  const value = new URLSearchParams(window.location.search).get("data")
+  return value && value in datasets ? value as Dataset : "demo"
+}
 const noop = () => {}
 const queryClient = new QueryClient()
 const router = { push: noop, replace: noop, back: noop, forward: noop, refresh: noop, hmrRefresh: noop, prefetch: async () => {} } satisfies AppRouterInstance
 
 function Fixture() {
-  const [bookmarks, setBookmarks] = React.useState(initial)
+  const [dataset, setDataset] = React.useState<Dataset>(datasetFromUrl)
+  const [bookmarks, setBookmarks] = React.useState(() => datasets[datasetFromUrl()])
   const { sort, handleSortChange } = useCabinetFilters([])
   const [columns, setColumns] = React.useState(3)
   const [trash, setTrash] = React.useState(false)
@@ -35,6 +50,16 @@ function Fixture() {
   return (
     <QueryClientProvider client={queryClient}><AppRouterContext.Provider value={router}>
     <SidebarProvider style={{ display: "block" }}><TooltipProvider>
+      <div aria-label="Test data" style={{ position: "fixed", bottom: 8, left: "50%", transform: "translateX(-50%)", zIndex: 9999, display: "flex", background: "#ddd", padding: 4, borderRadius: 8, font: "12px system-ui" }}>
+        {(Object.keys(datasets) as Dataset[]).map((key) => <button key={key} type="button" aria-pressed={dataset === key} style={{ padding: "6px 8px", background: dataset === key ? "white" : "transparent", borderRadius: 5 }} onClick={() => {
+          setDataset(key)
+          setBookmarks(datasets[key])
+          setSelected([])
+          const url = new URL(window.location.href)
+          url.searchParams.set("data", key)
+          window.history.replaceState(null, "", url)
+        }}>{key === "demo" ? "Demo data" : key === "worst" ? "Worst case" : key === "large" ? "1,000 rows" : key === "one" ? "One" : "Empty"}</button>)}
+      </div>
       <BookmarkViewControls sort={sort} onSortChange={handleSortChange} viewMode="moodboard" onViewModeChange={noop} />
       <output id="sort">{sort}</output>
       <button onClick={() => { setBookmarks(initial); setDrop(""); setSelected([]) }}>Reset</button>

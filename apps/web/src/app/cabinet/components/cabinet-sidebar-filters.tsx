@@ -6,7 +6,6 @@ import { authClient } from "@/lib/auth-client"
 import { useForm } from "@tanstack/react-form"
 import { useQueryClient } from "@tanstack/react-query"
 import * as z from "zod"
-import { FolderDialog } from "./folder-dialog"
 import { TagDialog } from "./tag-dialog"
 import {
   BookmarkSimple,
@@ -23,6 +22,7 @@ import {
   Moon,
   Desktop,
   SignOut,
+  X,
 } from "@phosphor-icons/react"
 import { AXIOS_INSTANCE } from "@/lib/api-client"
 import { toast } from "@/components/ui/sonner"
@@ -31,7 +31,7 @@ import {
   SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup,
   SidebarGroupLabel, SidebarGroupAction, SidebarGroupContent,
   SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuBadge,
-  SidebarTrigger, useSidebar,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { CabinetBrand } from "@/components/cabinet-brand"
 import { SidebarTags } from "./sidebar-tags"
@@ -66,10 +66,7 @@ interface SidebarFiltersProps {
   tags: any[]
   onDeleteTag: (id: string) => void
   onCreateTag?: (name: string) => Promise<void>
-  isFolderModalOpen: boolean
   setIsFolderModalOpen: (open: boolean) => void
-  folderToEdit: any
-  folderForm: any
   onEditFolder: (folder: any) => void
   onDeleteFolder: (id: string) => void
   onCreateSubfolder?: (parentId: string) => void
@@ -84,7 +81,6 @@ interface SidebarFiltersProps {
   healthSummary?: any
   resetFolderForm: () => void
   onItemSelect?: () => void
-  viewSection?: "all" | "folders" | "library"
   onDropBookmarkToFolder?: (folderId: string, bookmarkIds: string[]) => void
   onLeaveFolder?: (folder: any) => void
 }
@@ -128,10 +124,7 @@ export function CabinetSidebarFilters({
   tags,
   onDeleteTag,
   onCreateTag,
-  isFolderModalOpen,
   setIsFolderModalOpen,
-  folderToEdit,
-  folderForm,
   onEditFolder,
   onDeleteFolder,
   onCreateSubfolder,
@@ -146,12 +139,11 @@ export function CabinetSidebarFilters({
   healthSummary,
   resetFolderForm,
   onItemSelect,
-  viewSection = "all",
   onDropBookmarkToFolder,
   onLeaveFolder,
 }: SidebarFiltersProps) {
   const router = useRouter()
-  const { isMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const { theme, setTheme } = useTheme()
   const { data: session } = authClient.useSession()
   const currentUser = userProp !== undefined ? userProp : session?.user
@@ -222,12 +214,19 @@ export function CabinetSidebarFilters({
     <nav data-bookmark-sidebar aria-label="Library navigation" className="flex h-full min-h-0 w-full flex-col">
       <SidebarHeader className="flex min-h-16 flex-row items-center justify-between px-4 py-3">
         <CabinetBrand />
-        <SidebarTrigger className="size-11 shrink-0 md:hidden" />
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => setOpenMobile(false)}
+            aria-label="Close menu"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <X className="size-5" />
+          </button>
+        )}
       </SidebarHeader>
       <SidebarContent className="gap-4 px-2 pb-4">
       {/* Quick Filters / Library Group */}
-      {viewSection !== "folders" && (
-        <>
           <WorkspaceSidebarGroup title="Library" menu>
             <WorkspaceSidebarItem
               icon={<BookmarkSimple className="h-3.5 w-3.5" />}
@@ -333,14 +332,10 @@ export function CabinetSidebarFilters({
               }}
             />
           </WorkspaceSidebarGroup>
-        </>
-      )}
 
       {/* Folders Group */}
-      {viewSection !== "library" && (
-        <>
           <WorkspaceSidebarGroup
-            title="Folders"
+            title="My folders"
             action={
               <button
                 type="button"
@@ -381,15 +376,6 @@ export function CabinetSidebarFilters({
             </WorkspaceSidebarGroup>
           )}
 
-          {/* Folder Form Dialog */}
-          <FolderDialog
-            isOpen={isFolderModalOpen}
-            onOpenChange={setIsFolderModalOpen}
-            folderToEdit={folderToEdit}
-            folderForm={folderForm}
-            folders={folders}
-            onClose={() => setIsFolderModalOpen(false)}
-          />
 
           <SidebarTags
             tags={tags}
@@ -412,8 +398,6 @@ export function CabinetSidebarFilters({
             isCreatingTag={isCreatingTag}
             onClose={() => setIsTagModalOpen(false)}
           />
-        </>
-      )}
       </SidebarContent>
 
       {/* User Account & Settings Footer */}

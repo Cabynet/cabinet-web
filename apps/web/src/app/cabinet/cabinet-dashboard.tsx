@@ -32,6 +32,8 @@ import { Toolbar, BookmarkViewControls } from "./components/toolbar"
 import { SearchQueryContext } from "./components/search-highlight"
 import { ShareFolderDialog } from "./components/share-folder-dialog"
 import { RequestAccess } from "./components/request-access"
+import { FolderRows, FoldersScreen, MoreScreen, type FolderRowActions } from "./components/mobile-screens"
+import { FolderDialog } from "./components/folder-dialog"
 import { canAddToFolder, describeFolderAccess, folderAccess } from "@/lib/folder-roles"
 import { editorPath } from "@/lib/bookmark-kind"
 import { useBookmarkEnrichment } from "./hooks/use-bookmark-enrichment"
@@ -82,7 +84,8 @@ export function CabinetDashboard() {
   const [open, setOpen] = useState(true)
   useEffect(() => {
     try {
-      setOpen(localStorage.getItem("cabinet_sidebar_collapsed") !== "true")
+      const collapsed = localStorage.getItem("cabinet_sidebar_collapsed")
+      setOpen(collapsed === null ? window.matchMedia("(min-width: 1024px)").matches : collapsed !== "true")
     } catch {
       // Local storage may be blocked or unavailable in private browsing.
       return
@@ -145,7 +148,8 @@ function CabinetWorkspace() {
     domain,
     addedAfter,
     addedBefore,
-    viewMode,
+    preferredViewMode,
+    handleViewModeChange,
     sort,
     handleSortChange,
     filterBroken,
@@ -156,8 +160,7 @@ function CabinetWorkspace() {
     setFilterTrash,
     displayPreferences,
     handleDisplayPreferencesChange,
-    mobileDrawerMode,
-    setMobileDrawerMode,
+    mobileScreen,
     filterType,
     setFilterType,
     filterContentType,
@@ -181,6 +184,7 @@ function CabinetWorkspace() {
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([])
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false)
   const { isMobile, setOpenMobile } = useSidebar()
+  const viewMode = preferredViewMode ?? (isMobile ? "list" : "moodboard")
   const [isMobileAddOpen, setIsMobileAddOpen] = useState(false)
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false)
   const [isBulkSheetOpen, setIsBulkSheetOpen] = useState(false)
@@ -593,6 +597,22 @@ function CabinetWorkspace() {
   // Cards can always be dragged onto a folder; reordering needs the custom, unfiltered order.
   const canReorder = sort === "custom" && !searchDebounced && !domain && !addedAfter && !addedBefore && !filterTrash && !bookmarks.some((item: any) => item.canEdit === false)
 
+  // Phone screens: Folders and More are pages, and the views under them get a ← back to them.
+  const folderRowActions: FolderRowActions = {
+    onOpenFolder: (id) => setSelectedFolderId(id),
+    onEditFolder: handleEditFolder,
+    onDeleteFolder: handleDeleteFolder,
+    onCreateSubfolder: handleCreateSubfolder,
+    onLeaveFolder: handleLeaveFolder,
+  }
+  const subfolders = selectedFolderId ? folders.filter((folder: any) => folder.parentId === selectedFolderId) : []
+  const parentFolder = selectedFolder?.parentId ? folders.find((folder: any) => folder.id === selectedFolder.parentId) : undefined
+  const mobileBack = !isMobile ? undefined
+    : parentFolder ? { label: `Back to ${parentFolder.name}`, onClick: () => setSelectedFolderId(parentFolder.id) }
+    : selectedFolderId || selectedTag ? { label: "Back to Folders", onClick: () => showView({ view: "folders" }) }
+    : filterUnsorted || filterArchived || filterTrash || filterBroken || filterDuplicates ? { label: "Back to More", onClick: () => showView({ view: "more" }) }
+    : undefined
+
   const handleOpenFromCommandMenu = (bookmark: any) => {
     const path = editorPath(bookmark)
     if (path) router.push(path)
@@ -638,10 +658,7 @@ function CabinetWorkspace() {
                 folders={folders}
                 tags={tags}
                 onDeleteTag={handleDeleteTag}
-                isFolderModalOpen={isFolderModalOpen}
                 setIsFolderModalOpen={setIsFolderModalOpen}
-                folderToEdit={folderToEdit}
-                folderForm={folderForm}
                 onEditFolder={handleEditFolder}
                 onDeleteFolder={handleDeleteFolder}
                 onLeaveFolder={handleLeaveFolder}
@@ -713,13 +730,12 @@ function CabinetWorkspace() {
                 healthSummary={healthSummary}
                 resetFolderForm={resetFolderForm}
                 onDropBookmarkToFolder={handleDropBookmarkToFolder}
-                viewSection={isMobile ? mobileDrawerMode || "all" : "all"}
                 onItemSelect={() => setOpenMobile(false)}
               />
       </Sidebar>
       <SidebarInset className="h-dvh min-h-0 min-w-0 overflow-hidden">
         <CabinetContainer>
-          <WorkspaceHeader onOpenNavigation={() => setMobileDrawerMode(null)}>
+          <WorkspaceHeader>
             <Toolbar
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -742,8 +758,25 @@ function CabinetWorkspace() {
             <section ref={bookmarkScrollRef} className="h-full min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-0 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:pr-1 md:pb-8">
               {/* Bookmarks Grid / List */}
               <SearchQueryContext.Provider value={searchDebounced}>
-              {/* A folder link the person isn't in yet, like Google Drive's "You need access". */}
-              {selectedFolderId && foldersData && !selectedFolder ? <RequestAccess folderId={selectedFolderId} /> : <BookmarkList
+              {mobileScreen === "folders" ? (
+                <FoldersScreen
+                  folders={folders}
+                  tags={tags}
+                  actions={folderRowActions}
+                  onCreateFolder={() => { resetFolderForm(); setIsFolderModalOpen(true) }}
+                  onOpenTag={(name) => showView({ tag: name })}
+                  onDeleteTag={handleDeleteTag}
+                />
+              ) : mobileScreen === "more" ? (
+                <MoreScreen user={user} trashCount={healthSummary?.trash} onOpenView={(view) => showView({ view })} onLogout={handleLogout} />
+              ) : /* A folder link the person isn't in yet, like Google Drive's "You need access". */
+              selectedFolderId && foldersData && !selectedFolder ? <RequestAccess folderId={selectedFolderId} /> : <BookmarkList
+                back={mobileBack}
+                intro={isMobile && subfolders.length > 0 && (
+                  <ul aria-label="Subfolders" className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
+                    <FolderRows folders={subfolders} all={folders} actions={folderRowActions} />
+                  </ul>
+                )}
                 title={activeFilterLabel}
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery("")}
@@ -759,6 +792,8 @@ function CabinetWorkspace() {
                   sortDisabled={!!filterDuplicates}
                   displayPreferences={displayPreferences}
                   onDisplayPreferencesChange={handleDisplayPreferencesChange}
+                  viewMode={viewMode}
+                  onViewModeChange={filterDuplicates ? undefined : handleViewModeChange}
                 />}
                 headerActions={selectedFolder && !filterTrash ? (
                   folderAccess(selectedFolder) === "OWNER"
@@ -986,9 +1021,16 @@ function CabinetWorkspace() {
         }}
         onCreateNote={handleCreateNote}
         onCreateDrawing={handleCreateDrawing}
-        onOpenCollections={() => { setMobileDrawerMode("folders"); setOpenMobile(true) }}
-        onOpenLibrary={() => { setMobileDrawerMode("library"); setOpenMobile(true) }}
-        trashCount={healthSummary?.trash || 0}
+      />
+
+      {/* Rendered here, not in the sidebar, so phone screens (where the sidebar isn't mounted) can open it. */}
+      <FolderDialog
+        isOpen={isFolderModalOpen}
+        onOpenChange={setIsFolderModalOpen}
+        folderToEdit={folderToEdit}
+        folderForm={folderForm}
+        folders={folders}
+        onClose={() => setIsFolderModalOpen(false)}
       />
 
 

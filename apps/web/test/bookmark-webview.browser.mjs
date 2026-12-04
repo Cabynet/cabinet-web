@@ -24,7 +24,7 @@ try {
           : `<script>setTimeout(() => parent.postMessage({type: '${message}'}, '*'), 100)</script>`
         return route.fulfill({ contentType: 'text/html', body: `${mode === 'ready' || mode === 'crash' ? '<h1>Working website preview</h1>' : ''}${script}` })
       }
-      const body = url.pathname.endsWith('/embeddable') ? { success: true, data: { embeddable: false } } : cabinetResponse(url.href)
+      const body = url.pathname.endsWith('/embeddable') ? { embeddable: false } : cabinetResponse(url.href)
       return route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' }, body: JSON.stringify(body) })
     })
     const page = await context.newPage()
@@ -41,6 +41,17 @@ try {
       await page.clock.fastForward(17000)
       await expect(dialog.locator('iframe')).toBeVisible()
       await expect(dialog.getByRole('region', { name: 'Saved details' })).toHaveCount(0)
+      await page.setViewportSize({ width: 320, height: 640 })
+      const inspector = dialog.getByLabel('Bookmark inspector')
+      await expect(inspector).toBeVisible()
+      await expect(dialog.locator('iframe')).toBeHidden()
+      await expect(dialog).toHaveJSProperty('clientWidth', 320)
+      await expect(dialog).toHaveJSProperty('clientHeight', 640)
+      await dialog.getByRole('button', { name: 'Preview', exact: true }).click()
+      await expect(dialog.locator('iframe')).toBeVisible()
+      await expect(inspector).toBeHidden()
+      await dialog.getByRole('button', { name: 'Details', exact: true }).click()
+      await expect(inspector.getByRole('textbox', { name: 'Title', exact: true })).toBeVisible()
     } else {
       if (mode === 'silent') {
         // An iframe load alone must not reveal the proxied page or cancel the content timeout.

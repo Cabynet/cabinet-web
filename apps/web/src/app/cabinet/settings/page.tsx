@@ -191,7 +191,7 @@ export default function SettingsPage() {
                 <ToggleGroupItem value="preview" className="min-h-11">Open preview</ToggleGroupItem>
                 <ToggleGroupItem value="link" className="min-h-11">Open link</ToggleGroupItem>
               </ToggleGroup>
-              <p className="text-xs text-muted-foreground">{displayPrefs.openLinksDirectly ? "The original page opens in a new tab." : "Details and a preview open beside your library."}</p>
+              <p className="text-xs text-muted-foreground">{displayPrefs.openLinksDirectly ? "The original page opens in a new tab." : "The bookmark opens in Cabinet with its preview and details."}</p>
             </div>
           </SettingsSection>
           {hasVisibleDetails(displayPrefs.density) && <SettingsSection title="Visible details" description="Keep the details you use and hide the rest. Your saved content is never changed.">

@@ -22,20 +22,24 @@ interface ViewControlsProps {
   sortDisabled?: boolean
   displayPreferences?: DisplayPreferences
   onDisplayPreferencesChange?: (preferences: DisplayPreferences) => void
+  viewMode?: "list" | "moodboard"
+  onViewModeChange?: (view: "list" | "moodboard") => void
 }
 
 export function BookmarkViewControls({
   sort = "custom", onSortChange, sortDisabled = false,
   displayPreferences = defaultDisplayPreferences, onDisplayPreferencesChange,
+  viewMode, onViewModeChange,
 }: ViewControlsProps) {
   return (
     <div className="flex items-center gap-2" aria-label="Collection display controls">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-11 sm:h-9" disabled={sortDisabled} aria-label="Sort bookmarks">
+          {/* Icon-only on phones so formats keep the row; the label returns from sm up. */}
+          <Button variant="outline" className="size-11 px-0 sm:h-9 sm:w-auto sm:px-3" disabled={sortDisabled} aria-label="Sort bookmarks">
             <SortAscending data-icon="inline-start" />
-            <span className="lg:hidden">Sort</span><span className="hidden lg:inline">{sort === "custom" ? "Custom order" : bookmarkSortOptions.find((option) => option.value === sort)?.label}</span>
-            <CaretDown data-icon="inline-end" />
+            <span className="hidden sm:inline lg:hidden">Sort</span><span className="hidden lg:inline">{sort === "custom" ? "Custom order" : bookmarkSortOptions.find((option) => option.value === sort)?.label}</span>
+            <CaretDown data-icon="inline-end" className="hidden sm:block" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -48,9 +52,21 @@ export function BookmarkViewControls({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="h-11 sm:h-9" aria-label="Display options"><Sliders data-icon="inline-start" /><span>Display</span></Button>
+          <Button variant="outline" className="size-11 px-0 sm:h-9 sm:w-auto sm:px-3" aria-label="Display options"><Sliders data-icon="inline-start" /><span className="hidden sm:inline">Display</span></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
+          {onViewModeChange && <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Layout</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={viewMode} onValueChange={(value) => {
+                if (value === "list" || value === "moodboard") onViewModeChange(value)
+              }}>
+                <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="moodboard">Grid</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>}
           <DropdownMenuGroup>
             <DropdownMenuLabel>Density</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={displayPreferences.density} onValueChange={(value) => { if (isDensity(value)) onDisplayPreferencesChange?.({ ...displayPreferences, density: value }) }}>

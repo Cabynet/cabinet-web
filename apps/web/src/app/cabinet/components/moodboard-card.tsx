@@ -564,16 +564,16 @@ export function MoodboardCard({
         </div>
 
         {(caption || linkStatus || bookmark.isPinned || mobileActions) && (
-          <div className="flex items-start gap-1 px-1">
+          <div className="flex items-end gap-1 px-1">
             <CaptionTag
               {...(inCabinet ? { type: "button" as const, onClick: activate } : {})}
-              className={cn("line-clamp-2 min-w-0 flex-1 text-sm leading-5 text-muted-foreground", mobileActions ? "text-left md:text-center" : "text-center")}
+              className={cn("min-w-0 flex-1 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere] sm:line-clamp-2", mobileActions ? "text-left md:text-center" : "text-center")}
             >
               {bookmark.isPinned && <PushPin className="mr-1 inline size-3 align-[-1px] text-library-olive" weight="fill" aria-label="Pinned" />}
               {linkStatus && <span className={cn("mr-1.5", linkStatus === "Broken" && "text-destructive")}>{linkStatus}{caption && " ·"}</span>}
               {caption}
             </CaptionTag>
-            {mobileActions && <Button data-bookmark-actions type="button" variant="ghost" size="icon" className="-my-3 size-11 shrink-0 md:hidden" aria-label="Bookmark actions" onClick={(event) => { event.stopPropagation(); onOpenActionSheet(bookmark) }}><DotsThreeVertical /></Button>}
+            {mobileActions && <Button data-bookmark-actions type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:hidden" aria-label="Bookmark actions" onClick={(event) => { event.stopPropagation(); onOpenActionSheet(bookmark) }}><DotsThreeVertical /></Button>}
           </div>
         )}
       </Card>
@@ -584,7 +584,8 @@ export function MoodboardCard({
     <Card
       {...cardBehavior}
       className={cn(
-        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden flex h-auto min-h-52 w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-colors hover:border-foreground/25",
+        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-colors hover:border-foreground/25",
+        (inCabinet || isPdf || (preferences.showImage && imageStatus !== "error")) && "min-h-52",
         isSelected
           ? "border-library-olive ring-1 ring-library-olive/30"
           : "border-border/80"
@@ -664,9 +665,9 @@ export function MoodboardCard({
               )}
 
               {imageStatus === "error" && (
-                <div className={cn("relative flex w-full flex-col justify-end bg-muted/50 px-4 pb-4 pt-14", showWebsite ? "min-h-28" : "min-h-14")}>
+                <div className="flex min-h-12 w-full items-center gap-2 bg-muted/50 px-4 py-2">
                   {fallbackIcon}
-                  {showWebsite && <span className="max-w-full truncate font-serif text-2xl tracking-tight text-muted-foreground">{hostname.replace(/^www\./, "")}</span>}
+                  {showWebsite && <span className="truncate text-sm text-muted-foreground">{cleanHost}</span>}
                 </div>
               )}
             </>
@@ -699,7 +700,7 @@ export function MoodboardCard({
                 {isDrawing
                   ? <Scribble aria-label="Drawing" className="mt-1 size-4 shrink-0 text-muted-foreground" />
                   : <FileText aria-label="Note" className="mt-1 size-4 shrink-0 text-muted-foreground" />}
-                <span className="line-clamp-2 group-hover/title:underline"><SearchHighlight text={bookmark.title || (isDrawing ? "Untitled drawing" : "Untitled note")} /></span>
+                <span className="min-w-0 [overflow-wrap:anywhere] group-hover/title:underline sm:line-clamp-2"><SearchHighlight text={bookmark.title || (isDrawing ? "Untitled drawing" : "Untitled note")} /></span>
               </button>
             ) : (
               <a
@@ -708,8 +709,8 @@ export function MoodboardCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 draggable={false}
-                onClick={(event) => event.stopPropagation()}
-                className={cn("group/link line-clamp-2 leading-6 font-medium text-foreground decoration-foreground/30 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring", preferences.density === "compact" ? "text-sm" : "text-[15px]")}
+                onClick={activate}
+                className={cn("group/link leading-6 font-medium text-foreground decoration-foreground/30 underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring sm:line-clamp-2", preferences.density === "compact" ? "text-sm" : "text-[15px]")}
               >
                 <SearchHighlight text={bookmark.title || bookmark.url} />
               </a>

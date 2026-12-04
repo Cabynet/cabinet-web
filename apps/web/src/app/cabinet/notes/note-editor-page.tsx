@@ -198,8 +198,20 @@ function NoteCanvas({
   useIsomorphicLayoutEffect(() => {
     const field = titleRef.current
     if (!field) return
-    field.style.height = "auto"
-    field.style.height = `${field.scrollHeight}px`
+    const resize = () => {
+      field.style.height = "auto"
+      field.style.height = `${field.scrollHeight}px`
+    }
+    resize()
+    let width = field.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (field.clientWidth !== width) {
+        width = field.clientWidth
+        resize()
+      }
+    })
+    observer.observe(field)
+    return () => observer.disconnect()
   }, [title])
   const [tags, setTags] = useState<string[]>(initial.tags ?? [])
   const [selectedFolderId, setSelectedFolderId] = useState<string | undefined>(initial.folderId)

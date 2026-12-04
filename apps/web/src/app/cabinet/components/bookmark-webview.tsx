@@ -417,7 +417,7 @@ export function BookmarkWebview({
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[94dvh] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[calc(100%-3rem)]"
+        className="flex h-dvh max-h-dvh max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 pb-[env(safe-area-inset-bottom)] lg:h-[94dvh] lg:max-h-[calc(100dvh-2rem)] lg:max-w-[calc(100%-3rem)] lg:rounded-xl lg:pb-0"
         onKeyDown={(event) => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
           if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable], [aria-label="Bookmark inspector"], [role="combobox"], [role="menu"], [role="listbox"]')) return
@@ -428,30 +428,30 @@ export function BookmarkWebview({
           }
         }}
       >
-        <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b bg-card px-4 py-2 sm:gap-3">
-          <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <DialogTitle className="truncate text-sm font-medium sm:text-base">
+        <header className="relative flex min-h-12 shrink-0 flex-wrap items-center gap-1 border-b bg-card px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] lg:gap-3 lg:px-4 lg:pt-2">
+          <div className="flex min-h-11 min-w-0 basis-full items-center gap-2 pr-12 lg:min-h-0 lg:flex-1 lg:pr-0">
+            <DialogTitle className="line-clamp-2 min-w-0 text-base font-medium [overflow-wrap:anywhere] lg:block lg:truncate">
               {bookmark.title || (isPdf ? "PDF Document" : isImage ? "Image preview" : website?.hostname || "Website preview")}
             </DialogTitle>
-            <DialogDescription className="hidden truncate text-xs sm:inline">
+            <DialogDescription className="sr-only lg:not-sr-only lg:truncate lg:text-xs">
               {isPdf ? "PDF Document" : isImage ? "Image" : website?.hostname || "Invalid website URL"}
             </DialogDescription>
           </div>
           <div className="flex items-center gap-1" aria-label="Bookmark navigation">
-            <Button variant="ghost" size="icon-sm" aria-label="Previous item (Left arrow)" title="Previous (←)" disabled={!onPrevious} onClick={onPrevious}>
+            <Button variant="ghost" size="icon-sm" className="max-lg:size-11" aria-label="Previous item (Left arrow)" title="Previous (←)" disabled={!onPrevious} onClick={onPrevious}>
               <CaretLeft />
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="Next item (Right arrow)" title="Next (→)" disabled={!onNext} onClick={onNext}>
+            <Button variant="ghost" size="icon-sm" className="max-lg:size-11" aria-label="Next item (Right arrow)" title="Next (→)" disabled={!onNext} onClick={onNext}>
               <CaretRight />
             </Button>
           </div>
           {showFrame && !showSummary && (
-            <Button variant="ghost" size="icon-sm" aria-label="Reload website" title="Reload" onClick={() => { setStatus("loading"); setContentConfirmed(false); setReload((value) => value + 1) }}>
+            <Button variant="ghost" size="icon-sm" className={cn("max-lg:size-11", inspector && showDetails && "hidden lg:inline-flex")} aria-label="Reload website" title="Reload" onClick={() => { setStatus("loading"); setContentConfirmed(false); setReload((value) => value + 1) }}>
               <ArrowClockwise />
             </Button>
           )}
           {isMediaAsset && mediaSourceUrl && (
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" className="max-lg:min-h-11" asChild>
               <a href={mediaSourceUrl} download={bookmark.title || (isPdf ? "document.pdf" : "image")}>
                 <DownloadSimple data-icon="inline-start" />
                 Download
@@ -459,7 +459,7 @@ export function BookmarkWebview({
             </Button>
           )}
           {website && (
-            <Button size="sm" asChild>
+            <Button size="sm" className="ml-auto max-lg:min-h-11 lg:ml-0" asChild>
               <a href={website.href} target="_blank" rel="noopener noreferrer">
                 <ArrowSquareOut data-icon="inline-start" />
                 Open original
@@ -475,20 +475,26 @@ export function BookmarkWebview({
               aria-expanded={showDetails}
               aria-pressed={showDetails}
               onClick={onToggleDetails}
-              className="aria-pressed:bg-muted aria-pressed:text-foreground"
+              className="hidden aria-pressed:bg-muted aria-pressed:text-foreground lg:inline-flex"
             >
               {/* Mirrored so the highlighted panel sits on the right, where the details open. */}
               <SidebarSimple className="-scale-x-100" weight={showDetails ? "fill" : "regular"} />
             </Button>
           )}
           <DialogClose asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Close preview" title="Close (Esc)">
+            <Button variant="ghost" size="icon-sm" className="max-lg:absolute max-lg:right-3 max-lg:top-[calc(env(safe-area-inset-top)+0.5rem)] max-lg:size-11" aria-label="Close preview" title="Close (Esc)">
               <X />
             </Button>
           </DialogClose>
+          {inspector && (
+            <ButtonGroup aria-label="Bookmark view" className="mt-1 w-full lg:hidden">
+              <Button variant={!showDetails ? "secondary" : "outline"} className="h-11 flex-1" aria-pressed={!showDetails} onClick={() => { if (showDetails) onToggleDetails?.() }}>Preview</Button>
+              <Button variant={showDetails ? "secondary" : "outline"} className="h-11 flex-1" aria-pressed={showDetails} onClick={() => { if (!showDetails) onToggleDetails?.() }}>Details</Button>
+            </ButtonGroup>
+          )}
         </header>
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <section className={cn("min-h-0 min-w-0 flex-1 flex-col", inspector && showDetails ? "hidden lg:flex" : "flex")}>
             {isImage ? (
               <ImageViewer src={mediaSourceUrl} title={bookmark.title} />
             ) : isPdf ? (
@@ -577,7 +583,7 @@ export function BookmarkWebview({
             )}
           </section>
           {inspector && (
-            <div hidden={!showDetails} className="h-[42%] min-h-0 w-full shrink-0 overflow-hidden border-t lg:h-full lg:w-96 lg:border-t-0 lg:border-l">
+            <div hidden={!showDetails} className="min-h-0 w-full flex-1 overflow-hidden lg:h-full lg:w-96 lg:flex-none lg:border-l">
               {inspector}
             </div>
           )}

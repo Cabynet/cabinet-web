@@ -11,8 +11,9 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty"
-import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf } from "@phosphor-icons/react"
+import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, CaretDown, Check } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import type { CabinetFormat } from "@/lib/cabinet-url"
 import { BookmarkListView } from "./bookmark-list-view"
 import { BookmarkMoodboardView, MoodboardCard } from "./bookmark-moodboard-view"
@@ -32,9 +33,17 @@ const getHostname = (url: string) => {
   }
 }
 
+const formatOptions: { value: CabinetFormat; label: string }[] = [
+  { value: "all", label: "All" }, { value: "links", label: "Links" },
+  { value: "notes", label: "Notes" }, { value: "drawings", label: "Drawings" },
+  { value: "media", label: "Media" }, { value: "documents", label: "PDFs" },
+]
+
 interface BookmarkListProps {
   title?: string
   intro?: React.ReactNode
+  /** Phones: a ← to the screen this view was opened from (Folders, More or a parent folder). */
+  back?: { label: string; onClick: () => void }
   searchQuery?: string
   onClearSearch?: () => void
   viewControls?: React.ReactNode
@@ -82,6 +91,7 @@ interface BookmarkListProps {
 export function BookmarkList({
   title,
   intro,
+  back,
   searchQuery,
   onClearSearch,
   viewControls,
@@ -124,6 +134,7 @@ export function BookmarkList({
   previewBookmark: controlledPreview,
   onPreviewBookmarkChange,
 }: BookmarkListProps) {
+  const [formatOpen, setFormatOpen] = React.useState(false)
   const onToggleSelect = (id: string) => {
     if (bookmarks.find((bookmark) => bookmark.id === id)?.canEdit !== false) toggleSelect(id)
   }
@@ -260,10 +271,16 @@ export function BookmarkList({
                       }
 
   return (
-    <div ref={containerRef} className="flex min-w-0 flex-col gap-4">
+    <div ref={containerRef} className="@container/collection flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {back && (
+              <button type="button" onClick={back.onClick} aria-label={back.label} title={back.label}
+                className="-ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+                <CaretLeft className="size-5" />
+              </button>
+            )}
             <h1 className="break-words text-xl font-semibold leading-7 tracking-tight text-foreground sm:text-2xl">
               {isDuplicatesView ? "Duplicate Groups" : title || getHeaderTitle()}
             </h1>
@@ -280,10 +297,28 @@ export function BookmarkList({
         </div>
 
         {!isDuplicatesView ? (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+          <div className="flex items-center gap-2 pt-0.5">
             {onFormatFilterChange && !isTrashView && (
-              // Scrolls sideways on phones; the fade hints that more formats sit past the edge.
-              <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,#000_82%,transparent)] max-sm:pr-6 [&::-webkit-scrollbar]:hidden">
+              <div className="min-w-0 flex-1">
+              <Drawer open={formatOpen} onOpenChange={setFormatOpen}>
+                <Button variant="outline" className="h-11 max-w-full @min-[42rem]/collection:hidden" aria-haspopup="dialog" aria-expanded={formatOpen} onClick={() => setFormatOpen(true)}>
+                  <span className="truncate">Format: {formatOptions.find((option) => option.value === formatFilter)?.label}</span><CaretDown />
+                </Button>
+                <DrawerContent className="max-h-[90dvh] overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+                  <DrawerHeader className="text-left">
+                    <DrawerTitle>Filter by format</DrawerTitle>
+                    <DrawerDescription>Choose which items to show.</DrawerDescription>
+                  </DrawerHeader>
+                  <ToggleGroup type="single" orientation="vertical" value={formatFilter} aria-label="Filter by format" className="w-full px-2" onValueChange={(value) => {
+                    const option = formatOptions.find((option) => option.value === value)
+                    if (option) onFormatFilterChange(option.value)
+                  }}>
+                    {formatOptions.map((option) => <ToggleGroupItem key={option.value} value={option.value} onClick={() => setFormatOpen(false)} className="min-h-12 justify-between px-3 text-base">
+                      {option.label}{formatFilter === option.value && <Check aria-hidden="true" className="size-5" />}
+                    </ToggleGroupItem>)}
+                  </ToggleGroup>
+                </DrawerContent>
+              </Drawer>
               <ToggleGroup
                 type="single"
                 value={formatFilter}
@@ -292,29 +327,29 @@ export function BookmarkList({
                 }}
                 spacing={0}
                 variant="outline"
-                className="w-max overflow-hidden rounded-md border border-border bg-card"
+                className="hidden w-max overflow-hidden rounded-md border border-border bg-card @min-[42rem]/collection:flex"
                 aria-label="Filter by format"
               >
-                <ToggleGroupItem value="all" className="h-8 px-2.5 text-xs font-medium" aria-label="All formats">
+                <ToggleGroupItem value="all" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="All formats">
                   All
                 </ToggleGroupItem>
-                <ToggleGroupItem value="links" className="h-8 px-2.5 text-xs font-medium" aria-label="Links only">
+                <ToggleGroupItem value="links" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="Links only">
                   <LinkSimple className="size-3.5" data-icon="inline-start" />
                   <span>Links</span>
                 </ToggleGroupItem>
-                <ToggleGroupItem value="notes" className="h-8 px-2.5 text-xs font-medium" aria-label="Notes only">
+                <ToggleGroupItem value="notes" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="Notes only">
                   <FileText className="size-3.5" data-icon="inline-start" />
                   <span>Notes</span>
                 </ToggleGroupItem>
-                <ToggleGroupItem value="drawings" className="h-8 px-2.5 text-xs font-medium" aria-label="Drawings only">
+                <ToggleGroupItem value="drawings" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="Drawings only">
                   <Scribble className="size-3.5" data-icon="inline-start" />
                   <span>Drawings</span>
                 </ToggleGroupItem>
-                <ToggleGroupItem value="media" className="h-8 px-2.5 text-xs font-medium" aria-label="Media only">
+                <ToggleGroupItem value="media" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="Media only">
                   <VideoCamera className="size-3.5" data-icon="inline-start" />
                   <span>Media</span>
                 </ToggleGroupItem>
-                <ToggleGroupItem value="documents" className="h-8 px-2.5 text-xs font-medium" aria-label="PDFs and documents only">
+                <ToggleGroupItem value="documents" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="PDFs and documents only">
                   <FilePdf className="size-3.5" data-icon="inline-start" />
                   <span>PDFs</span>
                 </ToggleGroupItem>
@@ -322,7 +357,7 @@ export function BookmarkList({
               </div>
             )}
 
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               {viewControls}
             </div>
           </div>

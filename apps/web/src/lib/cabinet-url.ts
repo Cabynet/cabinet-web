@@ -1,7 +1,8 @@
 // Cabinet location <-> filters. Primary location lives in the path
 // (/cabinet/favorites, /cabinet/folders/<id>, /cabinet/tags/<name>);
 // secondary refinements stay in the query (?tag, ?format, ?q, ?sort).
-export const cabinetViews = ["favorites", "unsorted", "archive", "trash", "broken", "duplicates"] as const
+// "folders" and "more" are the phone's Folders and More screens (lists to pick from, not item views).
+export const cabinetViews = ["favorites", "unsorted", "archive", "trash", "broken", "duplicates", "folders", "more"] as const
 export type CabinetView = (typeof cabinetViews)[number]
 export type CabinetFormat = "all" | "links" | "notes" | "drawings" | "media" | "documents"
 
@@ -36,7 +37,8 @@ export function parseCabinetLocation(pathname: string, search: string): CabinetL
   const format = params.get("format") ||
     (legacyView === "notes" ? "notes" : legacyView === "bookmarks" ? "links" : legacyView === "media" ? "media" : null)
   const folder = kind === "folders" ? decode(value ?? "") : params.get("folder")
-  const view = isView(kind) ? kind : isView(legacyView) ? legacyView : undefined
+  // /cabinet/folders lists folders; /cabinet/folders/<id> opens one.
+  const view = kind === "folders" ? (value ? undefined : "folders") : isView(kind) ? kind : isView(legacyView) ? legacyView : undefined
 
   return {
     folderId: folder && UUID.test(folder) ? folder : undefined,

@@ -38,6 +38,10 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   )
   // Items outside every folder; any folder or view change clears it (see setSelectedFolderId).
   const [filterUnsorted, setFilterUnsorted] = useState(initialUrl.view === "unsorted")
+  // The phone's Folders and More screens; cleared the same way as Unsorted.
+  const [mobileScreen, setMobileScreen] = useState<"folders" | "more" | null>(
+    initialUrl.view === "folders" || initialUrl.view === "more" ? initialUrl.view : null
+  )
   const [filterArchived, setFilterArchivedState] = useState<boolean | undefined>(
     initialUrl.view === "archive" ? true : false
   )
@@ -51,7 +55,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   const [domain, setDomain] = useState(initialUrl.domain || "")
   const [addedAfter, setAddedAfter] = useState(initialUrl.addedAfter || "")
   const [addedBefore, setAddedBefore] = useState(initialUrl.addedBefore || "")
-  const viewMode = "moodboard" as const
+  const [preferredViewMode, setPreferredViewMode] = useState<"list" | "moodboard">()
   const [sort, setSortState] = useState<BookmarkSort>(
     initialUrl.sort || (initialUrl.searchQuery ? "relevance" : "custom")
   )
@@ -66,9 +70,6 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   )
   const [displayPreferences, setDisplayPreferences] =
     useState<DisplayPreferences>(defaultDisplayPreferences)
-  const [mobileDrawerMode, setMobileDrawerMode] = useState<
-    "folders" | "library" | null
-  >(null)
   const [filterType, setFilterTypeState] = useState<
     "BOOKMARK" | "NOTE" | "DRAWING" | undefined
   >(
@@ -94,6 +95,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   }, [filterContentType, filterType])
 
   const currentView = useMemo<CabinetView | undefined>(() => {
+    if (mobileScreen) return mobileScreen
     if (filterTrash) return "trash"
     if (filterFavorite) return "favorites"
     if (filterUnsorted) return "unsorted"
@@ -102,6 +104,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     if (filterDuplicates) return "duplicates"
     return undefined
   }, [
+    mobileScreen,
     filterTrash,
     filterFavorite,
     filterUnsorted,
@@ -171,6 +174,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       // Apply view mode
       setFilterFavoriteState(parsed.view === "favorites" ? true : undefined)
       setFilterUnsorted(parsed.view === "unsorted")
+      setMobileScreen(parsed.view === "folders" || parsed.view === "more" ? parsed.view : null)
       setFilterArchivedState(parsed.view === "archive" ? true : false)
       setFilterBrokenState(parsed.view === "broken" ? true : undefined)
       setFilterDuplicatesState(parsed.view === "duplicates" ? true : undefined)
@@ -195,6 +199,8 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
 
   // Local storage preferences on mount
   useEffect(() => {
+    const savedView = localStorage.getItem("cabinet_view_mode")
+    if (savedView === "list" || savedView === "moodboard") setPreferredViewMode(savedView)
     const savedSort = localStorage.getItem("cabinet_sort")
     if (isBookmarkSort(savedSort) && !initialUrl.sort && !initialUrl.searchQuery) {
       setSortState(savedSort)
@@ -215,11 +221,19 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     }
   }, [initialUrl.sort, initialUrl.searchQuery])
 
+  const handleViewModeChange = useCallback((value: "list" | "moodboard") => {
+    setPreferredViewMode(value)
+    try {
+      localStorage.setItem("cabinet_view_mode", value)
+    } catch {}
+  }, [])
+
   const setSelectedFolderId = useCallback(
     (id: string | undefined) => {
       setSelectedFolderIdState(id)
-      // Every sidebar and toolbar navigation passes through here, so it also leaves Unsorted.
+      // Every sidebar and toolbar navigation passes through here, so it also leaves Unsorted and the phone screens.
       setFilterUnsorted(false)
+      setMobileScreen(null)
       if (id) {
         setSelectedTagState(undefined)
         setFilterFavoriteState(undefined)
@@ -325,14 +339,17 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
 
   const activeMobileTab = useMemo<MobileTab>(() => {
     if (filterFavorite) return "favorites"
-    if (selectedFolderId) return "folders"
-    if (filterTrash || filterBroken || filterDuplicates || filterArchived || filterUnsorted)
+    // Folders and tags belong to the Folders screen; Unsorted, Archive, Trash and checks to More.
+    if (mobileScreen === "folders" || selectedFolderId || selectedTag) return "folders"
+    if (mobileScreen === "more" || filterTrash || filterBroken || filterDuplicates || filterArchived || filterUnsorted)
       return "library"
     return "all"
   }, [
+    mobileScreen,
     filterFavorite,
     filterUnsorted,
     selectedFolderId,
+    selectedTag,
     filterTrash,
     filterBroken,
     filterDuplicates,
@@ -346,6 +363,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       setSelectedTagState(next.tag)
       setFilterFavoriteState(next.view === "favorites" ? true : undefined)
       setFilterUnsorted(next.view === "unsorted")
+      setMobileScreen(next.view === "folders" || next.view === "more" ? next.view : null)
       setFilterArchivedState(next.view === "archive" ? true : next.view === "trash" ? undefined : false)
       setFilterBrokenState(next.view === "broken" ? true : undefined)
       setFilterDuplicatesState(next.view === "duplicates" ? true : undefined)
@@ -360,8 +378,8 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     (tab: MobileTab, onAdd?: () => void) => {
       if (tab === "all") showView()
       else if (tab === "favorites") showView({ view: "favorites" })
-      else if (tab === "folders") setMobileDrawerMode("folders")
-      else if (tab === "library") setMobileDrawerMode("library")
+      else if (tab === "folders") showView({ view: "folders" })
+      else if (tab === "library") showView({ view: "more" })
       else if (tab === "add") onAdd?.()
     },
     [showView]
@@ -369,6 +387,8 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
 
   // The primary location names the page; format and tag stay visible as refinements below it.
   const activeFilterLabel = useMemo(() => {
+    if (mobileScreen === "folders") return "Folders"
+    if (mobileScreen === "more") return "More"
     if (filterTrash) return "Trash"
     if (selectedFolderId) {
       const folder = folders.find((f) => f.id === selectedFolderId)
@@ -387,6 +407,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     if (filterContentType === "VIDEO") return "Videos & media"
     return "All items"
   }, [
+    mobileScreen,
     filterTrash,
     filterType,
     filterContentType,
@@ -433,7 +454,8 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     searchQuery,
     setSearchQuery,
     searchDebounced,
-    viewMode,
+    preferredViewMode,
+    handleViewModeChange,
     sort,
     handleSortChange,
     filterBroken,
@@ -445,8 +467,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     displayPreferences,
     setDisplayPreferences,
     handleDisplayPreferencesChange,
-    mobileDrawerMode,
-    setMobileDrawerMode,
+    mobileScreen,
     filterType,
     setFilterType,
     filterContentType,

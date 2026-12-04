@@ -188,7 +188,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
       </div>
 
       {/* The website is already visible beside this editor. Keep the form in view. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 text-sm">
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 text-sm lg:p-5">
         {readOnly && <p role="status" className="text-muted-foreground">You can view this shared item. Only its author or a folder editor can change it.</p>}
         {limited && <p role="status" className="text-muted-foreground">Someone else saved this link. You can edit its title and description or move it to Trash. Its folder, tags, and personal note stay with its author.</p>}
         {recovery && <Alert><AlertDescription><p>An unsaved draft is available on this device. Restore it or keep the server version.</p><div className="flex gap-2">
@@ -232,7 +232,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
             value={title}
             onChange={(e) => update({ title: e.target.value })}
             placeholder="Bookmark title"
-            className="h-9 rounded-md text-base font-medium md:text-sm"
+            className="h-11 rounded-md text-base font-medium lg:h-9 lg:text-sm"
           />
         </Field>
 
@@ -323,13 +323,13 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
       </div>
 
       {/* Footer Actions */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/70 bg-card px-5 py-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/70 bg-card px-4 py-2 lg:px-5 lg:py-4">
         <Button
           variant="ghost"
           size="sm"
           disabled={readOnly}
           onClick={() => onDeleteBookmark(bookmark.id)}
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive max-lg:min-h-11"
         >
           <Trash data-icon="inline-start" /> Move to Trash
         </Button>

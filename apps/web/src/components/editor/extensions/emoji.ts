@@ -21,7 +21,7 @@ export type InsertEmojiPayload = { emoji: string };
 export const INSERT_EMOJI_COMMAND: LexicalCommand<InsertEmojiPayload> =
   createCommand("INSERT_EMOJI_COMMAND");
 
-const AMBIGUOUS_EMOTICON = /^:[A-Za-z0-9/\\]$/;
+const AMBIGUOUS_EMOTICON = /^(?:[A-Za-z0-9]+|:[A-Za-z0-9/\\])$/;
 
 const EMOTICON_TO_EMOJI: Record<string, string> = {};
 for (const entry of compactEmojis) {
