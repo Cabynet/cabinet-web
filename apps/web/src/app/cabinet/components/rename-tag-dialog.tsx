@@ -3,6 +3,7 @@
 import React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { AXIOS_INSTANCE } from "@/lib/api-client"
+import { tagNameFits, tagNameLimitMessage } from "@/lib/organization-picker"
 import { toast } from "@/components/ui/sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -41,7 +42,7 @@ export function RenameTagDialog({ tag, onOpenChange, onRenamed }: {
     if (!tag) return
     const next = cleanTagName(name)
     if (!next) return setError("Enter a tag name.")
-    if (next.length > 30) return setError("Use at most 30 characters.")
+    if (!tagNameFits(next)) return setError(tagNameLimitMessage)
     if (next === tag.name) return onOpenChange(false)
     setSaving(true)
     try {
@@ -79,7 +80,6 @@ export function RenameTagDialog({ tag, onOpenChange, onRenamed }: {
               id="rename-tag-input"
               value={name}
               autoFocus
-              maxLength={31}
               aria-invalid={!!error}
               onChange={(event) => { setName(event.target.value); setError(null) }}
               className="text-base md:text-sm"

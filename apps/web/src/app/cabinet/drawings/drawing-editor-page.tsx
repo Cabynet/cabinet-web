@@ -6,7 +6,7 @@ import { useTheme } from "next-themes"
 import { useQueryClient } from "@tanstack/react-query"
 import { Excalidraw, MainMenu, WelcomeScreen, exportToBlob, hashElementsVersion } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
-import { ArrowLeft, FolderSimple } from "@phosphor-icons/react"
+import { ArrowLeft } from "@phosphor-icons/react"
 import { AXIOS_INSTANCE, getBookmark, useFoldersControllerFindAll } from "@/lib/api-client"
 import { authClient } from "@/lib/auth-client"
 import { NoteAutosave, type NoteSaveStatus } from "@/lib/note-autosave"
@@ -14,9 +14,7 @@ import { cn } from "@/lib/utils"
 import { canAddToFolder } from "@/lib/folder-roles"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select"
+import { FolderPicker } from "../components/folder-picker"
 import { type DrawingScene, emptyScene, keptFiles, sceneKey, storedAppState } from "@/lib/drawing-scene"
 
 type Access = "owner" | "editor" | "viewer"
@@ -218,27 +216,18 @@ function DrawingCanvas({ drawingId, initial }: { drawingId: string; initial: Loa
           <ArrowLeft />
         </Button>
         {access === "owner" && (
-          <Select
-            value={folderId || "__root__"}
-            onValueChange={(value) => {
-              const next = value === "__root__" ? undefined : value
+          <FolderPicker
+            id="drawing-folder"
+            aria-label="Drawing folder"
+            folders={folders.filter((folder) => canAddToFolder(folder) || folder.id === folderId)}
+            value={folderId ?? ""}
+            onChange={(id) => {
+              const next = id || undefined
               setFolderId(next)
               schedule({ folderId: next })
             }}
-          >
-            <SelectTrigger size="sm" aria-label="Drawing folder" className="hidden h-9 max-w-xs gap-1.5 border-none bg-muted/40 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground sm:flex">
-              <FolderSimple className="size-3.5 shrink-0" />
-              <SelectValue placeholder="Unfiled" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="__root__">Unfiled</SelectItem>
-                {folders.filter((folder) => canAddToFolder(folder) || folder.id === folderId).map((folder) => (
-                  <SelectItem key={folder.id} value={folder.id}>{folder.name}</SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            className="hidden h-9 w-auto min-w-0 max-w-xs sm:inline-flex"
+          />
         )}
         <input
           aria-label="Drawing title"

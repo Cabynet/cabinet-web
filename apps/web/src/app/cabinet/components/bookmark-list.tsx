@@ -304,12 +304,13 @@ export function BookmarkList({
                 <Button variant="outline" className="h-11 max-w-full @min-[42rem]/collection:hidden" aria-haspopup="dialog" aria-expanded={formatOpen} onClick={() => setFormatOpen(true)}>
                   <span className="truncate">Format: {formatOptions.find((option) => option.value === formatFilter)?.label}</span><CaretDown />
                 </Button>
-                <DrawerContent className="max-h-[90dvh] overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-                  <DrawerHeader className="text-left">
+                <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[90dvh] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+                  <DrawerHeader className="shrink-0 text-left">
                     <DrawerTitle>Filter by format</DrawerTitle>
                     <DrawerDescription>Choose which items to show.</DrawerDescription>
                   </DrawerHeader>
-                  <ToggleGroup type="single" orientation="vertical" value={formatFilter} aria-label="Filter by format" className="w-full px-2" onValueChange={(value) => {
+                  {/* Scroll the options only. Vaul extends the drawer surface below its visible edge. */}
+                  <ToggleGroup type="single" orientation="vertical" value={formatFilter} aria-label="Filter by format" className="min-h-0 w-full overflow-y-auto overscroll-contain px-2" onValueChange={(value) => {
                     const option = formatOptions.find((option) => option.value === value)
                     if (option) onFormatFilterChange(option.value)
                   }}>

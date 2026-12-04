@@ -42,7 +42,7 @@ export function BookmarkViewControls({
             <CaretDown data-icon="inline-end" className="hidden sm:block" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="start" collisionPadding={8} className="w-max max-w-(--radix-dropdown-menu-content-available-width)">
           <DropdownMenuRadioGroup value={sort} onValueChange={(value) => { if (isBookmarkSort(value)) onSortChange?.(value) }}>
             {bookmarkSortOptions.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
           </DropdownMenuRadioGroup>

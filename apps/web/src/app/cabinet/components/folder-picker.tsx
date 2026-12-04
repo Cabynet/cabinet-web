@@ -6,18 +6,26 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { folderOptions, type PickerFolder } from "@/lib/organization-picker"
+import { cn } from "@/lib/utils"
 
 const RECENT_KEY = "cabinet:recent-folder-ids:v1"
 const MAX_RESULTS = 50
 
-export function FolderPicker({ id, folders, value, onChange, invalid, excludeId, unfiledLabel = "Unfiled" }: {
+export function FolderPicker({
+  id, folders, value, onChange, invalid, disabled, excludeId, unfiledLabel = "Unfiled",
+  placeholder, className, "aria-label": ariaLabel,
+}: {
   id: string
   folders: PickerFolder[]
-  value: string
+  value: string | null
   onChange: (id: string) => void
   invalid?: boolean
+  disabled?: boolean
   excludeId?: string
   unfiledLabel?: string
+  placeholder?: string
+  className?: string
+  "aria-label"?: string
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -28,7 +36,7 @@ export function FolderPicker({ id, folders, value, onChange, invalid, excludeId,
   const matches = options.filter((folder) => folder.path.toLowerCase().includes(search))
   const recentOptions = recent.flatMap((id) => options.find((folder) => folder.id === id) ?? [])
   const choose = (next: string) => {
-    onChange(next)
+    if (next !== value) onChange(next)
     if (next) {
       const ids = [next, ...recent.filter((id) => id !== next)].slice(0, 5)
       setRecent(ids)
@@ -58,19 +66,19 @@ export function FolderPicker({ id, folders, value, onChange, invalid, excludeId,
     }
   }}>
     <PopoverTrigger asChild>
-      <Button id={id} type="button" role="combobox" aria-expanded={open} aria-invalid={invalid} variant="outline" className="h-10 w-full justify-between gap-2 px-3 text-base font-normal md:text-sm">
-        <span className="min-w-0 truncate">{selected?.path ?? unfiledLabel}</span>
+      <Button id={id} type="button" role="combobox" aria-label={ariaLabel} aria-expanded={open} aria-invalid={invalid} disabled={disabled} variant="outline" className={cn("h-10 w-full justify-between gap-2 px-3 text-base font-normal md:text-sm", className)}>
+        <span className="min-w-0 truncate">{selected?.path ?? placeholder ?? unfiledLabel}</span>
         <CaretDown aria-hidden="true" className="shrink-0 text-muted-foreground" />
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] gap-0 p-0">
-      <Command shouldFilter={false} loop>
+    <PopoverContent align="start" aria-label="Choose a folder" collisionPadding={8} className="max-h-(--radix-popover-content-available-height) w-[max(12rem,var(--radix-popover-trigger-width))] max-w-[calc(100vw-1rem)] gap-0 p-0">
+      <Command shouldFilter={false} loop className="min-h-0 *:data-[slot=command-input-wrapper]:px-2 *:data-[slot=command-input-wrapper]:py-1">
         <CommandInput aria-label="Search folders" placeholder="Search folders…" value={query} onValueChange={setQuery} />
-        <CommandList className="max-h-64 overscroll-contain">
+        <CommandList className="min-h-0 max-h-64 overscroll-contain">
           <CommandEmpty>No folders found.</CommandEmpty>
           {!search && <>
             <CommandGroup heading="Location">
-              <CommandItem value="__root__" data-checked={!value} onSelect={() => choose("")} className="min-h-10 gap-2">
+              <CommandItem value="__root__" data-checked={value === ""} onSelect={() => choose("")} className="min-h-10 gap-2">
                 <span className="flex-1">{unfiledLabel}</span>
               </CommandItem>
               {selected && renderFolder(selected)}

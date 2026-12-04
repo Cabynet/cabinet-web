@@ -3,6 +3,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { authClient } from "@/lib/auth-client"
+import { tagNameFits, tagNameLimitMessage } from "@/lib/organization-picker"
 import { useForm } from "@tanstack/react-form"
 import { useQueryClient } from "@tanstack/react-query"
 import * as z from "zod"
@@ -104,7 +105,7 @@ const tagSchema = z.object({
   name: z
     .string()
     .min(1, "Tag name is required")
-    .max(30, "Tag name must be at most 30 characters"),
+    .refine((name) => tagNameFits(name.replace(/^#/, "").trim()), tagNameLimitMessage),
 })
 
 export function CabinetSidebarFilters({

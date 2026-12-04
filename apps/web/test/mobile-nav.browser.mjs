@@ -65,9 +65,39 @@ try {
     assert.ok(box.width >= 44 && box.height >= 44, `${name} is a 44px target`)
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways page scroll")
+  await page.getByRole("button", { name: "Sort bookmarks", exact: true }).click()
+  const sortMenu = page.getByRole("menu")
+  for (const width of [320, 480]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expect.poll(() => sortMenu.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect()
+      return left >= 0 && right <= innerWidth
+    })).toBe(true)
+    const labelLines = await sortMenu.getByRole("menuitemradio").evaluateAll((items) => items.map((item) => {
+      const label = Array.from(item.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+      const range = document.createRange()
+      range.selectNode(label)
+      return range.getClientRects().length
+    }))
+    assert.ok(labelLines.length && labelLines.every((lines) => lines === 1), "sort labels fit on one line")
+  }
+  await page.keyboard.press("Escape")
+  await page.setViewportSize({ width: 320, height: 812 })
   await formatButton.click()
   const formatDrawer = page.getByRole("dialog", { name: "Filter by format" })
   await expect(formatDrawer).toBeVisible()
+  const formatOptions = formatDrawer.getByRole("radiogroup")
+  assert.equal(await formatDrawer.evaluate((element) => {
+    element.scrollTop = 100
+    return element.scrollTop
+  }), 0, "the drawer surface cannot scroll into blank space")
+  assert.ok(await formatOptions.evaluate((element) => element.scrollHeight <= element.clientHeight), "all formats fit on a normal phone")
+  await page.setViewportSize({ width: 320, height: 320 })
+  const lastFormat = formatDrawer.getByRole("radio", { name: "PDFs", exact: true })
+  await lastFormat.scrollIntoViewIfNeeded()
+  await expect(lastFormat).toBeInViewport()
+  assert.ok(await formatOptions.evaluate((element) => element.scrollTop > 0), "only the options scroll when the screen is short")
+  await page.setViewportSize({ width: 320, height: 812 })
   await expect(formatDrawer.getByRole("radio", { name: "All", exact: true })).toHaveAttribute("aria-checked", "true")
   await formatDrawer.getByRole("radio", { name: "Links", exact: true }).click()
   await expect(formatDrawer).not.toBeVisible()
@@ -86,8 +116,24 @@ try {
   await expect(actionDrawer).not.toBeVisible()
   await page.getByRole("link", { name: "Saved page 0", exact: true }).click()
   await expect(actionDrawer.getByLabel("Bookmark inspector")).toBeVisible()
+  await actionDrawer.getByRole("combobox", { name: "Folder", exact: true }).click()
+  await expect(page.getByRole("option", { name: "Design references / Moodboards", exact: true })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Choose a folder" })).not.toBeVisible()
+  await expect(actionDrawer).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(actionDrawer).not.toBeVisible()
+
+  await actionButton.click()
+  await actionDrawer.getByRole("button", { name: "Select", exact: true }).click()
+  await page.getByRole("button", { name: "Actions", exact: true }).click()
+  await page.getByRole("combobox", { name: "Move selected items to folder" }).click()
+  await page.getByRole("combobox", { name: "Search folders" }).fill("moodboards")
+  const [move] = await Promise.all([
+    page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/bookmarks/bulk/move")),
+    page.getByRole("option", { name: "Design references / Moodboards", exact: true }).click(),
+  ])
+  assert.deepEqual(move.postDataJSON(), { ids: [items[0].id], folderId: "22222222-2222-4222-8222-222222222222" })
 
   await page.getByRole("button", { name: "Display options", exact: true }).click()
   await page.getByRole("menuitemradio", { name: "Grid", exact: true }).click()
@@ -98,7 +144,8 @@ try {
   await page.reload()
   const sidebar = page.locator('[data-slot="sidebar"][data-state]')
   await expect(sidebar).toHaveAttribute("data-state", "collapsed")
-  await page.getByRole("button", { name: "Toggle Sidebar", exact: true }).click()
+  // The Next.js development badge can cover the sidebar trigger at this width.
+  await page.getByRole("button", { name: "Toggle Sidebar", exact: true }).press("Enter")
   await expect(sidebar).toHaveAttribute("data-state", "expanded")
   await expect(formatButton).toBeVisible()
   await expect(page.getByRole("radio", { name: "All formats", exact: true })).toBeHidden()
@@ -162,6 +209,11 @@ try {
   await addSheet.getByRole("button", { name: /^Bookmark/ }).click()
   await expect(addSheet).toHaveCount(0)
   await expect(page.getByRole("textbox", { name: "URL", exact: true })).toBeVisible()
+  const addFolder = page.getByRole("combobox", { name: "Folder", exact: true })
+  await addFolder.click()
+  await expect(page.getByRole("combobox", { name: "Search folders" })).toBeFocused()
+  await page.getByRole("option", { name: "Design references / Moodboards", exact: true }).click()
+  await expect(addFolder).toHaveText("Design references / Moodboards")
 
   assert.deepEqual(errors, [])
   console.log("PASS mobile nav: four tabs and Add, active states, one-row list header, Folders and More pages, subfolders, back arrows and system back, New folder on phones, Add action sheet")

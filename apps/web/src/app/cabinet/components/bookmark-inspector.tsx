@@ -17,14 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, FieldLabel } from "@/components/ui/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FolderPicker } from "./folder-picker"
 import { TagsInput, TagsInputList, TagsInputInput, TagsInputItem } from "@/components/ui/tags-input"
 import { toast } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
@@ -241,21 +234,14 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
           <FieldLabel htmlFor={`${fieldId}-folder`} className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
             <FolderSimple className="size-3" /> Folder
           </FieldLabel>
-          <Select value={folderId} onValueChange={(folderId) => update({ folderId })} disabled={personalDisabled}>
-            <SelectTrigger id={`${fieldId}-folder`} className="h-9 rounded-md text-sm">
-              <SelectValue placeholder="Unfiled" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-              <SelectItem value="none">Unfiled</SelectItem>
-              {folders.filter((f) => canAddToFolder(f) || f.id === folderId).map((f) => (
-                <SelectItem key={f.id} value={f.id}>
-                  {f.name}
-                </SelectItem>
-              ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <FolderPicker
+            id={`${fieldId}-folder`}
+            folders={folders.filter((folder) => canAddToFolder(folder) || folder.id === folderId)}
+            value={folderId === "none" ? "" : folderId}
+            onChange={(id) => update({ folderId: id || "none" })}
+            disabled={personalDisabled}
+            className="h-9 text-sm"
+          />
         </Field>
 
         {/* Tags */}

@@ -1,24 +1,20 @@
 "use client"
 
+import { toast } from "@/components/ui/sonner"
+import { normalizeTag, tagNameFits, tagNameLimitMessage } from "@/lib/organization-picker"
+
 import { useEffect, useRef, useState } from "react"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
-import { ArrowLeft, FolderSimple, Hash as Tag } from "@phosphor-icons/react"
+import { ArrowLeft, Hash as Tag } from "@phosphor-icons/react"
 import { TagsInput, TagsInputInput, TagsInputItem, TagsInputList } from "@/components/ui/tags-input"
 import { NoteEditor } from "@/components/editor/note-editor"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { VersionedNoteSave } from "@/lib/note-save"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-} from "@/components/ui/select"
+import { FolderPicker } from "../components/folder-picker"
 import { authClient } from "@/lib/auth-client"
 import { AXIOS_INSTANCE, getBookmark, useFoldersControllerFindAll } from "@/lib/api-client"
 import {
@@ -347,29 +343,18 @@ function NoteCanvas({
             {access !== "owner" && <span className="max-w-32 truncate sm:max-w-xs">{currentFolder ? currentFolder.name : "Cabinet"}</span>}
           </Button>
 
-          {access === "owner" && <Select
-            value={selectedFolderId || "__root__"}
-            onValueChange={(val) => {
-              const next = val === "__root__" ? undefined : val
+          {access === "owner" && <FolderPicker
+            id="note-folder"
+            aria-label="Note folder"
+            folders={folders.filter((folder) => canAddToFolder(folder) || folder.id === selectedFolderId)}
+            value={selectedFolderId ?? ""}
+            onChange={(id) => {
+              const next = id || undefined
               setSelectedFolderId(next)
               update({ ...current.current, folderId: next })
             }}
-          >
-            <SelectTrigger size="sm" aria-label="Note folder" className="h-9 min-w-0 max-w-44 gap-1.5 border-none bg-muted/40 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground sm:max-w-xs">
-              <FolderSimple className="size-3.5 shrink-0" />
-              <SelectValue placeholder="Unfiled" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="__root__">Unfiled</SelectItem>
-                {folders.filter((f: any) => canAddToFolder(f) || f.id === selectedFolderId).map((f: any) => (
-                  <SelectItem key={f.id} value={f.id}>
-                    {f.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>}
+            className="h-9 w-auto min-w-0 max-w-44 text-sm sm:max-w-xs"
+          />}
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -473,9 +458,11 @@ function NoteCanvas({
           <Tag className="size-4 shrink-0" aria-hidden="true" />
           <TagsInput
             value={tags}
+            onValidate={(tag) => tagNameFits(normalizeTag(tag))}
+            onInvalid={(tag) => { if (!tagNameFits(normalizeTag(tag))) toast.error(tagNameLimitMessage) }}
             disabled={!!draft}
             onValueChange={(next) => {
-              const clean = [...new Set(next.map((tag) => tag.trim().replace(/^#/, "").toLowerCase()).filter(Boolean))]
+              const clean = [...new Set(next.map(normalizeTag).filter(Boolean))]
               setTags(clean)
               update({ ...current.current, tags: clean })
             }}
@@ -487,7 +474,7 @@ function NoteCanvas({
                   #{tag}
                 </TagsInputItem>
               ))}
-              <TagsInputInput aria-label="Note tags" placeholder={tags.length ? "Add tag…" : "Add tags…"} maxLength={30} className="text-base md:text-sm" />
+              <TagsInputInput aria-label="Note tags" placeholder={tags.length ? "Add tag…" : "Add tags…"} className="text-base md:text-sm" />
             </TagsInputList>
           </TagsInput>
         </div> : <div className="mb-5" />}

@@ -177,18 +177,18 @@ export function TagsSettings() {
       ) : (
         <ul aria-label="Tags" className="flex max-h-[28rem] flex-col divide-y divide-border/70 overflow-y-auto rounded-md border border-border">
           {filtered.map((tag) => (
-            <li key={tag.id} className="flex min-h-12 items-center gap-3 px-3">
-              <TagIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <li key={tag.id} className="grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-3">
+              <TagIcon className="col-start-1 row-start-1 size-4 text-muted-foreground" aria-hidden="true" />
               <Link
                 href={`/cabinet/tags/${encodeURIComponent(tag.name)}`}
-                className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+                className="col-start-2 row-start-1 text-sm font-medium [overflow-wrap:anywhere] hover:underline"
               >
                 {tag.name}
               </Link>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{itemCount(tag.bookmarkCount ?? 0)}</span>
+              <span className="col-start-2 row-start-2 text-xs tabular-nums text-muted-foreground sm:col-start-3 sm:row-start-1">{itemCount(tag.bookmarkCount ?? 0)}</span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`Actions for #${tag.name}`} title="Tag actions">
+                  <Button variant="ghost" size="icon" className="col-start-3 row-span-2 row-start-1 sm:col-start-4 sm:row-span-1" aria-label={`Actions for #${tag.name}`} title="Tag actions">
                     <DotsThree weight="bold" />
                   </Button>
                 </DropdownMenuTrigger>

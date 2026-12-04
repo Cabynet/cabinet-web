@@ -8,7 +8,6 @@ import {
   FileImage,
   UploadSimple,
   X,
-  FolderSimple,
   Hash as TagIcon,
 } from "@phosphor-icons/react"
 import {
@@ -22,14 +21,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-} from "@/components/ui/select"
+import { FolderPicker } from "./folder-picker"
 import {
   TagsInput,
   TagsInputInput,
@@ -38,6 +30,7 @@ import {
 } from "@/components/ui/tags-input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/sonner"
+import { normalizeTag, tagNameFits, tagNameLimitMessage } from "@/lib/organization-picker"
 import { uploadBookmarkToR2 } from "@/lib/api-client"
 import { canAddToFolder } from "@/lib/folder-roles"
 import { cn } from "@/lib/utils"
@@ -250,26 +243,13 @@ export function UploadFileDialog({
 
             <Field>
               <FieldLabel htmlFor="upload-folder">Folder</FieldLabel>
-              <Select
-                value={folderId || "__root__"}
-                onValueChange={(val) => setFolderId(val === "__root__" ? undefined : val)}
+              <FolderPicker
+                id="upload-folder"
+                folders={folders.filter(canAddToFolder)}
+                value={folderId ?? ""}
+                onChange={(id) => setFolderId(id || undefined)}
                 disabled={isUploading}
-              >
-                <SelectTrigger id="upload-folder" className="w-full">
-                  <FolderSimple className="size-4 shrink-0 text-muted-foreground" />
-                  <SelectValue placeholder="Unfiled" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="__root__">Unfiled</SelectItem>
-                    {folders.filter((f) => canAddToFolder(f)).map((f) => (
-                      <SelectItem key={f.id} value={f.id}>
-                        {f.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              />
             </Field>
 
             <Field>
@@ -278,8 +258,10 @@ export function UploadFileDialog({
                 <TagIcon className="size-4 shrink-0" aria-hidden="true" />
                 <TagsInput
                   value={tags}
+                  onValidate={(tag) => tagNameFits(normalizeTag(tag))}
+                  onInvalid={(tag) => { if (!tagNameFits(normalizeTag(tag))) toast.error(tagNameLimitMessage) }}
                   onValueChange={(next) => {
-                    const clean = [...new Set(next.map((t) => t.trim().replace(/^#/, "").toLowerCase()).filter(Boolean))]
+                    const clean = [...new Set(next.map(normalizeTag).filter(Boolean))]
                     setTags(clean)
                   }}
                   disabled={isUploading}
@@ -295,7 +277,6 @@ export function UploadFileDialog({
                       id="upload-tags"
                       aria-label="Upload tags"
                       placeholder={tags.length ? "Add tag…" : "Add tags…"}
-                      maxLength={30}
                       className="text-sm"
                     />
                   </TagsInputList>

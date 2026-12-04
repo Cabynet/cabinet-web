@@ -84,11 +84,11 @@ export function DeleteAccount() {
       <p className="text-sm text-muted-foreground">Bookmarks, notes, drawings, folders and tags are deleted for good. Folders you share are removed for everyone in them. Export your bookmarks first if you want a copy.</p>
       <Button variant="destructive" className="w-fit" disabled={!session} onClick={open}><Trash data-icon="inline-start" />Delete account</Button>
       <Dialog open={step !== "closed"} onOpenChange={(value) => { if (!value && !deleting) setStep("closed") }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="grid-cols-1 [overflow-wrap:anywhere] sm:max-w-md">
           {step === "sign-in" ? (
             <>
               <DialogHeader>
-                <DialogTitle>Sign in again to continue</DialogTitle>
+                <DialogTitle className="pr-8">Sign in again to continue</DialogTitle>
                 <DialogDescription>For your safety, Cabinet only deletes an account after a recent sign-in. You&apos;ll come back here to finish.</DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-2">
@@ -103,7 +103,7 @@ export function DeleteAccount() {
           ) : (
             <form className="contents" onSubmit={(event) => { event.preventDefault(); void remove() }}>
               <DialogHeader>
-                <DialogTitle>Delete your Cabinet account?</DialogTitle>
+                <DialogTitle className="pr-8">Delete your Cabinet account?</DialogTitle>
                 <DialogDescription>This permanently deletes your library: every bookmark, note, drawing, highlight, folder and tag. Folders you share disappear for their members too. This can&apos;t be undone.</DialogDescription>
               </DialogHeader>
               <Field>

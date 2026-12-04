@@ -10,6 +10,7 @@ import {
   ArrowSquareOut,
   CaretLeft,
   CaretRight,
+  DotsThree,
   SidebarSimple,
   X,
   DownloadSimple,
@@ -44,6 +45,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { safeHttpUrl } from "@/lib/shared-collection"
 import { cn } from "@/lib/utils"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
@@ -412,12 +414,19 @@ export function BookmarkWebview({
   }, [blocked, showFrame, isMediaAsset])
 
   const mediaSourceUrl = bookmark.url || bookmark.imageUrl || ""
+  const canDownload = isMediaAsset && !!mediaSourceUrl
+  const canReload = showFrame && !showSummary
+  const reloadPreview = () => {
+    setStatus("loading")
+    setContentConfirmed(false)
+    setReload((value) => value + 1)
+  }
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-dvh max-h-dvh max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 pb-[env(safe-area-inset-bottom)] lg:h-[94dvh] lg:max-h-[calc(100dvh-2rem)] lg:max-w-[calc(100%-3rem)] lg:rounded-xl lg:pb-0"
+        className="flex h-dvh max-h-dvh max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 pb-[env(safe-area-inset-bottom)] sm:max-w-none lg:h-[94dvh] lg:max-h-[calc(100dvh-2rem)] lg:max-w-[calc(100%-3rem)] lg:rounded-xl lg:pb-0"
         onKeyDown={(event) => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
           if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable], [aria-label="Bookmark inspector"], [role="combobox"], [role="menu"], [role="listbox"]')) return
@@ -428,16 +437,22 @@ export function BookmarkWebview({
           }
         }}
       >
-        <header className="relative flex min-h-12 shrink-0 flex-wrap items-center gap-1 border-b bg-card px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] lg:gap-3 lg:px-4 lg:pt-2">
+        <header className="relative flex min-h-12 shrink-0 flex-wrap items-center gap-1 border-b bg-card px-3 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.25rem)] lg:gap-3 lg:px-4 lg:py-2">
           <div className="flex min-h-11 min-w-0 basis-full items-center gap-2 pr-12 lg:min-h-0 lg:flex-1 lg:pr-0">
-            <DialogTitle className="line-clamp-2 min-w-0 text-base font-medium [overflow-wrap:anywhere] lg:block lg:truncate">
+            <DialogTitle className="line-clamp-2 min-w-0 text-base leading-5 font-medium [overflow-wrap:anywhere] lg:block lg:truncate lg:leading-normal">
               {bookmark.title || (isPdf ? "PDF Document" : isImage ? "Image preview" : website?.hostname || "Website preview")}
             </DialogTitle>
             <DialogDescription className="sr-only lg:not-sr-only lg:truncate lg:text-xs">
               {isPdf ? "PDF Document" : isImage ? "Image" : website?.hostname || "Invalid website URL"}
             </DialogDescription>
           </div>
-          <div className="flex items-center gap-1" aria-label="Bookmark navigation">
+          {inspector && (
+            <ButtonGroup aria-label="Bookmark view" className="mr-auto bg-muted/40 lg:hidden">
+              <Button variant={!showDetails ? "secondary" : "ghost"} className="h-11 px-3" aria-pressed={!showDetails} onClick={() => { if (showDetails) onToggleDetails?.() }}>Preview</Button>
+              <Button variant={showDetails ? "secondary" : "ghost"} className="h-11 px-3" aria-pressed={showDetails} onClick={() => { if (!showDetails) onToggleDetails?.() }}>Details</Button>
+            </ButtonGroup>
+          )}
+          <div className={cn("flex items-center lg:gap-1", !onPrevious && !onNext && "hidden lg:flex")} aria-label="Bookmark navigation">
             <Button variant="ghost" size="icon-sm" className="max-lg:size-11" aria-label="Previous item (Left arrow)" title="Previous (←)" disabled={!onPrevious} onClick={onPrevious}>
               <CaretLeft />
             </Button>
@@ -445,13 +460,13 @@ export function BookmarkWebview({
               <CaretRight />
             </Button>
           </div>
-          {showFrame && !showSummary && (
-            <Button variant="ghost" size="icon-sm" className={cn("max-lg:size-11", inspector && showDetails && "hidden lg:inline-flex")} aria-label="Reload website" title="Reload" onClick={() => { setStatus("loading"); setContentConfirmed(false); setReload((value) => value + 1) }}>
+          {canReload && (
+            <Button variant="ghost" size="icon-sm" className="hidden lg:inline-flex" aria-label="Reload website" title="Reload" onClick={reloadPreview}>
               <ArrowClockwise />
             </Button>
           )}
-          {isMediaAsset && mediaSourceUrl && (
-            <Button variant="outline" size="sm" className="max-lg:min-h-11" asChild>
+          {canDownload && (
+            <Button variant="outline" size="sm" className="hidden lg:inline-flex" asChild>
               <a href={mediaSourceUrl} download={bookmark.title || (isPdf ? "document.pdf" : "image")}>
                 <DownloadSimple data-icon="inline-start" />
                 Download
@@ -459,7 +474,7 @@ export function BookmarkWebview({
             </Button>
           )}
           {website && (
-            <Button size="sm" className="ml-auto max-lg:min-h-11 lg:ml-0" asChild>
+            <Button size="sm" className="hidden lg:inline-flex" asChild>
               <a href={website.href} target="_blank" rel="noopener noreferrer">
                 <ArrowSquareOut data-icon="inline-start" />
                 Open original
@@ -481,17 +496,35 @@ export function BookmarkWebview({
               <SidebarSimple className="-scale-x-100" weight={showDetails ? "fill" : "regular"} />
             </Button>
           )}
+          {(website || canDownload) && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className={cn("size-11 lg:hidden", !inspector && "ml-auto")} aria-label="Preview actions">
+                  <DotsThree className="size-5" weight="bold" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44 lg:hidden">
+                {website && (
+                  <DropdownMenuItem asChild className="min-h-11">
+                    <a href={website.href} target="_blank" rel="noopener noreferrer"><ArrowSquareOut />Open original</a>
+                  </DropdownMenuItem>
+                )}
+                {canDownload && (
+                  <DropdownMenuItem asChild className="min-h-11">
+                    <a href={mediaSourceUrl} download={bookmark.title || (isPdf ? "document.pdf" : "image")}><DownloadSimple />Download</a>
+                  </DropdownMenuItem>
+                )}
+                {canReload && !(inspector && showDetails) && (
+                  <DropdownMenuItem className="min-h-11" onSelect={reloadPreview}><ArrowClockwise />Reload preview</DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <DialogClose asChild>
-            <Button variant="ghost" size="icon-sm" className="max-lg:absolute max-lg:right-3 max-lg:top-[calc(env(safe-area-inset-top)+0.5rem)] max-lg:size-11" aria-label="Close preview" title="Close (Esc)">
+            <Button variant="ghost" size="icon-sm" className="max-lg:absolute max-lg:right-3 max-lg:top-[calc(env(safe-area-inset-top)+0.25rem)] max-lg:size-11" aria-label="Close preview" title="Close (Esc)">
               <X />
             </Button>
           </DialogClose>
-          {inspector && (
-            <ButtonGroup aria-label="Bookmark view" className="mt-1 w-full lg:hidden">
-              <Button variant={!showDetails ? "secondary" : "outline"} className="h-11 flex-1" aria-pressed={!showDetails} onClick={() => { if (showDetails) onToggleDetails?.() }}>Preview</Button>
-              <Button variant={showDetails ? "secondary" : "outline"} className="h-11 flex-1" aria-pressed={showDetails} onClick={() => { if (!showDetails) onToggleDetails?.() }}>Details</Button>
-            </ButtonGroup>
-          )}
         </header>
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <section className={cn("min-h-0 min-w-0 flex-1 flex-col", inspector && showDetails ? "hidden lg:flex" : "flex")}>

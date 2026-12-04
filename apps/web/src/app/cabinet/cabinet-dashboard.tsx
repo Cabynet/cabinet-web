@@ -46,14 +46,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { CabinetSkeleton } from "./components/cabinet-skeleton"
 import { isRateLimited } from "@/lib/api-client"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-} from "@/components/ui/select"
+import { FolderPicker } from "./components/folder-picker"
 import {
   ActionBar,
   ActionBarSelection,
@@ -934,27 +927,15 @@ function CabinetWorkspace() {
             </>
           ) : (
             <>
-              <Select
-                value=""
-                onValueChange={(folderId) => {
-                  const target = folders.find((f: any) => f.id === folderId)
-                  void handleBulkMove(folderId === "__root__" ? null : folderId, target?.name)
-                }}
-              >
-                <SelectTrigger className="h-9 w-auto gap-1" aria-label="Move selected items to folder">
-                  <SelectValue placeholder="Move to folder…" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="__root__">Unfiled</SelectItem>
-                    {writableFolders.map((f: any) => (
-                      <SelectItem key={f.id} value={f.id}>
-                        {f.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <FolderPicker
+                id="bulk-move-folder"
+                aria-label="Move selected items to folder"
+                placeholder="Move to folder…"
+                folders={writableFolders}
+                value={null}
+                onChange={(id) => handleBulkMove(id || null, writableFolders.find((folder) => folder.id === id)?.name)}
+                className="h-9 w-auto"
+              />
 
               <Popover open={isTagPopoverOpen && selectedBookmarkIds.length > 0} onOpenChange={setIsTagPopoverOpen}>
                 <PopoverTrigger asChild>

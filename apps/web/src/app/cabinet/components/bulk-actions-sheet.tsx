@@ -1,9 +1,11 @@
 "use client"
 
 import React from "react"
-import { Archive, ArrowCounterClockwise, FolderSimple, Trash, Tray } from "@phosphor-icons/react"
+import { Archive, ArrowCounterClockwise, Trash } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { tagNameFits, tagNameLimitMessage, type PickerFolder } from "@/lib/organization-picker"
+import { FolderPicker } from "./folder-picker"
 import {
   Drawer,
   DrawerContent,
@@ -20,10 +22,11 @@ export function BulkTagForm({ tags, count, onAddTags }: {
   onAddTags: (tags: string[]) => Promise<void> | void
 }) {
   const [value, setValue] = React.useState("")
+  const clean = value.trim().replace(/^#/, "").trim()
+  const fits = tagNameFits(clean)
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    const clean = value.trim().replace(/^#/, "")
-    if (!clean) return
+    if (!clean || !fits) return
     void onAddTags([clean])
     setValue("")
   }
@@ -36,11 +39,12 @@ export function BulkTagForm({ tags, count, onAddTags }: {
           onChange={(event) => setValue(event.target.value)}
           aria-label="Tag name"
           placeholder="Tag name"
-          maxLength={30}
+          aria-invalid={!fits}
           className="h-9 text-base md:text-sm"
         />
-        <Button type="submit" disabled={!value.trim()}>Add</Button>
+        <Button type="submit" disabled={!clean || !fits}>Add</Button>
       </form>
+      {!fits && <p role="alert" className="text-sm text-destructive">{tagNameLimitMessage}</p>}
       {tags.length > 0 && (
         <div className="flex flex-col gap-1.5 border-t border-border pt-2">
           <span className="text-xs text-muted-foreground">Or pick an existing tag</span>
@@ -67,7 +71,7 @@ interface BulkActionsSheetProps {
   onOpenChange: (open: boolean) => void
   count: number
   isTrashView: boolean
-  folders: any[]
+  folders: PickerFolder[]
   onMove: (folderId: string | null, folderName?: string) => Promise<void> | void
   onArchive: () => Promise<void> | void
   onTrash: () => Promise<void> | void
@@ -114,16 +118,16 @@ export function BulkActionsSheet({
                   <Trash className="size-4" />Move to Trash
                 </button>
               </div>
-              <section aria-labelledby="bulk-move-heading" className="flex flex-col gap-1 border-t border-border pt-3">
-                <h3 id="bulk-move-heading" className="px-4 pb-1 text-xs font-medium text-muted-foreground">Move to folder</h3>
-                <button type="button" className={rowClass} onClick={() => run(() => onMove(null))}>
-                  <Tray className="size-4" />Unfiled
-                </button>
-                {folders.map((folder: any) => (
-                  <button key={folder.id} type="button" className={rowClass} onClick={() => run(() => onMove(folder.id, folder.name))}>
-                    <FolderSimple className="size-4 shrink-0" /><span className="truncate">{folder.name}</span>
-                  </button>
-                ))}
+              <section className="border-t border-border px-4 pt-3">
+                <FolderPicker
+                  id="mobile-bulk-move-folder"
+                  aria-label="Move selected items to folder"
+                  placeholder="Move to folder…"
+                  folders={folders}
+                  value={null}
+                  onChange={(id) => run(() => onMove(id || null, folders.find((folder) => folder.id === id)?.name))}
+                  className="h-11"
+                />
               </section>
               <section className="border-t border-border px-4 pt-3">{tagForm}</section>
             </>

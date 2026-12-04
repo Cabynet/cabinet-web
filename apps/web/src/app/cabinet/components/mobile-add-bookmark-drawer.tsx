@@ -16,14 +16,7 @@ import {
   FieldLabel,
   FieldError,
 } from "@/components/ui/field"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-} from "@/components/ui/select"
+import { FolderPicker } from "./folder-picker"
 import { ClipboardText, Sparkle, X } from "@phosphor-icons/react"
 import { Spinner } from "@/components/ui/spinner"
 import { AXIOS_INSTANCE } from "@/lib/api-client"
@@ -303,28 +296,14 @@ export function MobileAddBookmarkDrawer({
                       <FieldLabel htmlFor="mobile-folder" className="text-sm text-muted-foreground">
                         Folder
                       </FieldLabel>
-                      <Select
-                        value={field.state.value || "__root__"}
-                        onValueChange={(val) => field.handleChange(val === "__root__" ? "" : val)}
-                      >
-                        <SelectTrigger
-                          aria-invalid={isInvalid}
-                          id="mobile-folder"
-                          className="h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
-                        >
-                          <SelectValue placeholder="Unfiled" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                          <SelectItem value="__root__">Unfiled</SelectItem>
-                          {folders.map((f: any) => (
-                            <SelectItem key={f.id} value={f.id}>
-                              {f.name}
-                            </SelectItem>
-                          ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
+                      <FolderPicker
+                        id="mobile-folder"
+                        folders={folders}
+                        value={field.state.value || ""}
+                        onChange={field.handleChange}
+                        invalid={isInvalid}
+                        className="h-11"
+                      />
                       {isInvalid && (
                         <FieldError
                           errors={field.state.meta.errors.map((err: any) =>

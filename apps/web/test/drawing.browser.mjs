@@ -21,14 +21,14 @@ try {
     const path = new URL(request.url()).pathname
     const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true" }, body: JSON.stringify(body) })
     if (request.method() === "OPTIONS") return json({})
-    if (path.endsWith("/auth/get-session")) return json({ user: { id: "me", name: "Gustav", email: "g@example.com" }, session: { id: "s", expiresAt: "2099-01-01T00:00:00Z" } })
-    if (path.endsWith("/folders")) return json({ data: [{ id: "f1", name: "Sketches", isOwner: true, access: "OWNER" }] })
+    if (path.endsWith("/auth/me")) return json({ id: "me", name: "Gustav", email: "g@example.com", session: { id: "s", expiresAt: "2099-01-01T00:00:00Z" } })
+    if (path.endsWith("/folders")) return json([{ id: "f1", name: "Sketches", isOwner: true, access: "OWNER" }])
     if (path.endsWith(`/bookmarks/${drawingId}/drawing`)) { saves.push(request.postDataJSON()); return json({ data: { id: drawingId } }) }
     if (path.endsWith(`/bookmarks/${drawingId}`)) return json({ message: "Not found" }, 404)
-    if (path.endsWith(`/bookmarks/${sharedId}`)) return json({ data: {
-      id: sharedId, type: "DRAWING", title: "Team flow", access: "viewer", folderId: "f1",
+    if (path.endsWith(`/bookmarks/${sharedId}`)) return json({
+      id: sharedId, itemType: "DRAWING", title: "Team flow", access: "viewer", folderId: "f1",
       drawing: { elements: [], appState: { viewBackgroundColor: "#ffffff" }, files: {} },
-    } })
+    })
     return json({ data: [] })
   })
 
@@ -39,6 +39,12 @@ try {
   await page.waitForTimeout(2500)
   assert.equal(saves.length, 0, "opening a new drawing does not create it")
   await expect(page.getByRole("status").filter({ hasText: "Start drawing to save" })).toBeVisible()
+  const folderPicker = page.getByRole("combobox", { name: "Drawing folder" })
+  await expect(folderPicker).toHaveText("Sketches")
+  await folderPicker.click()
+  await expect(page.getByRole("combobox", { name: "Search folders" })).toBeFocused()
+  await page.getByRole("option", { name: "Sketches", exact: true }).click()
+  assert.equal(saves.length, 0, "choosing the current folder does not create the drawing")
 
   // Draw a rectangle and name it; autosave sends the scene and a preview.
   await page.getByLabel("Drawing title").fill("Onboarding flow")

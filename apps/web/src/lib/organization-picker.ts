@@ -30,6 +30,13 @@ export function normalizeTag(value: string) {
   return value.trim().replace(/^#+/, "").trim().replace(/\s+/g, " ").toLowerCase()
 }
 
+export const TAG_NAME_LIMIT = 64
+export const tagNameLimitMessage = `Use at most ${TAG_NAME_LIMIT} characters for a tag.`
+
+export function tagNameFits(value: string) {
+  return [...value].length <= TAG_NAME_LIMIT
+}
+
 /** Existing forms use #tag values; API submission strips the prefix. */
 export function selectedTags(values: string[]) {
   return [...new Set(values.map(normalizeTag).filter(Boolean))].map((name) => `#${name}`)

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
-import { normalizeTag, popularTags, selectedTags, type PickerTag } from "@/lib/organization-picker"
+import { normalizeTag, popularTags, selectedTags, tagNameFits, tagNameLimitMessage, type PickerTag } from "@/lib/organization-picker"
 
 export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
   value: string[]
@@ -27,7 +27,8 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
   const available = useMemo(() => [...tags, ...value.map((name) => ({ name }))], [tags, value])
   const matches = useMemo(() => popularTags(available, query), [available, query])
   const limit = normalized ? 50 : 8
-  const canCreate = !!normalized && !available.some((tag) => normalizeTag(tag.name) === normalized)
+  const fits = tagNameFits(normalized)
+  const canCreate = !!normalized && fits && !available.some((tag) => normalizeTag(tag.name) === normalized)
   const choose = (name: string) => {
     const tag = `#${normalizeTag(name)}`
     onChange(selected.includes(tag) ? selected.filter((value) => value !== tag) : [...selected, tag])
@@ -53,7 +54,6 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
             aria-label="Tags"
             aria-invalid={invalid}
             placeholder={selected.length ? "Add tags…" : "Search or create tags…"}
-            maxLength={30}
             value={query}
             onValueChange={(next) => { setQuery(next); setOpen(true) }}
             onFocus={() => setOpen(true)}
@@ -77,7 +77,8 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
               <Plus aria-hidden="true" /><span className="min-w-0 truncate">Create “{normalized}”</span>
             </CommandItem>}
           </CommandGroup>
-          {!matches.length && !canCreate && <p className="px-3 py-4 text-sm text-muted-foreground">Type to create your first tag.</p>}
+          {!fits && <p className="px-3 py-4 text-sm text-destructive">{tagNameLimitMessage}</p>}
+          {fits && !matches.length && !canCreate && <p className="px-3 py-4 text-sm text-muted-foreground">Type to create your first tag.</p>}
         </CommandList>
         {matches.length > limit && <p className="px-3 py-2 text-xs text-muted-foreground">{normalized ? "Search more specifically to narrow the list." : "Search to find more tags."}</p>}
       </PopoverContent>

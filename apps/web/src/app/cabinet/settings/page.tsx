@@ -36,6 +36,7 @@ function SettingsSection({ title, description, children }: { title: string; desc
 
 const noop = () => {}
 const getHostname = (url: string) => { try { return new URL(url).hostname } catch { return "" } }
+const graphemes = new Intl.Segmenter()
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -44,6 +45,7 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const { data: session } = authClient.useSession()
   const user = session?.user
+  const initial = graphemes.segment(user?.name?.trim() ?? "").containing(0)?.segment
   const [mounted, setMounted] = useState(false)
   const [tab, setTab] = useState<SettingsTab>("appearance")
   // Deep links such as /cabinet/settings?tab=tags open the matching tab.
@@ -213,7 +215,13 @@ export default function SettingsPage() {
         </TabsContent>
         <TabsContent value="account" className="flex flex-col gap-8">
           <SettingsSection title="Your account" description="The account connected to this Cabinet library.">
-            <div className="flex items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-lg">{user?.name?.[0]?.toUpperCase() || "C"}</span><div className="min-w-0"><p className="truncate text-base font-medium">{user?.name || "Cabinet User"}</p><p className="truncate text-sm text-muted-foreground">{user?.email || "No email available"}</p></div></div>
+            <div className="flex items-start gap-3">
+              <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-lg">{initial?.toUpperCase() || "C"}</span>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
+                <p className="text-base font-medium">{user?.name?.trim() || "Cabinet User"}</p>
+                <p className="text-sm text-muted-foreground">{user?.email || "No email available"}</p>
+              </div>
+            </div>
             {user?.id && <p className="text-xs text-muted-foreground">Account ID: <code>{user.id.slice(0, 8)}</code></p>}
           </SettingsSection>
           <SettingsSection title="Session" description="Sign out of Cabinet on this browser. Your saved library stays in your account."><Button variant="outline" className="w-fit" onClick={handleLogout}><SignOut data-icon="inline-start" />Sign Out</Button></SettingsSection>

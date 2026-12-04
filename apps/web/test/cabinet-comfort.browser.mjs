@@ -140,9 +140,13 @@ try {
   await page.getByRole("dialog").getByRole("button", { name: "Select", exact: true }).click()
   await expect(page.getByText("1 selected", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Actions", exact: true }).click()
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Unfiled", exact: true })).toBeVisible()
-  await page.keyboard.press("Escape")
-  await page.getByRole("button", { name: "Cancel", exact: true }).click()
+  await page.getByRole("combobox", { name: "Move selected items to folder" }).click()
+  const [moveToUnfiled] = await Promise.all([
+    page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/bookmarks/bulk/move")),
+    page.getByRole("option", { name: "Unfiled", exact: true }).click(),
+  ])
+  assert.equal(moveToUnfiled.postDataJSON().folderId, null)
+  await expect(page.getByText("1 selected", { exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Add to Cabinet", exact: true }).click()
   // Add opens a bottom sheet with large rows instead of a small menu.
   await page.getByRole("dialog", { name: "Add to Cabinet" }).getByRole("button", { name: /^Bookmark/ }).click()
@@ -171,7 +175,8 @@ try {
   await expect(sidebar).toHaveAttribute("data-state", "collapsed")
   await page.reload()
   await expect(sidebar).toHaveAttribute("data-state", "collapsed")
-  await page.getByRole("button", { name: "Toggle Sidebar", exact: true }).click()
+  // The Next.js development badge can cover the sidebar trigger.
+  await page.getByRole("button", { name: "Toggle Sidebar", exact: true }).press("Enter")
   await expect(sidebar).toHaveAttribute("data-state", "expanded")
   await expect(page.locator('[data-slot="sidebar-content"] [data-folder-drop]').first()).toBeVisible()
   await page.screenshot({ path: `${directory}/sidebar-1440.png`, animations: "disabled" })

@@ -18,7 +18,7 @@ export const folderSchema = z.object({
   name: z
     .string()
     .min(1, "Folder name is required")
-    .max(50, "Folder name must be at most 50 characters"),
+    .refine((name) => [...name].length <= 120, "Folder name must be at most 120 characters"),
   description: z.string(),
   parentId: z.string(),
 })
