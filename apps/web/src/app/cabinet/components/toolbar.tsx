@@ -36,10 +36,10 @@ export function BookmarkViewControls({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {/* Icon-only on phones so formats keep the row; the label returns from sm up. */}
-          <Button variant="outline" className="size-11 px-0 sm:h-9 sm:w-auto sm:px-3" disabled={sortDisabled} aria-label="Sort bookmarks">
-            <SortAscending data-icon="inline-start" />
+          <Button variant="outline" size="icon" className="size-11 gap-1.5 sm:h-9 sm:w-auto sm:px-2.5" disabled={sortDisabled} aria-label="Sort bookmarks">
+            <SortAscending />
             <span className="hidden sm:inline lg:hidden">Sort</span><span className="hidden lg:inline">{sort === "custom" ? "Custom order" : bookmarkSortOptions.find((option) => option.value === sort)?.label}</span>
-            <CaretDown data-icon="inline-end" className="hidden sm:block" />
+            <CaretDown className="hidden sm:block" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" collisionPadding={8} className="w-max max-w-(--radix-dropdown-menu-content-available-width)">
@@ -52,7 +52,10 @@ export function BookmarkViewControls({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="size-11 px-0 sm:h-9 sm:w-auto sm:px-3" aria-label="Display options"><Sliders data-icon="inline-start" /><span className="hidden sm:inline">Display</span></Button>
+          <Button variant="outline" size="icon" className="size-11 gap-1.5 sm:h-9 sm:w-auto sm:pl-2.5 sm:pr-3" aria-label="Display options">
+            <Sliders />
+            <span className="hidden sm:inline">Display</span>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {onViewModeChange && <>
@@ -91,6 +94,7 @@ export function BookmarkViewControls({
 interface ToolbarProps {
   searchQuery: string
   onSearchChange: (value: string) => void
+  searchActions?: React.ReactNode
   isBookmarkModalOpen: boolean
   setIsBookmarkModalOpen: (open: boolean) => void
   isUploadModalOpen?: boolean
@@ -107,7 +111,7 @@ interface ToolbarProps {
 // The dashboard renders client-only, so the platform is known on first paint.
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
-export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setIsBookmarkModalOpen, isUploadModalOpen, setIsUploadModalOpen, bookmarkToEdit, bookmarkForm, folders, tags = [], resetBookmarkForm, onOpenCommandMenu, onCreateDrawing }: ToolbarProps) {
+export function Toolbar({ searchQuery, onSearchChange, searchActions, isBookmarkModalOpen, setIsBookmarkModalOpen, isUploadModalOpen, setIsUploadModalOpen, bookmarkToEdit, bookmarkForm, folders, tags = [], resetBookmarkForm, onOpenCommandMenu, onCreateDrawing }: ToolbarProps) {
   const router = useRouter()
   const [localUploadOpen, setLocalUploadOpen] = React.useState(false)
   const isUploadOpen = isUploadModalOpen ?? localUploadOpen
@@ -134,6 +138,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
           {searchQuery ? <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => onSearchChange("")}><X /></Button> : <kbd className="hidden rounded-sm border bg-background px-1.5 text-xs text-muted-foreground sm:block" title="Focus search (/)">/</kbd>}
         </InputGroupAddon>
       </InputGroup>
+      {searchActions}
       <div className="hidden shrink-0 items-center gap-3 sm:flex">
         {onOpenCommandMenu && (
           <Button variant="ghost" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="gap-2 px-2.5 text-muted-foreground hover:text-foreground">

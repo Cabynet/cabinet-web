@@ -92,7 +92,7 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/85 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="mx-auto flex max-w-lg items-stretch px-1">
           <NavTab label="All" icon={SquaresFour} active={activeTab === "all"} onClick={() => onSelectTab("all")} />
@@ -104,7 +104,7 @@ export function MobileBottomNav({
               aria-haspopup="dialog"
               aria-expanded={addOpen}
               onClick={() => setAddOpen(true)}
-              className="flex size-12 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+              className="flex size-12 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
             >
               <Plus className="size-6" weight="bold" />
             </button>

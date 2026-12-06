@@ -55,9 +55,7 @@ registerHooks({
 
 const { Providers } = await import("../src/app/providers.tsx")
 const IntegrationsPage = (await import("../src/app/cabinet/integrations/page.tsx")).default
-const { SafariExportIllustration, ExtensionWorkflowIllustration } = await import("../src/app/cabinet/integrations/integrations-diagrams.tsx")
-
-test("IntegrationsPage renders with illustrations, guides, and dropzone", () => {
+test("IntegrationsPage renders import controls and browser guides", () => {
   const html = renderToStaticMarkup(
     React.createElement(Providers, null, React.createElement(IntegrationsPage, null))
   )
@@ -71,29 +69,13 @@ test("IntegrationsPage renders with illustrations, guides, and dropzone", () => 
   assert.match(html, /Choose HTML file/)
   assert.match(html, /Export from Cabinet/)
 
-  // Pipeline diagram
-  assert.match(html, /How import &amp; export work|How import & export work/)
-  assert.match(html, /Standard HTML file/)
-  assert.match(html, /Your Cabinet library/)
-
   // Platform Guides
   assert.match(html, /Google Chrome/)
   assert.match(html, /Apple Safari/)
   assert.match(html, /Raindrop\.io/)
   assert.match(html, /Arc &amp; Brave|Arc & Brave/)
-  assert.match(html, /1-click extension/)
-
-  // Illustrations & Content
-  assert.match(html, /chrome:\/\/bookmarks/)
-  assert.match(html, /Folder structure preserved/)
-  assert.match(html, /Automatic previews/)
-
-  // Dedicated illustrations
-  const safariHtml = renderToStaticMarkup(React.createElement(SafariExportIllustration))
-  assert.match(safariHtml, /Safari Bookmarks\.html/)
-  assert.match(safariHtml, /Export Bookmarks\.\.\./)
-
-  const extensionHtml = renderToStaticMarkup(React.createElement(ExtensionWorkflowIllustration))
-  assert.match(extensionHtml, /Cabinet Extension/)
-  assert.match(extensionHtml, /Save to Cabinet/)
+  assert.match(html, /Browser extension/)
+  assert.match(html, /Bookmark manager/)
+  assert.match(html, /Cabinet keeps the folder structure from your export/)
+  assert.match(html, /Images and descriptions load in the background/)
 })

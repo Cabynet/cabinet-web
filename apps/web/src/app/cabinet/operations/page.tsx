@@ -61,14 +61,14 @@ export default function OperationsPage() {
     {data && <>
       <section aria-labelledby="runtime-title" className="flex flex-col gap-4">
         <h2 id="runtime-title" className="text-base font-medium">Runtime</h2>
-        <dl className="grid grid-cols-2 gap-6 rounded-lg bg-muted/40 p-5 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-4 border-y border-border py-4">
           {[
             ["Resident memory", number(data.rssBytes === null ? null : data.rssBytes / 1048576, " MiB")],
             ["Uptime", number(Math.floor(data.uptimeSeconds / 60), " min")],
           ].map(([title, value]) => (
             <div key={title} className="flex flex-col gap-2">
               <dt className="text-sm text-muted-foreground">{title}</dt>
-              <dd className="text-xl tabular-nums">{value}</dd>
+              <dd className="text-2xl tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>

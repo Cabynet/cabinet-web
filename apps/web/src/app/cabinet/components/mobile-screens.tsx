@@ -43,7 +43,7 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
       <div className="flex min-h-11 items-center justify-between px-1">
-        <h2 id={id} className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
+        <h2 id={id} className="text-sm font-medium text-muted-foreground">{title}</h2>
         {action}
       </div>
       <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">{children}</ul>
@@ -222,7 +222,7 @@ export function MoreScreen({ user, trashCount, onOpenView, onLogout }: {
         <Row icon={ClockCounterClockwise} title="Activity" href="/cabinet/activity" />
       </Section>
       <div className="flex flex-col gap-2 px-1">
-        <p id="more-theme" className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Theme</p>
+        <p id="more-theme" className="text-sm font-medium text-muted-foreground">Theme</p>
         <ToggleGroup type="single" variant="outline" aria-labelledby="more-theme" value={mounted ? theme || "system" : "system"} onValueChange={(value) => { if (value) setTheme(value) }} className="w-full">
           {([["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Desktop]] as const).map(([value, label, ThemeIcon]) => (
             <ToggleGroupItem key={value} value={value} className="min-h-11 flex-1 gap-2"><ThemeIcon />{label}</ToggleGroupItem>

@@ -109,7 +109,7 @@ function renderNoteBlock(node: NoteDocNode, index: number) {
       <ol key={`ordered-${index}`} className="space-y-1 text-xs text-foreground/90">
         {items.map((item, itemIndex) => (
           <li key={`ordered-item-${index}-${itemIndex}`} className="flex items-start gap-1.5 leading-relaxed">
-            <span aria-hidden="true" className="shrink-0 font-mono text-[11px] text-muted-foreground">{itemIndex + 1}.</span>
+            <span aria-hidden="true" className="shrink-0 text-xs tabular-nums text-muted-foreground">{itemIndex + 1}.</span>
             <span className="line-clamp-1 min-w-0 flex-1"><SearchHighlight text={item} /></span>
           </li>
         ))}
@@ -236,10 +236,14 @@ function parsePlainTextBlocks(plain?: string): NoteDocNode[] {
 
 export function NoteContentPreview({
   bookmark,
-  showHeader = false,
+  title,
+  titleRowClassName,
+  showTags = false,
 }: {
   bookmark: any
-  showHeader?: boolean
+  title?: string
+  titleRowClassName?: string
+  showTags?: boolean
 }) {
   const blocks = React.useMemo(() => {
     const rawBlocks = parseNoteBlocks(bookmark.noteDocument)
@@ -267,35 +271,31 @@ export function NoteContentPreview({
     return parsePlainTextBlocks(bookmark.notes || bookmark.description).slice(0, 6)
   }, [bookmark.noteDocument, bookmark.notes, bookmark.description])
 
-  const title = bookmark.title?.trim()
-  const displayTitle = title && title !== "Untitled note" ? title : null
-  const tags = (bookmark.tags || []).filter((t: any) => t?.name)
+  const tags = showTags ? (bookmark.tags || []).filter((t: any) => t?.name) : []
 
   return (
     <div className="flex w-full flex-col gap-2">
-      {showHeader && (displayTitle || tags.length > 0) && (
-        <div className="flex flex-col gap-1.5 pb-1">
-          {displayTitle && (
-            <h4 className="line-clamp-2 text-sm font-semibold tracking-tight text-foreground">
-              <SearchHighlight text={displayTitle} />
-            </h4>
-          )}
-          {tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
-              {tags.slice(0, 3).map((tag: any) => (
-                <span
-                  key={tag.id || tag.name}
-                  className="rounded-xs bg-muted/80 px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
-                >
-                  #{tag.name}
-                </span>
-              ))}
-              {tags.length > 3 && (
-                <span className="text-xs text-muted-foreground">
-                  +{tags.length - 3}
-                </span>
-              )}
-            </div>
+      {title && (
+        <div className={titleRowClassName}>
+          <p aria-hidden="true" className="line-clamp-2 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">
+            <SearchHighlight text={title} />
+          </p>
+        </div>
+      )}
+      {tags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1 pb-1">
+          {tags.slice(0, 3).map((tag: any) => (
+            <span
+              key={tag.id || tag.name}
+              className="rounded-xs bg-muted/80 px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
+            >
+              #{tag.name}
+            </span>
+          ))}
+          {tags.length > 3 && (
+            <span className="text-xs text-muted-foreground">
+              +{tags.length - 3}
+            </span>
           )}
         </div>
       )}
