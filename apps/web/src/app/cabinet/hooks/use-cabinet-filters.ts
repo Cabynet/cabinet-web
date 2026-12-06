@@ -333,10 +333,9 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   )
 
   const activeMobileTab = useMemo<MobileTab>(() => {
-    if (filterFavorite) return "favorites"
-    // Folders and tags belong to the Folders screen; Unsorted, Archive, Trash and checks to More.
+    // Favorites is reached from More; folders and tags stay in Folders.
     if (mobileScreen === "folders" || selectedFolderId || selectedTag) return "folders"
-    if (mobileScreen === "more" || filterTrash || filterBroken || filterDuplicates || filterArchived || filterUnsorted)
+    if (mobileScreen === "more" || filterFavorite || filterTrash || filterBroken || filterDuplicates || filterArchived || filterUnsorted)
       return "library"
     return "all"
   }, [
@@ -372,7 +371,6 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   const handleSelectMobileTab = useCallback(
     (tab: MobileTab, onAdd?: () => void) => {
       if (tab === "all") showView()
-      else if (tab === "favorites") showView({ view: "favorites" })
       else if (tab === "folders") showView({ view: "folders" })
       else if (tab === "library") showView({ view: "more" })
       else if (tab === "add") onAdd?.()

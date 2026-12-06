@@ -11,7 +11,7 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty"
-import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, MagnifyingGlass } from "@phosphor-icons/react"
+import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, MagnifyingGlass, Plus } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { BookmarkFormatDrawer } from "./bookmark-format-drawer"
 import type { CabinetFormat } from "@/lib/cabinet-url"
@@ -42,6 +42,7 @@ interface BookmarkListProps {
   onClearSearch?: () => void
   viewControls?: React.ReactNode
   onAddBookmark?: () => void
+  onOpenAdd?: () => void
   sortableInParent?: boolean
   headerActions?: React.ReactNode
   onOpenSearch?: () => void
@@ -92,6 +93,7 @@ export function BookmarkList({
   onClearSearch,
   viewControls,
   onAddBookmark,
+  onOpenAdd,
   sortableInParent = false,
   headerActions,
   onOpenSearch,
@@ -268,9 +270,9 @@ export function BookmarkList({
                       }
 
   return (
-    <div ref={containerRef} className="@container/collection flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div ref={containerRef} className="@container/collection flex min-w-0 flex-col gap-2 md:gap-4">
+      <div className="contents">
+        <div className="sticky top-0 z-30 -mx-4 isolate flex flex-wrap items-center justify-between gap-3 bg-background px-4 md:static md:mx-0 md:bg-transparent md:px-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
             {back && (
               <button type="button" onClick={back.onClick} aria-label={back.label} title={back.label}
@@ -288,14 +290,14 @@ export function BookmarkList({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {onOpenSearch && <Button type="button" variant="outline" size="icon" className="size-11 md:hidden" onClick={onOpenSearch} aria-label="Search all bookmarks"><MagnifyingGlass aria-hidden="true" /></Button>}
+            {onOpenAdd && <Button type="button" variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenAdd} aria-label="Add to Cabinet"><Plus aria-hidden="true" /></Button>}
+            {onOpenSearch && <Button type="button" variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenSearch} aria-label="Search all bookmarks"><MagnifyingGlass aria-hidden="true" /></Button>}
             {isTrashView && bookmarks.length > 0 && onEmptyTrash && <Button variant="outline" size="sm" onClick={onEmptyTrash}><Trash data-icon="inline-start" />Empty Trash</Button>}
-            {headerActions}
           </div>
         </div>
 
         {!isDuplicatesView ? (
-          <div className="flex items-center gap-2 pt-0.5">
+          <div className="flex items-center gap-1.5">
             {onFormatFilterChange && !isTrashView && (
               <div className="min-w-0 flex-1">
                 <BookmarkFormatDrawer value={formatFilter} onChange={onFormatFilterChange} className="@min-[42rem]/collection:hidden" />
@@ -337,14 +339,16 @@ export function BookmarkList({
               </div>
             )}
 
-            <div className="mx-auto flex shrink-0 items-center gap-2 @min-[42rem]/collection:ml-auto @min-[42rem]/collection:mr-0">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               {viewControls}
+              {headerActions}
             </div>
           </div>
         ) : (
-          viewControls && (
-            <div className="flex justify-end pt-0.5">
+          (viewControls || headerActions) && (
+            <div className="ml-auto flex items-center gap-1.5">
               {viewControls}
+              {headerActions}
             </div>
           )
         )}

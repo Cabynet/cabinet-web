@@ -1,15 +1,12 @@
 "use client"
 
-import React from "react"
 import {
   BookmarkSimple,
-  DotsThreeOutline,
   FileText,
   Folder,
-  Plus,
+  HouseSimple,
   Scribble,
-  SquaresFour,
-  Star,
+  UserCircle,
   type Icon,
 } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
@@ -21,35 +18,32 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 
-export type MobileTab = "all" | "folders" | "add" | "favorites" | "library"
+export type MobileTab = "all" | "folders" | "add" | "library"
 
 interface MobileBottomNavProps {
   activeTab: MobileTab
   onSelectTab: (tab: MobileTab) => void
+  addOpen: boolean
+  onAddOpenChange: (open: boolean) => void
   onOpenAdd: () => void
   onCreateNote: () => void
   onCreateDrawing?: () => void
 }
 
-/** One bottom-bar destination: icon in a pill that fills when active, label below. */
+/** One icon-only destination in the floating mobile dock. */
 function NavTab({ label, icon: TabIcon, active, onClick }: { label: string; icon: Icon; active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
+      aria-label={label}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
-      className="group flex min-h-14 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className={cn(
+        "flex size-12 shrink-0 touch-manipulation items-center justify-center rounded-2xl bg-card text-muted-foreground shadow-md shadow-black/20 transition-[background-color,color,transform] duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:size-14",
+        active ? "text-foreground" : "hover:text-foreground",
+      )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 group-active:scale-95 motion-reduce:transition-none",
-          active ? "bg-secondary text-foreground" : "text-muted-foreground",
-        )}
-      >
-        <TabIcon className="size-5" weight={active ? "fill" : "regular"} />
-      </span>
-      <span className={cn("text-xs", active ? "font-semibold text-foreground" : "font-medium text-muted-foreground")}>{label}</span>
+      <TabIcon aria-hidden="true" className="size-6" weight={active ? "fill" : "regular"} />
     </button>
   )
 }
@@ -73,18 +67,19 @@ function AddOption({ icon: OptionIcon, title, description, onSelect }: { icon: I
   )
 }
 
-/** Phone navigation: four destinations (each a page) and a centered Add. */
+/** Phone navigation: a floating icon dock with three destinations. */
 export function MobileBottomNav({
   activeTab,
   onSelectTab,
+  addOpen,
+  onAddOpenChange,
   onOpenAdd,
   onCreateNote,
   onCreateDrawing,
 }: MobileBottomNavProps) {
-  const [addOpen, setAddOpen] = React.useState(false)
   // Close the sheet first so the next screen or dialog takes focus.
   const add = (action: () => void) => () => {
-    setAddOpen(false)
+    onAddOpenChange(false)
     action()
   }
 
@@ -92,29 +87,16 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center px-2 md:hidden"
       >
-        <div className="mx-auto flex max-w-lg items-stretch px-1">
-          <NavTab label="All" icon={SquaresFour} active={activeTab === "all"} onClick={() => onSelectTab("all")} />
+        <div className="flex max-w-full items-center gap-2">
+          <NavTab label="All" icon={HouseSimple} active={activeTab === "all"} onClick={() => onSelectTab("all")} />
           <NavTab label="Folders" icon={Folder} active={activeTab === "folders"} onClick={() => onSelectTab("folders")} />
-          <div className="flex flex-1 items-center justify-center">
-            <button
-              type="button"
-              aria-label="Add to Cabinet"
-              aria-haspopup="dialog"
-              aria-expanded={addOpen}
-              onClick={() => setAddOpen(true)}
-              className="flex size-12 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-            >
-              <Plus className="size-6" weight="bold" />
-            </button>
-          </div>
-          <NavTab label="Favorites" icon={Star} active={activeTab === "favorites"} onClick={() => onSelectTab("favorites")} />
-          <NavTab label="More" icon={DotsThreeOutline} active={activeTab === "library"} onClick={() => onSelectTab("library")} />
+          <NavTab label="More" icon={UserCircle} active={activeTab === "library"} onClick={() => onSelectTab("library")} />
         </div>
       </nav>
 
-      <Drawer open={addOpen} onOpenChange={setAddOpen}>
+      <Drawer open={addOpen} onOpenChange={onAddOpenChange}>
         <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden">
           <DrawerHeader className="text-left">
             <DrawerTitle>Add to Cabinet</DrawerTitle>

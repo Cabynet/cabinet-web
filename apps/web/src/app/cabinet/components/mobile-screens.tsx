@@ -19,12 +19,14 @@ import {
   PlugsConnected,
   SignOut,
   Sun,
+  Star,
   Trash,
   Tray,
   UsersThree,
   type Icon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
+import { RenameTagDialog } from "./rename-tag-dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   DropdownMenu,
@@ -155,6 +157,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
   onOpenTag: (name: string) => void
   onDeleteTag: (id: string) => void
 }) {
+  const [tagToRename, setTagToRename] = React.useState<any | null>(null)
   const own = folders.filter((f) => folderAccess(f) === "OWNER" && !f.parentId)
   const shared = folders.filter((f) => folderAccess(f) !== "OWNER")
   return (
@@ -180,6 +183,8 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
               badge={(tag.bookmarkCount ?? 0) > 0 && <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{tag.bookmarkCount}</span>}
               actions={
                 <RowMenu label={`Actions for #${tag.name}`}>
+                  <DropdownMenuItem onSelect={() => setTagToRename(tag)}><PencilSimple />Rename</DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onSelect={() => onDeleteTag(tag.id)}><Trash />Delete tag</DropdownMenuItem>
                 </RowMenu>
               }
@@ -187,6 +192,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
           ))}
         </Section>
       )}
+      <RenameTagDialog tag={tagToRename} onOpenChange={(open) => { if (!open) setTagToRename(null) }} />
     </div>
   )
 }
@@ -195,7 +201,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
 export function MoreScreen({ user, trashCount, onOpenView, onLogout }: {
   user?: { name?: string | null; email?: string | null }
   trashCount?: number
-  onOpenView: (view: "unsorted" | "archive" | "trash") => void
+  onOpenView: (view: "favorites" | "unsorted" | "archive" | "trash") => void
   onLogout: () => void
 }) {
   const { theme, setTheme } = useTheme()
@@ -205,6 +211,7 @@ export function MoreScreen({ user, trashCount, onOpenView, onLogout }: {
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-semibold leading-7 tracking-tight sm:text-2xl">More</h1>
       <Section title="Library">
+        <Row icon={Star} title="Favorites" onSelect={() => onOpenView("favorites")} />
         <Row icon={Tray} title="Unsorted" detail="Items not in a folder" onSelect={() => onOpenView("unsorted")} />
         <Row icon={Archive} title="Archive" onSelect={() => onOpenView("archive")} />
         <Row icon={Trash} title="Trash" onSelect={() => onOpenView("trash")}

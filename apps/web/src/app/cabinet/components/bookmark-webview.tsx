@@ -456,12 +456,6 @@ export function BookmarkWebview({
               {isPdf ? "PDF Document" : isImage ? "Image" : website?.hostname || "Invalid website URL"}
             </DialogDescription>
           </div>
-          {inspector && (
-            <ButtonGroup aria-label="Bookmark view" className="mr-auto bg-muted/40 lg:hidden">
-              <Button variant={!showDetails ? "secondary" : "ghost"} className="h-11 px-3" aria-pressed={!showDetails} onClick={() => { if (showDetails) onToggleDetails?.() }}>Preview</Button>
-              <Button variant={showDetails ? "secondary" : "ghost"} className="h-11 px-3" aria-pressed={showDetails} onClick={() => { if (!showDetails) onToggleDetails?.() }}>Details</Button>
-            </ButtonGroup>
-          )}
           <div className={cn("flex items-center lg:gap-1", !onPrevious && !onNext && "hidden lg:flex")} aria-label="Bookmark navigation">
             <Button variant="ghost" size="icon-sm" className="max-lg:size-11" aria-label="Previous item (Left arrow)" title="Previous (←)" disabled={!onPrevious} onClick={onPrevious}>
               <CaretLeft />

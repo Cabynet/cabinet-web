@@ -181,8 +181,9 @@ function CabinetWorkspace() {
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([])
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false)
   const { isMobile, setOpenMobile } = useSidebar()
-  const viewMode = preferredViewMode ?? (isMobile ? "list" : "moodboard")
+  const viewMode = preferredViewMode ?? "moodboard"
   const [isMobileAddOpen, setIsMobileAddOpen] = useState(false)
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false)
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false)
   const [isBulkSheetOpen, setIsBulkSheetOpen] = useState(false)
   const [previewBookmark, setPreviewBookmark] = useState<any | null>(null)
@@ -783,6 +784,7 @@ function CabinetWorkspace() {
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery("")}
                 onOpenSearch={() => setIsCommandMenuOpen(true)}
+                onOpenAdd={canAddHere ? () => setIsAddMenuOpen(true) : undefined}
                 onAddBookmark={canAddHere ? () => { resetBookmarkForm(); setIsBookmarkModalOpen(true) } : undefined}
                 viewControls={<BookmarkViewControls
                   sort={searchDebounced && sort === "custom" ? "relevance" : sort}
@@ -1011,6 +1013,8 @@ function CabinetWorkspace() {
       <MobileBottomNav
         activeTab={activeMobileTab}
         onSelectTab={handleSelectMobileTab}
+        addOpen={isAddMenuOpen}
+        onAddOpenChange={setIsAddMenuOpen}
         onOpenAdd={() => {
           resetBookmarkForm()
           setIsMobileAddOpen(true)

@@ -23,7 +23,7 @@ export function BookmarkFormatDrawer({ value, onChange, className }: {
 
   return (
     <Drawer open={formatOpen} onOpenChange={setFormatOpen}>
-      <Button variant="outline" className={cn("h-11 min-w-11 max-w-full", className)} aria-haspopup="dialog" aria-expanded={formatOpen} onClick={() => setFormatOpen(true)}>
+      <Button variant="outline" className={cn("h-9 min-w-9 max-w-full px-2.5", className)} aria-haspopup="dialog" aria-expanded={formatOpen} onClick={() => setFormatOpen(true)}>
         <FunnelSimple aria-hidden="true" />
         <span className="truncate"><span className="hidden sm:inline">Format: </span>{formatOptions.find((option) => option.value === value)?.label}</span><CaretDown className="hidden sm:block" />
       </Button>

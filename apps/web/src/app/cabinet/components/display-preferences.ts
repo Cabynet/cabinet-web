@@ -67,8 +67,8 @@ export const hasVisibleDetails = (density: Density) => density === "compact"
 export const effectiveDisplayPreferences = (preferences: DisplayPreferences): DisplayPreferences =>
   hasVisibleDetails(preferences.density) ? preferences : { ...defaultDisplayPreferences, density: preferences.density, openLinksDirectly: preferences.openLinksDirectly }
 
-/** Phones start in Compact (two columns) so more of the library fits on screen; a saved choice always wins. */
+/** Phones start in Visual for an image-led masonry library; a saved choice always wins. */
 export const deviceDefaultDisplayPreferences = (): DisplayPreferences =>
   typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches
-    ? { ...defaultDisplayPreferences, density: "compact" }
+    ? { ...defaultDisplayPreferences, density: "visual" }
     : defaultDisplayPreferences
