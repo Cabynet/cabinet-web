@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup,
-  DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem,
+  DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
 import { SortAscending, MagnifyingGlass, Plus, CaretDown, BookmarkSimple, FileText, Scribble, X, Sliders, UploadSimple } from "@phosphor-icons/react"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { bookmarkSortOptions, isBookmarkSort, type BookmarkSort } from "@/lib/bookmark-order"
-import { defaultDisplayPreferences, densityOptions, hasVisibleDetails, isDensity, type DisplayPreferences } from "./display-preferences"
+import { defaultDisplayPreferences, densityOptions, isDensity, type DisplayPreferences } from "./display-preferences"
 import { BookmarkDialog } from "./bookmark-dialog"
 import { UploadFileDialog } from "./upload-file-dialog"
 
@@ -77,15 +77,6 @@ export function BookmarkViewControls({
                 {densityOptions.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
-            {hasVisibleDetails(displayPreferences.density) && <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Visible details</DropdownMenuLabel>
-                {([ ["showImage", "Preview image"], ["showTitle", "Title"], ["showDescription", "Description"], ["showWebsite", "Website"], ["showFolder", "Folder"], ["showDate", "Date added"] ] as const).map(([key, label]) => (
-                  <DropdownMenuCheckboxItem key={key} checked={displayPreferences[key]} onSelect={(event) => event.preventDefault()} onCheckedChange={(checked) => onDisplayPreferencesChange?.({ ...displayPreferences, [key]: checked })}>{label}</DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuGroup>
-            </>}
           </>}
         </DropdownMenuContent>
       </DropdownMenu>

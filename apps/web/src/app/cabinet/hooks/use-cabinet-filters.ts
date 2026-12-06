@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   defaultDisplayPreferences,
-  deviceDefaultDisplayPreferences,
   loadDisplayPreferences,
   type DisplayPreferences,
 } from "../components/display-preferences"
@@ -207,12 +206,11 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       setSortState(savedSort)
     }
 
-    const deviceDefaults = deviceDefaultDisplayPreferences()
     try {
-      setDisplayPreferences(loadDisplayPreferences(localStorage, deviceDefaults))
+      setDisplayPreferences(loadDisplayPreferences(localStorage))
     } catch {
       localStorage.removeItem("cabinet_display_preferences")
-      setDisplayPreferences(deviceDefaults)
+      setDisplayPreferences(defaultDisplayPreferences)
     }
   }, [initialUrl.sort, initialUrl.searchQuery])
 

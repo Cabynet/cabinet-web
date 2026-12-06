@@ -11,14 +11,13 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { PageHeader, PageShell } from "@/components/page-header"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { Switch } from "@/components/ui/switch"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/sonner"
 import { useConfirm } from "@/hooks/use-confirm"
 import { authClient } from "@/lib/auth-client"
 import { bookmarkFromApi } from "@/lib/api-model"
 import { AXIOS_INSTANCE, useFoldersControllerFindAll, useBookmarksControllerGetHealthSummary, useBookmarksControllerFindAll, useBookmarksControllerGetDuplicates, useBookmarksControllerCleanDuplicates, useBookmarksControllerTriggerHealthCheck, useBookmarksControllerImport } from "@/lib/api-client"
-import { defaultDisplayPreferences, densityOptions, deviceDefaultDisplayPreferences, hasVisibleDetails, isDensity, loadDisplayPreferences, type DisplayPreferences } from "../components/display-preferences"
+import { defaultDisplayPreferences, densityOptions, isDensity, loadDisplayPreferences, type DisplayPreferences } from "../components/display-preferences"
 import { MoodboardCard } from "../components/bookmark-moodboard-view"
 import { TagsSettings } from "./tags-settings"
 import { DeleteAccount } from "./account-settings"
@@ -86,9 +85,8 @@ export default function SettingsPage() {
       const savedView = localStorage.getItem("cabinet_view_mode")
       setViewMode(savedView === "list" || savedView === "moodboard"
         ? savedView
-        : window.matchMedia("(max-width: 767px)").matches ? "list" : "moodboard")
-      const deviceDefaults = deviceDefaultDisplayPreferences()
-      setDisplayPrefs(loadDisplayPreferences(localStorage, deviceDefaults))
+        : "moodboard")
+      setDisplayPrefs(loadDisplayPreferences(localStorage))
     } catch {
       // Ignore corrupted or inaccessible local storage
       return
@@ -199,7 +197,7 @@ export default function SettingsPage() {
               <ToggleGroup type="single" variant="outline" value={displayPrefs.density} onValueChange={(value) => { if (isDensity(value)) handlePrefToggle("density", value) }} aria-label="Density">
                 {densityOptions.map((option) => <ToggleGroupItem key={option.value} value={option.value} className="min-h-11">{option.label}</ToggleGroupItem>)}
               </ToggleGroup>
-              <p className="text-xs text-muted-foreground">Visual shows previews edge to edge with just the title, like a gallery. Choose Compact to pick which details appear on cards.</p>
+              <p className="text-xs text-muted-foreground">Visual shows previews edge to edge with just the title, like a gallery.</p>
             </div>
           </SettingsSection>}
           <SettingsSection title="Opening items" description="What a click on a card does. Notes and drawings always open in Cabinet; ⌘/Ctrl-click always opens the original.">
@@ -211,14 +209,6 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">{displayPrefs.openLinksDirectly ? "The original page opens in a new tab." : "The bookmark opens in Cabinet with its preview and details."}</p>
             </div>
           </SettingsSection>
-          {mounted && viewMode !== "list" && hasVisibleDetails(displayPrefs.density) && <SettingsSection title="Visible details" description="Keep the details you use and hide the rest. Your saved content is never changed.">
-            <div className="flex flex-col divide-y divide-border/70">
-              {([ ["showImage", "Preview image", "The website preview, when available."], ["showTitle", "Title", "The saved or custom title."], ["showDescription", "Description", "A short excerpt below the title."], ["showWebsite", "Website", "The original website domain."], ["showFolder", "Folder", "Where the item is filed."], ["showDate", "Date added", "When you saved the item."] ] as const).map(([key, label, description]) => <div key={key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                <div className="flex flex-col gap-1"><label htmlFor={key} className="cursor-pointer text-sm font-medium">{label}</label><p id={`${key}-description`} className="text-xs text-muted-foreground">{description}</p></div>
-                <Switch id={key} aria-describedby={`${key}-description`} checked={displayPrefs[key]} onCheckedChange={(value) => handlePrefToggle(key, value)} />
-              </div>)}
-            </div>
-          </SettingsSection>}
           </div>
           <aside aria-label="Display preview" className="flex flex-col gap-3 xl:sticky xl:top-8">
             <h2 className="text-base font-medium">Display preview</h2>

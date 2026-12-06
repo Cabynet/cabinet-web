@@ -30,8 +30,8 @@ try {
   })
   await page.addInitScript(() => {
     if (!localStorage.getItem("cabinet_view_mode")) localStorage.setItem("cabinet_view_mode", "moodboard")
-    // Preferences from before the density option must still load as Comfortable.
-    if (!localStorage.getItem("cabinet_display_preferences")) localStorage.setItem("cabinet_display_preferences", JSON.stringify({ showTitle: true, showDescription: true, showImage: true, showWebsite: true, showFolder: true, showDate: true }))
+    // An existing user's explicit Comfortable choice must survive the Visual default.
+    if (!localStorage.getItem("cabinet_display_preferences")) localStorage.setItem("cabinet_display_preferences", JSON.stringify({ density: "comfortable", showTitle: true, showDescription: true, showImage: true, showWebsite: true, showFolder: true, showDate: true }))
   })
   for (const theme of ["light", "dark"]) {
     for (const width of [1440, 1024, 768, 390]) {
@@ -91,15 +91,13 @@ try {
   const libraryCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole("link", { name: samples[0][0], exact: true }) })
   await expect(libraryCard.locator('[data-slot="card-content"]')).toHaveCSS("padding", "16px")
   await page.getByRole("button", { name: "Display options", exact: true }).click()
-  await expect(page.getByRole("menuitemradio", { name: "Comfortable", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("menuitemradio", { name: "Comfortable", exact: true })).toHaveAttribute("aria-checked", "true")
   await page.getByRole("menuitemradio", { name: "Compact", exact: true }).click()
   await expect(libraryCard.locator('[data-slot="card-content"]')).toHaveCSS("padding", "12px")
   await page.getByRole("button", { name: "Display options", exact: true }).click()
-  await page.getByRole("menuitemcheckbox", { name: "Folder", exact: true }).click()
-  await page.getByRole("menuitemcheckbox", { name: "Date added", exact: true }).click()
+  await expect(page.getByText("Visible details", { exact: true })).toHaveCount(0)
+  await expect(page.getByRole("menuitemcheckbox")).toHaveCount(0)
   await page.keyboard.press("Escape")
-  await expect(libraryCard.getByTitle("Date added", { exact: true })).toHaveCount(0)
-  await expect(libraryCard.getByTitle(folder.name, { exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Display options", exact: true }).click()
   await page.getByRole("menuitemradio", { name: "List", exact: true }).click()
   await expect(page.locator('[data-slot="masonry"]')).toHaveCount(0)
@@ -107,16 +105,16 @@ try {
   await page.screenshot({ path: `${directory}/list-1440.png`, animations: "disabled" })
 
   await page.goto(`${origin}/cabinet/settings`)
+  await page.locator('[aria-label="Layout"]').getByText("Grid", { exact: true }).click()
   await expect(page.locator('[aria-label="Density"] [data-state="on"]')).toHaveText("Compact")
-  await expect(page.getByRole("switch", { name: "Folder", exact: true })).not.toBeChecked()
+  await expect(page.getByText("Visible details", { exact: true })).toHaveCount(0)
   await page.locator('[aria-label="Density"]').getByText("Comfortable", { exact: true }).click()
   await expect(page.getByRole("status")).toHaveText("Saved on this device")
   await expect(page.locator('[aria-label="Display preview"] [data-slot="card-content"]')).toHaveCSS("padding", "16px")
-  // Visible details are a Compact-only setting.
   await expect(page.getByRole("switch", { name: "Preview image", exact: true })).toHaveCount(0)
   await page.locator('[aria-label="Density"]').getByText("Compact", { exact: true }).click()
-  await page.getByRole("switch", { name: "Preview image", exact: true }).click()
-  await expect(page.locator('[aria-label="Display preview"] img')).toHaveCount(0)
+  await expect(page.getByText("Visible details", { exact: true })).toHaveCount(0)
+  await expect(page.getByRole("switch", { name: "Preview image", exact: true })).toHaveCount(0)
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 960 })
     await page.getByRole("tab", { name: "Appearance", exact: true }).click()

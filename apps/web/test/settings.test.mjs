@@ -77,6 +77,6 @@ test("SettingsPage renders with all major configuration sections", () => {
   assert.match(html, /Theme/)
   assert.match(html, /Layout/)
   assert.match(html, /Open link/)
-  // Device-specific density controls render after hydration; list layout hides them.
+  // Per-field visibility controls are no longer part of Appearance.
   assert.doesNotMatch(html, /Visible details/)
 })
