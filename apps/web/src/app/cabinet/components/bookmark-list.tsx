@@ -11,9 +11,9 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty"
-import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, CaretDown, Check } from "@phosphor-icons/react"
+import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
+import { BookmarkFormatDrawer } from "./bookmark-format-drawer"
 import type { CabinetFormat } from "@/lib/cabinet-url"
 import { BookmarkListView } from "./bookmark-list-view"
 import { BookmarkMoodboardView, MoodboardCard } from "./bookmark-moodboard-view"
@@ -32,12 +32,6 @@ const getHostname = (url: string) => {
     return url || ""
   }
 }
-
-const formatOptions: { value: CabinetFormat; label: string }[] = [
-  { value: "all", label: "All" }, { value: "links", label: "Links" },
-  { value: "notes", label: "Notes" }, { value: "drawings", label: "Drawings" },
-  { value: "media", label: "Media" }, { value: "documents", label: "PDFs" },
-]
 
 interface BookmarkListProps {
   title?: string
@@ -61,6 +55,7 @@ interface BookmarkListProps {
   filterArchived?: boolean
   folders: any[]
   viewMode: "list" | "moodboard"
+  listSelectionMode?: boolean
   selectedBookmarkIds: string[]
   onToggleSelect: (id: string) => void
   onSelectTag: (tagName: string) => void
@@ -109,6 +104,7 @@ export function BookmarkList({
   filterArchived,
   folders,
   viewMode,
+  listSelectionMode,
   selectedBookmarkIds,
   onToggleSelect: toggleSelect,
   onSelectTag,
@@ -134,7 +130,6 @@ export function BookmarkList({
   previewBookmark: controlledPreview,
   onPreviewBookmarkChange,
 }: BookmarkListProps) {
-  const [formatOpen, setFormatOpen] = React.useState(false)
   const onToggleSelect = (id: string) => {
     if (bookmarks.find((bookmark) => bookmark.id === id)?.canEdit !== false) toggleSelect(id)
   }
@@ -300,26 +295,7 @@ export function BookmarkList({
           <div className="flex items-center gap-2 pt-0.5">
             {onFormatFilterChange && !isTrashView && (
               <div className="min-w-0 flex-1">
-              <Drawer open={formatOpen} onOpenChange={setFormatOpen}>
-                <Button variant="outline" className="h-11 max-w-full @min-[42rem]/collection:hidden" aria-haspopup="dialog" aria-expanded={formatOpen} onClick={() => setFormatOpen(true)}>
-                  <span className="truncate">Format: {formatOptions.find((option) => option.value === formatFilter)?.label}</span><CaretDown />
-                </Button>
-                <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[90dvh] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-                  <DrawerHeader className="shrink-0 text-left">
-                    <DrawerTitle>Filter by format</DrawerTitle>
-                    <DrawerDescription>Choose which items to show.</DrawerDescription>
-                  </DrawerHeader>
-                  {/* Scroll the options only. Vaul extends the drawer surface below its visible edge. */}
-                  <ToggleGroup type="single" orientation="vertical" value={formatFilter} aria-label="Filter by format" className="min-h-0 w-full overflow-y-auto overscroll-contain px-2" onValueChange={(value) => {
-                    const option = formatOptions.find((option) => option.value === value)
-                    if (option) onFormatFilterChange(option.value)
-                  }}>
-                    {formatOptions.map((option) => <ToggleGroupItem key={option.value} value={option.value} onClick={() => setFormatOpen(false)} className="min-h-12 justify-between px-3 text-base">
-                      {option.label}{formatFilter === option.value && <Check aria-hidden="true" className="size-5" />}
-                    </ToggleGroupItem>)}
-                  </ToggleGroup>
-                </DrawerContent>
-              </Drawer>
+                <BookmarkFormatDrawer value={formatFilter} onChange={onFormatFilterChange} className="hidden sm:inline-flex @min-[42rem]/collection:hidden" />
               <ToggleGroup
                 type="single"
                 value={formatFilter}
@@ -358,7 +334,7 @@ export function BookmarkList({
               </div>
             )}
 
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="mx-auto flex shrink-0 items-center gap-2 @min-[42rem]/collection:ml-auto @min-[42rem]/collection:mr-0">
               {viewControls}
             </div>
           </div>
@@ -558,6 +534,7 @@ export function BookmarkList({
               displayPreferences={displayPreferences}
               bookmarks={bookmarks}
               selectedBookmarkIds={selectedBookmarkIds}
+              selectionMode={listSelectionMode}
               onToggleSelect={onToggleSelect}
               onSelectTag={onSelectTag}
               onToggleFavorite={onToggleFavorite}

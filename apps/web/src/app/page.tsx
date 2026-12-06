@@ -1,44 +1,54 @@
 import Link from "next/link"
+import { ArrowUpRight, FilePdf, FileText, LinkSimple, Scribble } from "@phosphor-icons/react/ssr"
+
+const formats = [
+  { label: "Links", format: "links", icon: LinkSimple, detail: "Pages saved from the web" },
+  { label: "Notes", format: "notes", icon: FileText, detail: "Writing and saved quotes" },
+  { label: "PDFs", format: "documents", icon: FilePdf, detail: "Documents to read and revisit" },
+  { label: "Drawings", format: "drawings", icon: Scribble, detail: "Sketches and visual references" },
+] as const
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-6xl flex-col px-6 sm:px-10">
-      <header className="flex items-center justify-between border-b border-brand-border py-6">
-        <Link
-          href="/"
-          className="font-serif text-2xl"
-        >
-          Cabinet
-        </Link>
-        <Link
-          href="/login"
-          className="text-sm text-brand-muted underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-        >
+    <main className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 sm:px-8">
+      <header className="flex min-h-20 items-center justify-between gap-4">
+        <Link href="/" className="font-serif text-3xl">Cabinet</Link>
+        <Link href="/login" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">
           Sign in
         </Link>
       </header>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 py-16 sm:py-24">
-        <h1 className="max-w-3xl font-serif text-5xl leading-tight tracking-tight sm:text-6xl">
-          A place for what you want to keep.
-        </h1>
-        <p className="max-w-lg text-base leading-relaxed text-brand-muted sm:text-lg">
-          Save bookmarks, organize notes, and return to your reading. Your
-          personal library, without the clutter.
-        </p>
-        <Link
-          href="/cabinet"
-          prefetch={false}
-          className="inline-flex min-h-11 w-fit items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4"
-        >
-          Open Cabinet
-        </Link>
-      </section>
+      <div className="grid flex-1 items-center gap-10 pb-12 pt-6 md:grid-cols-2 md:gap-12 md:pb-20">
+        <section className="flex flex-col items-start">
+          <h1 className="max-w-[12ch] font-serif text-[clamp(2.75rem,6vw,5rem)] leading-[0.98] tracking-tight">
+            Your saved library
+          </h1>
+          <p className="mt-8 max-w-[34ch] text-base leading-relaxed sm:text-lg">
+            Save links, write notes, and organize PDFs and drawings in folders you can share.
+          </p>
+          <Link href="/cabinet" prefetch={false} className="mt-6 inline-flex min-h-11 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4">
+            Open Cabinet
+          </Link>
+        </section>
 
-      <footer className="flex flex-wrap justify-between gap-3 border-t border-brand-border py-6 text-xs text-muted-foreground">
-        <span>Cabinet</span>
-        <span>Bookmarks · Notes · Reading</span>
-      </footer>
+        <section aria-labelledby="browse-library" className="bg-muted/60 px-5 py-6 sm:p-8 lg:p-10">
+          <h2 id="browse-library" className="mb-4 text-lg font-medium">Browse by format</h2>
+          <ul className="flex flex-col gap-1">
+            {formats.map(({ label, format, icon: Icon, detail }) => (
+              <li key={format}>
+                <Link href={`/cabinet?format=${format}`} prefetch={false} className="group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2 transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring">
+                  <Icon className="size-5" aria-hidden="true" />
+                  <span>
+                    <span className="block font-medium">{label}</span>
+                    <span className="block text-sm text-muted-foreground">{detail}</span>
+                  </span>
+                  <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </main>
   )
 }

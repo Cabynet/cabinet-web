@@ -31,9 +31,9 @@ export default function InvitationPage({ params }: { params: Promise<{ token: st
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-6 text-foreground">
-      <section className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-border bg-card p-6">
+      <section className="flex w-full max-w-md flex-col gap-4">
         <p className="font-serif text-2xl text-foreground">Cabinet</p>
-        <h1 className="text-xl font-semibold">Join a shared folder</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Join a shared folder</h1>
         <p className="text-sm text-muted-foreground">Add bookmarks together. Members see bookmarks in this folder and can edit or delete only bookmarks they add. Notes and subfolders stay private.</p>
         {!valid ? <p role="alert">Invalid invitation link.</p> : isPending ? <p role="status">Checking your session…</p> : session ? (
           <><p className="text-xs text-muted-foreground">Joining as {session.user.name}.</p><Button onClick={join} disabled={joining}>{joining ? "Joining…" : "Join folder"}</Button></>

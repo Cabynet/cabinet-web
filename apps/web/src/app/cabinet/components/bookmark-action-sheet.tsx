@@ -72,6 +72,9 @@ export function BookmarkActionSheet({
   }
 
   const hostname = getHostname(bookmark.url)
+  const isStorageHost = /\.(?:r2\.dev|r2\.cloudflarestorage\.com)$/i.test(hostname)
+  const showSource = hostname && !isNote && bookmark.type !== "FILE" && !isStorageHost
+  const title = bookmark.title || (showSource ? hostname : isDrawing ? "Untitled drawing" : isNote ? "Untitled note" : "Untitled file")
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(bookmark.url)
@@ -81,10 +84,10 @@ export function BookmarkActionSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[90dvh] overflow-y-auto rounded-t-xl border-t border-border bg-card px-0 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <DrawerContent className="overflow-clip border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)] data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
         {/* Bookmark Meta Header */}
-        <DrawerHeader className="border-b border-brand-border px-5 py-3.5 text-left">
-          <div className="flex items-center gap-2">
+        <DrawerHeader className="shrink-0 border-b border-brand-border px-5 py-3.5 text-left">
+          {showSource && <div className="flex items-center gap-2">
             <img
               src={`https://www.google.com/s2/favicons?domain=${hostname}&sz=32`}
               alt=""
@@ -96,17 +99,17 @@ export function BookmarkActionSheet({
             <span className="text-xs text-muted-foreground">
               {hostname}
             </span>
-          </div>
-          <DrawerTitle className="mt-1 line-clamp-2 text-base font-medium text-foreground">
-            {bookmark.title || hostname}
+          </div>}
+          <DrawerTitle className={cn("line-clamp-2 text-base font-medium text-foreground", showSource && "mt-1")}>
+            {title}
           </DrawerTitle>
           <DrawerDescription className="sr-only">
-            Actions for bookmark {bookmark.title || hostname}
+            Actions for bookmark {title}
           </DrawerDescription>
         </DrawerHeader>
 
         {/* Action List */}
-        <div className="flex flex-col gap-1 p-2 [&>a]:rounded-md [&>button]:rounded-md">
+        <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-2 [&>*]:shrink-0 [&>a]:rounded-md [&>button]:rounded-md">
 
           {/* Open Link */}
           {!isNote && (

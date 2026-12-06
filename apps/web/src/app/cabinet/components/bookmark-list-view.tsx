@@ -5,7 +5,7 @@ import { startBookmarkDrag } from "@/lib/bookmark-drag"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Star, PushPin, Archive, PencilSimple, Trash, Copy, DotsThreeVertical, LinkSimple, ArrowCounterClockwise, ArrowSquareOut, FileText, FilePdf, FolderSimple, Scribble } from "@phosphor-icons/react"
+import { Star, PushPin, Archive, PencilSimple, Trash, Copy, DotsThreeVertical, LinkSimple, ArrowCounterClockwise, ArrowSquareOut, CheckSquare, FileText, FilePdf, FolderSimple, Scribble } from "@phosphor-icons/react"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { toast } from "@/components/ui/sonner"
 import { isDrawingBookmark, isNoteBookmark, isVideoBookmark, isPdfBookmark, itemAccess } from "@/lib/bookmark-kind"
@@ -21,6 +21,7 @@ interface BookmarkListViewProps {
   displayPreferences?: DisplayPreferences
   bookmarks: any[]
   selectedBookmarkIds: string[]
+  selectionMode?: boolean
   onToggleSelect: (id: string) => void
   onSelectTag: (tagName: string) => void
   onTogglePin?: (bookmark: any) => void
@@ -39,7 +40,7 @@ interface BookmarkListViewProps {
 }
 
 export function BookmarkListView({
-  sortableInParent = false, displayPreferences, bookmarks, selectedBookmarkIds, onToggleSelect, onSelectTag,
+  sortableInParent = false, displayPreferences, bookmarks, selectedBookmarkIds, selectionMode = selectedBookmarkIds.length > 0, onToggleSelect, onSelectTag,
   onToggleFavorite, onTogglePin, onToggleArchive, onEditBookmark, onDeleteBookmark,
   onDuplicateBookmark, getHostname, onReorder, isTrashView, onRestoreBookmark,
   onPermanentDeleteBookmark, onOpenActionSheet, onInspectBookmark,
@@ -74,7 +75,7 @@ export function BookmarkListView({
           const activate = (event: React.MouseEvent) =>
             activateBookmark(event, {
               bookmark,
-              selectionMode: selectedBookmarkIds.length > 0,
+              selectionMode,
               onToggleSelect: () => onToggleSelect(bookmark.id),
               onOpen: () => (onInspectBookmark ?? onEditBookmark)(bookmark),
               openDirectly: preferences.openLinksDirectly,
@@ -100,10 +101,9 @@ export function BookmarkListView({
               onClick={activate}
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                {own && <div data-bookmark-actions onClick={(event) => event.stopPropagation()} className={cn("shrink-0 transition-opacity", isSelected ? "opacity-100" : "opacity-80 focus-within:opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100")}>
+                {own && selectionMode && <div data-bookmark-actions onClick={(event) => event.stopPropagation()} className="shrink-0">
                   <Checkbox checked={isSelected} onCheckedChange={() => onToggleSelect(bookmark.id)} aria-label={`Select ${bookmark.title || "bookmark"}`} />
                 </div>}
-                {!isTrashView && onTogglePin && own && <Button variant="ghost" size="icon-xs" onClick={(event) => { event.stopPropagation(); onTogglePin(bookmark) }} title={bookmark.isPinned ? "Unpin bookmark" : "Pin to top"} aria-label={bookmark.isPinned ? "Unpin bookmark" : "Pin to top"} aria-pressed={!!bookmark.isPinned}><PushPin weight={bookmark.isPinned ? "fill" : "regular"} /></Button>}
                 {preferences.showImage && <span className="hidden size-6 shrink-0 items-center justify-center text-muted-foreground sm:flex">
                   {isDrawing ? <Scribble /> : isNote ? <FileText /> : isPdf ? <FilePdf className="size-5 text-destructive" /> : <img src={bookmark.faviconUrl || `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`} alt="" loading="lazy" decoding="async" className="size-5 object-contain" onError={(event) => { event.currentTarget.style.visibility = "hidden" }} />}
                 </span>}
@@ -122,20 +122,23 @@ export function BookmarkListView({
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 {preferences.showDate && date && <time dateTime={bookmark.createdAt} title="Date added" className="hidden text-xs tabular-nums text-muted-foreground md:inline-block">{date}</time>}
-                <div data-bookmark-actions onClick={(event) => event.stopPropagation()} className="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover/item:opacity-100 sm:focus-within:opacity-100">
+                <div data-bookmark-actions onClick={(event) => event.stopPropagation()} className={cn("flex items-center gap-0.5 transition-opacity sm:group-hover/item:opacity-100 sm:focus-within:opacity-100", !bookmark.isPinned && "sm:opacity-0")}>
                   {isTrashView ? <>
                     <Button onClick={() => onRestoreBookmark?.(bookmark.id)} variant="ghost" size="icon" title="Restore" aria-label="Restore"><ArrowCounterClockwise /></Button>
                     <Button onClick={() => onPermanentDeleteBookmark?.(bookmark.id)} variant="ghost" size="icon" title="Delete permanently" aria-label="Delete permanently"><Trash /></Button>
                   </> : <>
                     {own && <Button onClick={() => onToggleFavorite(bookmark)} variant="ghost" size="icon" className={cn("hidden sm:inline-flex", bookmark.isFavorite ? "opacity-100" : "sm:opacity-0 sm:group-hover/item:opacity-100 sm:focus-within:opacity-100")} title={bookmark.isFavorite ? "Unfavorite" : "Favorite"}><Star className={cn(bookmark.isFavorite && "text-amber-500 dark:text-amber-400")} weight={bookmark.isFavorite ? "fill" : "regular"} /></Button>}
-                    <Button type="button" onClick={() => onOpenActionSheet?.(bookmark)} variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Bookmark actions"><DotsThreeVertical /></Button>
-                    <div className="hidden md:inline-flex">
+                    {bookmark.isPinned && <PushPin role="img" aria-label="Pinned" weight="fill" className="size-4 shrink-0 text-library-olive" />}
+                    {onOpenActionSheet && <Button type="button" onClick={() => onOpenActionSheet(bookmark)} variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Bookmark actions"><DotsThreeVertical /></Button>}
+                    <div className={onOpenActionSheet ? "hidden md:inline-flex" : "inline-flex"}>
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="More actions"><DotsThreeVertical /></Button></DropdownMenuTrigger>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="More actions" className="max-md:size-11"><DotsThreeVertical /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48"><DropdownMenuGroup>
                           {!inCabinet && originalHref && <DropdownMenuItem asChild><a href={originalHref} target="_blank" rel="noopener noreferrer"><ArrowSquareOut />Open original</a></DropdownMenuItem>}
                           <DropdownMenuItem onClick={() => onEditBookmark(bookmark)}><PencilSimple />Edit details</DropdownMenuItem>
                           {!inCabinet && <DropdownMenuItem onClick={(event) => handleCopyUrl(bookmark.url, event)}><LinkSimple />Copy link</DropdownMenuItem>}
+                          {own && <DropdownMenuItem onSelect={() => onToggleSelect(bookmark.id)}><CheckSquare />{isSelected ? "Deselect" : "Select"}</DropdownMenuItem>}
+                          {own && onTogglePin && <DropdownMenuItem onSelect={() => onTogglePin(bookmark)}><PushPin />{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</DropdownMenuItem>}
                           {!isDrawing && <DropdownMenuItem onClick={() => onDuplicateBookmark(bookmark)}><Copy />Duplicate</DropdownMenuItem>}
                           {own && <DropdownMenuItem onClick={() => onToggleArchive(bookmark)}><Archive />{bookmark.isArchived ? "Unarchive" : "Archive"}</DropdownMenuItem>}
                           <DropdownMenuSeparator />

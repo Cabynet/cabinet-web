@@ -189,7 +189,7 @@ function PdfPageCanvas({ pdf, pageNumber, zoom = 1, rotation = 0, thumbnail = fa
     return () => { cancelled = true; cancelRender?.() }
   }, [pdf, pageNumber, zoom, rotation, thumbnail])
   return <>
-    <canvas ref={canvasRef} aria-label={thumbnail ? undefined : `PDF page ${pageNumber}`} aria-hidden={thumbnail || undefined} className={cn(thumbnail ? "block h-full w-full object-contain" : "block h-auto w-full bg-white shadow-xl", error && "hidden")} />
+    <canvas ref={canvasRef} aria-label={thumbnail ? undefined : `PDF page ${pageNumber}`} aria-hidden={thumbnail || undefined} className={cn(thumbnail ? "block h-full w-full object-contain" : "block h-auto w-full bg-white", error && "hidden")} />
     {error && <span className="flex min-h-16 items-center justify-center gap-2 p-2 text-xs text-muted-foreground" role="status"><FilePdf />Page {pageNumber} unavailable</span>}
   </>
 }
@@ -273,8 +273,8 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
           </ButtonGroup>
 
           <ToggleGroup type="single" value={continuous ? "continuous" : "single"} onValueChange={(value) => { if (value) setContinuous(value === "continuous") }} aria-label="Page layout" variant="outline" size="sm" spacing={0} className="h-8 shrink-0 rounded-md border border-border bg-muted/60 p-0.5 text-muted-foreground dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
-            <ToggleGroupItem value="single" className="h-7 min-w-0 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-2xs dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white dark:data-[state=on]:bg-neutral-800 dark:data-[state=on]:text-white">Single page</ToggleGroupItem>
-            <ToggleGroupItem value="continuous" className="h-7 min-w-0 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-2xs dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white dark:data-[state=on]:bg-neutral-800 dark:data-[state=on]:text-white">Continuous</ToggleGroupItem>
+            <ToggleGroupItem value="single" className="h-7 min-w-0 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white dark:data-[state=on]:bg-neutral-800 dark:data-[state=on]:text-white">Single page</ToggleGroupItem>
+            <ToggleGroupItem value="continuous" className="h-7 min-w-0 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white dark:data-[state=on]:bg-neutral-800 dark:data-[state=on]:text-white">Continuous</ToggleGroupItem>
           </ToggleGroup>
 
           <ButtonGroup aria-label="Annotations" className="shrink-0">
@@ -292,13 +292,13 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
       <div className="flex min-h-0 flex-1">
         {showPages && !loadError && <aside aria-label="PDF pages" className="w-24 shrink-0 overflow-y-auto border-r border-border bg-card/60 p-2 sm:w-36 dark:border-neutral-800 dark:bg-neutral-900">
           {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-            <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-label={`Go to page ${pageNumber}`} aria-current={page === pageNumber ? "page" : undefined} className={cn("mb-2 flex w-full flex-col items-center gap-1 rounded-md border p-1.5 text-xs transition-colors", page === pageNumber ? "border-primary bg-primary/10 text-foreground font-medium shadow-2xs" : "border-border/60 bg-card/80 text-muted-foreground hover:border-border hover:bg-muted/70 hover:text-foreground dark:border-neutral-800 dark:bg-neutral-800/60 dark:hover:bg-neutral-800 dark:hover:text-neutral-100")}>
-              <span className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-xs border border-border/80 bg-white shadow-2xs dark:border-neutral-700">{pdf && <PdfPageCanvas pdf={pdf} pageNumber={pageNumber} thumbnail />}</span>{pageNumber}
+            <button key={pageNumber} type="button" onClick={() => setPage(pageNumber)} aria-label={`Go to page ${pageNumber}`} aria-current={page === pageNumber ? "page" : undefined} className={cn("mb-2 flex w-full flex-col items-center gap-1 rounded-md border p-1.5 text-xs transition-colors", page === pageNumber ? "border-primary bg-primary/10 text-foreground font-medium" : "border-border/60 bg-card/80 text-muted-foreground hover:border-border hover:bg-muted/70 hover:text-foreground dark:border-neutral-800 dark:bg-neutral-800/60 dark:hover:bg-neutral-800 dark:hover:text-neutral-100")}>
+              <span className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-xs border border-border/80 bg-white dark:border-neutral-700">{pdf && <PdfPageCanvas pdf={pdf} pageNumber={pageNumber} thumbnail />}</span>{pageNumber}
             </button>
           ))}
         </aside>}
         <div className="relative flex min-h-0 min-w-0 flex-1 justify-center overflow-auto bg-muted/30 p-6 dark:bg-neutral-950/90">
-          {loading && !loadError && <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-2xs dark:bg-neutral-950/60"><Spinner className="size-6" /></div>}
+          {loading && !loadError && <div className="absolute inset-0 z-10 flex items-center justify-center bg-background"><Spinner className="size-6" /></div>}
           {loadError ? (
             <div className="flex flex-col items-center justify-center gap-3 text-center">
               <FilePdf className="size-10 text-muted-foreground/70 dark:text-neutral-400" />
@@ -307,9 +307,9 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
             </div>
           ) : continuous ? (
             <div className="flex w-full flex-col items-center gap-3">
-              {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => <div id={`pdf-page-${pageNumber}`} key={pageNumber} className="w-full max-w-5xl rounded-xs border border-border/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06),0_16px_36px_-12px_rgba(0,0,0,0.18)] dark:border-neutral-800 dark:shadow-xl">{pdf && <PdfPageCanvas pdf={pdf} pageNumber={pageNumber} zoom={zoom} rotation={rotation} />}</div>)}
+              {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => <div id={`pdf-page-${pageNumber}`} key={pageNumber} className="w-full max-w-5xl rounded-xs border border-border/70 bg-white dark:border-neutral-800">{pdf && <PdfPageCanvas pdf={pdf} pageNumber={pageNumber} zoom={zoom} rotation={rotation} />}</div>)}
             </div>
-          ) : <div className="relative h-fit shrink-0 rounded-xs border border-border/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06),0_16px_36px_-12px_rgba(0,0,0,0.18)] dark:border-neutral-800 dark:shadow-xl" style={{ width: `${zoom * 100}%` }}>
+          ) : <div className="relative h-fit shrink-0 rounded-xs border border-border/70 bg-white dark:border-neutral-800" style={{ width: `${zoom * 100}%` }}>
             <canvas ref={canvasRef} aria-label={`${title || "PDF"}, page ${page}`} className="block h-auto w-full bg-white" />
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("absolute inset-0 h-full w-full", drawing ? "touch-none cursor-crosshair" : "pointer-events-none")} onPointerDown={(event) => { if (!drawing) return; event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); setActiveStroke(`M ${(event.clientX - rect.left) / rect.width * 100} ${(event.clientY - rect.top) / rect.height * 100}`) }} onPointerMove={(event) => { if (!drawing || !activeStroke) return; const rect = event.currentTarget.getBoundingClientRect(); setActiveStroke((path) => `${path} L ${(event.clientX - rect.left) / rect.width * 100} ${(event.clientY - rect.top) / rect.height * 100}`) }} onPointerUp={() => { if (activeStroke) { setStrokes([...strokes, activeStroke]); setRedoStrokes([]); setActiveStroke("") } }}>
               {[...strokes, activeStroke].filter(Boolean).map((path, index) => <path key={`${index}-${path.slice(0, 12)}`} d={path} fill="none" stroke="#e11d48" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round" />)}

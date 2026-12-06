@@ -29,13 +29,14 @@ import { Sidebar, SidebarInset, SidebarProvider, useSidebar } from "@/components
 import { CabinetContainer } from "@/components/cabinet-container"
 import { CabinetSidebarFilters } from "./components/cabinet-sidebar-filters"
 import { Toolbar, BookmarkViewControls } from "./components/toolbar"
+import { BookmarkFormatDrawer } from "./components/bookmark-format-drawer"
 import { SearchQueryContext } from "./components/search-highlight"
 import { ShareFolderDialog } from "./components/share-folder-dialog"
 import { RequestAccess } from "./components/request-access"
 import { FolderRows, FoldersScreen, MoreScreen, type FolderRowActions } from "./components/mobile-screens"
 import { FolderDialog } from "./components/folder-dialog"
 import { canAddToFolder, describeFolderAccess, folderAccess } from "@/lib/folder-roles"
-import { editorPath } from "@/lib/bookmark-kind"
+import { editorPath, itemAccess } from "@/lib/bookmark-kind"
 import { useBookmarkEnrichment } from "./hooks/use-bookmark-enrichment"
 import { BookmarkList } from "./components/bookmark-list"
 import { Sortable } from "@/components/ui/sortable"
@@ -175,6 +176,7 @@ function CabinetWorkspace() {
   const addTargetFolderId = canAddHere ? selectedFolderId : undefined
 
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([])
+  const [isListSelectionActive, setIsListSelectionActive] = useState(false)
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false)
   const { isMobile, setOpenMobile } = useSidebar()
   const viewMode = preferredViewMode ?? (isMobile ? "list" : "moodboard")
@@ -513,6 +515,12 @@ function CabinetWorkspace() {
     }
   }
 
+  const handleClearSelection = () => {
+    setIsListSelectionActive(false)
+    setSelectedBookmarkIds([])
+    setIsTagPopoverOpen(false)
+  }
+
   // Keyboard Shortcuts (N: new note, D: new drawing, B: new bookmark, /: focus search, Esc: clear selection)
   useCabinetShortcuts({
     onNewNote: handleCreateNote,
@@ -521,7 +529,7 @@ function CabinetWorkspace() {
       resetBookmarkForm()
       setIsBookmarkModalOpen(true)
     },
-    onEscape: selectedBookmarkIds.length > 0 ? () => setSelectedBookmarkIds([]) : undefined,
+    onEscape: isListSelectionActive || selectedBookmarkIds.length > 0 ? handleClearSelection : undefined,
     isAnyModalOpen: isBookmarkModalOpen || isFolderModalOpen || isMobileAddOpen,
   })
 
@@ -532,10 +540,7 @@ function CabinetWorkspace() {
   }, [])
   const handleSelectTag = React.useCallback((tag: string) => setSelectedTag(tag || undefined), [setSelectedTag])
 
-  const handleClearSelection = () => {
-    setSelectedBookmarkIds([])
-    setIsTagPopoverOpen(false)
-  }
+  const listSelectionMode = viewMode === "list" && (isListSelectionActive || selectedBookmarkIds.length > 0)
 
   const isAllSelected =
     !hasNextPage &&
@@ -732,6 +737,9 @@ function CabinetWorkspace() {
             <Toolbar
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
+              searchActions={!filterTrash && !filterDuplicates && mobileScreen !== "folders" && mobileScreen !== "more" && !(selectedFolderId && foldersData && !selectedFolder) && (
+                <BookmarkFormatDrawer value={formatFilter} onChange={handleFormatFilterChange} className="sm:hidden" />
+              )}
               isBookmarkModalOpen={isBookmarkModalOpen}
               setIsBookmarkModalOpen={setIsBookmarkModalOpen}
               bookmarkToEdit={bookmarkToEdit}
@@ -786,13 +794,22 @@ function CabinetWorkspace() {
                   displayPreferences={displayPreferences}
                   onDisplayPreferencesChange={handleDisplayPreferencesChange}
                   viewMode={viewMode}
-                  onViewModeChange={filterDuplicates ? undefined : handleViewModeChange}
+                  onViewModeChange={filterDuplicates ? undefined : (mode) => {
+                    if (mode !== "list") setIsListSelectionActive(false)
+                    handleViewModeChange(mode)
+                  }}
                 />}
-                headerActions={selectedFolder && !filterTrash ? (
-                  folderAccess(selectedFolder) === "OWNER"
+                headerActions={<>
+                  {viewMode === "list" && !filterDuplicates && (listSelectionMode || filteredBookmarks.some((bookmark) => itemAccess(bookmark) === "owner" && bookmark.canEdit !== false)) && (
+                    <Button type="button" variant="outline" onClick={() => {
+                      if (listSelectionMode) handleClearSelection()
+                      else setIsListSelectionActive(true)
+                    }}>{listSelectionMode ? "Done" : "Select"}</Button>
+                  )}
+                  {selectedFolder && !filterTrash && (folderAccess(selectedFolder) === "OWNER"
                     ? <ShareFolderDialog key={selectedFolder.id} folder={selectedFolder} />
-                    : <span className="text-xs text-muted-foreground">{describeFolderAccess(folderAccess(selectedFolder))}</span>
-                ) : undefined}
+                    : <span className="text-xs text-muted-foreground">{describeFolderAccess(folderAccess(selectedFolder))}</span>)}
+                </>}
                 sortableInParent
                 displayPreferences={displayPreferences}
                 bookmarks={filteredBookmarks}
@@ -814,6 +831,7 @@ function CabinetWorkspace() {
                 onFormatFilterChange={handleFormatFilterChange}
                 folders={folders}
                 viewMode={viewMode}
+                listSelectionMode={listSelectionMode}
                 selectedBookmarkIds={selectedBookmarkIds}
                 onToggleSelect={handleToggleSelectBookmark}
                 onSelectTag={handleSelectTag}

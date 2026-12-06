@@ -49,8 +49,8 @@ export default async function SharedCollectionPage({ params }: { params: Promise
         </div>
       </header>
       <section className="flex flex-col gap-3 border-b border-border py-10">
-        <p className="text-xs text-muted-foreground">{total} item{total === 1 ? "" : "s"}</p>
-        <h1 className="max-w-4xl break-words font-serif text-4xl leading-tight tracking-tight sm:text-5xl">{collection.name}</h1>
+        <h1 className="max-w-4xl break-words text-2xl font-semibold tracking-tight sm:text-3xl">{collection.name}</h1>
+        <p className="text-sm text-muted-foreground">{total} item{total === 1 ? "" : "s"}</p>
       </section>
       <SharedCollectionBrowser token={token} items={items} role={collection.role} />
     </main>

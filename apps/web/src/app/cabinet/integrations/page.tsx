@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   UploadSimple,
@@ -10,8 +9,6 @@ import {
   AppleLogo,
   Browsers,
   PuzzlePiece,
-  CheckCircle,
-  FileHtml,
   Compass,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
@@ -23,12 +20,6 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { readBookmarkImport } from "@/lib/import-bookmarks"
 import { toast } from "@/components/ui/sonner"
 import { AXIOS_INSTANCE, useBookmarksControllerImport } from "@/lib/api-client"
-import {
-  PipelineDiagram,
-  ChromeExportIllustration,
-  SafariExportIllustration,
-  ExtensionWorkflowIllustration,
-} from "./integrations-diagrams"
 
 export default function IntegrationsPage() {
   const queryClient = useQueryClient()
@@ -93,7 +84,7 @@ export default function IntegrationsPage() {
     <PageShell>
       <PageHeader
         title="Integrations & import"
-        description="Move your bookmarks from Google Chrome, Apple Safari, Raindrop, and other browsers into Cabinet without losing your folder structure."
+        description="Import browser bookmarks with their folders, or download an HTML backup."
       />
 
       {queuedTask && <Alert><AlertTitle>Import running in the background</AlertTitle><AlertDescription>Bookmarks already saved stay safe if the import needs to be retried.</AlertDescription></Alert>}
@@ -114,16 +105,13 @@ export default function IntegrationsPage() {
             const file = e.dataTransfer.files?.[0]
             void handleImportFile(file)
           }}
-          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors sm:p-10 ${
+          className={`flex flex-col gap-4 rounded-lg border border-dashed p-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
             dragOver
               ? "border-library-olive bg-library-highlight/40 dark:bg-library-olive/10"
               : "border-border bg-card hover:bg-muted/30"
           }`}
         >
-          <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-foreground">
-            {isImporting ? <Spinner /> : <FileHtml className="size-6 text-muted-foreground" />}
-          </div>
-          <div className="mt-4 flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <p className="text-sm font-medium text-foreground">
               {isImporting ? "Importing your bookmarks…" : "Drag and drop an HTML bookmarks file here"}
             </p>
@@ -132,8 +120,8 @@ export default function IntegrationsPage() {
             </p>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <label className="relative cursor-pointer">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <label className="relative cursor-pointer rounded-md has-focus-visible:outline-2 has-focus-visible:outline-ring">
               <Button asChild variant="default" disabled={isImporting}>
                 <span>
                   <UploadSimple data-icon="inline-start" />
@@ -167,19 +155,6 @@ export default function IntegrationsPage() {
         </div>
       </section>
 
-      {/* Pipeline Diagram Illustration */}
-      <section aria-labelledby="pipeline-heading" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="pipeline-heading" className="text-base font-medium text-foreground">
-            How import &amp; export work
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Cabinet uses the open Netscape Bookmarks format, so your data is never locked into one app.
-          </p>
-        </div>
-        <PipelineDiagram />
-      </section>
-
       {/* Platform-by-Platform Guides */}
       <section aria-labelledby="guides-heading" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -192,27 +167,27 @@ export default function IntegrationsPage() {
         </div>
 
         <Tabs value={guide} onValueChange={setGuide} className="flex flex-col gap-5">
-          <div className="overflow-x-auto pb-1">
-            <TabsList className="h-10 w-max min-w-full justify-start gap-1 p-1">
-              <TabsTrigger value="chrome" className="gap-2 text-xs">
+          <div>
+            <TabsList className="w-full flex-wrap justify-start gap-1 p-1 group-data-horizontal/tabs:h-auto">
+              <TabsTrigger value="chrome" className="min-h-9 flex-none gap-2 text-xs">
                 <GoogleChromeLogo className="size-4" />
                 Google Chrome
               </TabsTrigger>
-              <TabsTrigger value="safari" className="gap-2 text-xs">
+              <TabsTrigger value="safari" className="min-h-9 flex-none gap-2 text-xs">
                 <AppleLogo className="size-4" />
                 Apple Safari
               </TabsTrigger>
-              <TabsTrigger value="raindrop" className="gap-2 text-xs">
+              <TabsTrigger value="raindrop" className="min-h-9 flex-none gap-2 text-xs">
                 <Compass className="size-4" />
                 Raindrop.io
               </TabsTrigger>
-              <TabsTrigger value="arc-brave" className="gap-2 text-xs">
+              <TabsTrigger value="arc-brave" className="min-h-9 flex-none gap-2 text-xs">
                 <Browsers className="size-4" />
                 Arc &amp; Brave
               </TabsTrigger>
-              <TabsTrigger value="extension" className="gap-2 text-xs">
+              <TabsTrigger value="extension" className="min-h-9 flex-none gap-2 text-xs">
                 <PuzzlePiece className="size-4" />
-                1-click extension
+                Browser extension
               </TabsTrigger>
             </TabsList>
           </div>
@@ -227,39 +202,32 @@ export default function IntegrationsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 p-5 pt-0 sm:p-6 sm:pt-0">
-                <ChromeExportIllustration />
-                <ol className="flex flex-col gap-3 text-sm text-foreground">
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">1</span>
+                <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground">
+                  <li>
                     <span>Open Google Chrome on your computer.</span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">2</span>
+                  <li>
                     <span>
                       Click the <strong>three-dot menu (⋮)</strong> in the top-right corner of the browser window.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">3</span>
+                  <li>
                     <span>
                       Go to <strong>Bookmarks and lists</strong>, then choose <strong>Bookmark manager</strong>.
                       Or use the shortcut: <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs">⌘⌥B</kbd> on Mac or <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs">Ctrl+Shift+O</kbd> on Windows.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">4</span>
+                  <li>
                     <span>
                       At the top of the Bookmark manager (next to the search bar), click its own <strong>three-dot menu (⋮)</strong>.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">5</span>
+                  <li>
                     <span>
                       Choose <strong>Export bookmarks</strong> and save the HTML file to your computer.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">6</span>
+                  <li>
                     <span>
                       Drop that file into the import area at the top of this page. Cabinet recreates your folders and imports every link.
                     </span>
@@ -279,32 +247,26 @@ export default function IntegrationsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 p-5 pt-0 sm:p-6 sm:pt-0">
-                <SafariExportIllustration />
-                <ol className="flex flex-col gap-3 text-sm text-foreground">
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">1</span>
+                <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground">
+                  <li>
                     <span>Open Safari on your Mac.</span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">2</span>
+                  <li>
                     <span>
                       In the menu bar at the top of the screen, click <strong>File</strong>.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">3</span>
+                  <li>
                     <span>
                       Choose <strong>Export Bookmarks…</strong>.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">4</span>
+                  <li>
                     <span>
                       Pick a location and save the file as <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">Safari Bookmarks.html</code>.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">5</span>
+                  <li>
                     <span>
                       Drag the HTML file into the import area at the top of this page.
                     </span>
@@ -331,31 +293,26 @@ export default function IntegrationsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 p-5 pt-0 sm:p-6 sm:pt-0">
-                <ol className="flex flex-col gap-3 text-sm text-foreground">
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">1</span>
+                <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground">
+                  <li>
                     <span>Open Raindrop.io in your browser or the desktop app.</span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">2</span>
+                  <li>
                     <span>
                       Click your profile icon or open <strong>Settings</strong>.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">3</span>
+                  <li>
                     <span>
                       Choose the <strong>Backups</strong> tab in the settings sidebar.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">4</span>
+                  <li>
                     <span>
                       Click <strong>Export as HTML</strong>. The backup file downloads right away.
                     </span>
                   </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">5</span>
+                  <li>
                     <span>
                       Drag the Raindrop HTML file into Cabinet's import area. Your collection folders stay intact.
                     </span>
@@ -385,19 +342,19 @@ export default function IntegrationsPage() {
                   <div className="rounded-md border border-border bg-muted/20 p-4 text-xs">
                     <p className="font-semibold text-foreground">Brave Browser</p>
                     <p className="mt-1 text-muted-foreground leading-relaxed">
-                      Click the three-line menu in the top right ➔ <strong>Bookmarks</strong> ➔ <strong>Bookmark manager</strong> ➔ click (⋮) at the top right of the bookmarks page ➔ choose <strong>Export bookmarks</strong>.
+                      Click the three-line menu in the top right → <strong>Bookmarks</strong> → <strong>Bookmark manager</strong> → click (⋮) at the top right of the bookmarks page → choose <strong>Export bookmarks</strong>.
                     </p>
                   </div>
                   <div className="rounded-md border border-border bg-muted/20 p-4 text-xs">
                     <p className="font-semibold text-foreground">Mozilla Firefox</p>
                     <p className="mt-1 text-muted-foreground leading-relaxed">
-                      Press <kbd className="rounded border bg-background px-1 py-0.5">⌘⇧O</kbd> (Mac) or <kbd className="rounded border bg-background px-1 py-0.5">Ctrl+Shift+O</kbd> (Windows) to open the Library. Choose <strong>Import and Backup</strong> ➔ <strong>Export Bookmarks to HTML...</strong>.
+                      Press <kbd className="rounded border bg-background px-1 py-0.5">⌘⇧O</kbd> (Mac) or <kbd className="rounded border bg-background px-1 py-0.5">Ctrl+Shift+O</kbd> (Windows) to open the Library. Choose <strong>Import and Backup</strong> → <strong>Export Bookmarks to HTML...</strong>.
                     </p>
                   </div>
                   <div className="rounded-md border border-border bg-muted/20 p-4 text-xs">
                     <p className="font-semibold text-foreground">Pocket</p>
                     <p className="mt-1 text-muted-foreground leading-relaxed">
-                      Sign in to Pocket on the web ➔ Account settings ➔ open <strong>Privacy / Export Data</strong> ➔ click <strong>Export HTML file</strong> to download your whole reading list.
+                      Sign in to Pocket on the web → Account settings → open <strong>Privacy / Export Data</strong> → click <strong>Export HTML file</strong> to download your whole reading list.
                     </p>
                   </div>
                 </div>
@@ -415,7 +372,6 @@ export default function IntegrationsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 p-5 pt-0 sm:p-6 sm:pt-0">
-                <ExtensionWorkflowIllustration />
                 <div className="flex flex-col gap-3 text-sm leading-6">
                   <h3 className="font-medium">Install the extension from the project folder</h3>
                   <p className="text-muted-foreground">For now the extension is installed manually, not from the Chrome Web Store. Use the <code>apps/extension</code> folder from the Cabinet project.</p>
@@ -433,15 +389,15 @@ export default function IntegrationsPage() {
                   </p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="rounded-md border border-border bg-muted/30 p-3">
-                      <span className="font-mono text-xs font-semibold text-foreground">⌘⇧S / Ctrl+Shift+S</span>
+                      <span className="text-xs font-semibold text-foreground">⌘⇧S / Ctrl+Shift+S</span>
                       <p className="mt-1 text-xs text-muted-foreground">Open the save popup with folder and tag options.</p>
                     </div>
                     <div className="rounded-md border border-border bg-muted/30 p-3">
-                      <span className="font-mono text-xs font-semibold text-foreground">⌥⇧S / Alt+Shift+S</span>
+                      <span className="text-xs font-semibold text-foreground">⌥⇧S / Alt+Shift+S</span>
                       <p className="mt-1 text-xs text-muted-foreground">Save straight to the last-used folder without opening the popup.</p>
                     </div>
                     <div className="rounded-md border border-border bg-muted/30 p-3">
-                      <span className="font-mono text-xs font-semibold text-foreground">⌥⇧H / Alt+Shift+H</span>
+                      <span className="text-xs font-semibold text-foreground">⌥⇧H / Alt+Shift+H</span>
                       <p className="mt-1 text-xs text-muted-foreground">Save the highlighted text as a quote.</p>
                     </div>
                   </div>
@@ -452,54 +408,23 @@ export default function IntegrationsPage() {
         </Tabs>
       </section>
 
-      {/* Helpful Guarantees & FAQ */}
-      <section aria-labelledby="faq-heading" className="flex flex-col gap-3 border-t border-border/80 pt-6">
-        <h2 id="faq-heading" className="text-base font-medium text-foreground">
-          Good to know about importing
-        </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-4">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <CheckCircle className="size-4 text-library-olive" /> Folder structure preserved
-            </span>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Subfolders from Chrome or Safari map directly to Cabinet folders, keeping their original order.
-            </p>
+      <section aria-labelledby="faq-heading" className="space-y-3">
+        <h2 id="faq-heading" className="text-base font-medium">After importing</h2>
+        <dl className="divide-y divide-border border-y border-border text-sm">
+          <div className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
+            <dt className="font-medium">Folders</dt>
+            <dd className="text-muted-foreground">Cabinet keeps the folder structure from your export.</dd>
           </div>
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-4">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <CheckCircle className="size-4 text-library-olive" /> Automatic previews
-            </span>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              After import, Cabinet fetches preview images and OpenGraph descriptions in the background.
-            </p>
+          <div className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
+            <dt className="font-medium">Previews</dt>
+            <dd className="text-muted-foreground">Images and descriptions load in the background.</dd>
           </div>
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-4">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <CheckCircle className="size-4 text-library-olive" /> Duplicate cleanup
-            </span>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              If the same URL gets imported more than once, duplicate detection in Maintenance can clean it up in one click.
-            </p>
+          <div className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
+            <dt className="font-medium">Duplicates</dt>
+            <dd className="text-muted-foreground">Use Maintenance to review links with the same URL.</dd>
           </div>
-        </div>
+        </dl>
       </section>
-
-      {/* Navigation Footer */}
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <span className="font-serif text-lg text-foreground">Cabinet</span>
-          <span>· Integrations &amp; import guide</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link href="/cabinet/settings" className="hover:text-foreground">
-            Open settings
-          </Link>
-          <Link href="/cabinet" className="hover:text-foreground">
-            Go to library
-          </Link>
-        </div>
-      </footer>
     </PageShell>
   )
 }

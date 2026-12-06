@@ -1469,20 +1469,12 @@ function MasonryViewport(props: DivProps) {
     };
   }, [layoutOutdated, mounted, layoutVersion]);
 
-  const estimatedHeight = React.useMemo(() => {
-    const measuredHeight = context.positioner.estimateHeight(
-      measuredCount,
-      context.itemHeight,
-    );
-    if (measuredCount === itemCount) {
-      return measuredHeight;
-    }
-    const remainingItems = itemCount - measuredCount;
-    const estimatedRemainingHeight = Math.ceil(
-      (remainingItems / context.positioner.columnCount) * context.itemHeight,
-    );
-    return measuredHeight + estimatedRemainingHeight;
-  }, [context.positioner, context.itemHeight, measuredCount, itemCount]);
+  // ResizeObserver updates measured heights in place, even when the item count stays the same.
+  const measuredHeight = context.positioner.estimateHeight(measuredCount, context.itemHeight);
+  const estimatedRemainingHeight = Math.ceil(
+    ((itemCount - measuredCount) / context.positioner.columnCount) * context.itemHeight,
+  );
+  const estimatedHeight = measuredHeight + estimatedRemainingHeight;
 
   const containerStyle = React.useMemo(
     () => ({
