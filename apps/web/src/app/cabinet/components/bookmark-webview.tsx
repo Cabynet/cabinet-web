@@ -339,7 +339,7 @@ export function BookmarkWebview({
   showDetails?: boolean
   onToggleDetails?: () => void
 }) {
-  const [isMobileViewport, setIsMobileViewport] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean | null>(null)
   const [reload, setReload] = useState(0)
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading")
   const [contentConfirmed, setContentConfirmed] = useState(false)
@@ -370,7 +370,7 @@ export function BookmarkWebview({
       const response = await AXIOS_INSTANCE.get("/v1/bookmarks/embeddable", { params: { url: website?.href } })
       return Boolean(response.data?.embeddable ?? true)
     },
-    enabled: !!website && !youtubeEmbedUrl && !isMediaAsset,
+    enabled: !!website && !youtubeEmbedUrl && !isMediaAsset && (!inspector || isMobileViewport === false),
     staleTime: 24 * 60 * 60 * 1000,
     retry: false,
   })
@@ -430,6 +430,23 @@ export function BookmarkWebview({
     setStatus("loading")
     setContentConfirmed(false)
     setReload((value) => value + 1)
+  }
+
+  // Mobile details are a standalone drawer, rather than a second dialog on top
+  // of the website preview. Desktop keeps its preview and side-by-side inspector.
+  if (inspector && isMobileViewport === null) return null
+  if (inspector && isMobileViewport) {
+    return (
+      <Drawer open onOpenChange={(open) => { if (!open) onClose() }}>
+        <DrawerContent className="h-[90dvh] max-h-[90dvh] overflow-hidden rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
+          <DrawerHeader className="sr-only">
+            <DrawerTitle>Bookmark details</DrawerTitle>
+            <DrawerDescription>View and edit this saved bookmark.</DrawerDescription>
+          </DrawerHeader>
+          {inspector}
+        </DrawerContent>
+      </Drawer>
+    )
   }
 
   return (
@@ -531,7 +548,7 @@ export function BookmarkWebview({
           </DialogClose>
         </header>
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <section className={cn("min-h-0 min-w-0 flex-1 flex-col", inspector && showDetails ? "flex lg:hidden" : "flex")}>
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col">
             {isImage ? (
               <ImageViewer src={mediaSourceUrl} title={bookmark.title} />
             ) : isPdf ? (
@@ -620,28 +637,11 @@ export function BookmarkWebview({
             )}
           </section>
           {inspector && !isMobileViewport && (
-            <div hidden={!showDetails} className="hidden min-h-0 w-full flex-1 overflow-hidden lg:block lg:h-full lg:w-96 lg:flex-none lg:border-l">
+            <div className={cn("hidden min-h-0 w-full flex-1 overflow-hidden lg:h-full lg:w-96 lg:flex-none lg:border-l", showDetails && "lg:block")}>
               {inspector}
             </div>
           )}
         </div>
-        {inspector && isMobileViewport && (
-          <Drawer
-            open={showDetails}
-            modal={false}
-            onOpenChange={(open) => {
-              if (open !== showDetails) onToggleDetails?.()
-            }}
-          >
-            <DrawerContent className="h-[90dvh] max-h-[90dvh] overflow-hidden rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
-              <DrawerHeader className="sr-only">
-                <DrawerTitle>Bookmark details</DrawerTitle>
-                <DrawerDescription>View and edit this saved bookmark.</DrawerDescription>
-              </DrawerHeader>
-              {inspector}
-            </DrawerContent>
-          </Drawer>
-        )}
       </DialogContent>
     </Dialog>
   )

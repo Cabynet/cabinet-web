@@ -23,6 +23,7 @@ import { BookmarkInspector, type BookmarkInspectorHandle } from "./bookmark-insp
 import type { DisplayPreferences } from "./display-preferences"
 import { adjacentPreviewBookmark, moodboardColumnCount, moodboardGap } from "@/lib/bookmark-view"
 import { editorPath } from "@/lib/bookmark-kind"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 // Module-level so memoized cards receive the same function on every render.
 const getHostname = (url: string) => {
@@ -141,9 +142,10 @@ export function BookmarkList({
   const previewBookmark = onPreviewBookmarkChange ? controlledPreview ?? null : localPreview
   const setPreviewBookmark = onPreviewBookmarkChange ?? setLocalPreview
   const [showPreviewDetails, setShowPreviewDetails] = React.useState(true)
+  const isMobilePreview = useIsMobile(1024)
   const previewDetails = useQuery({
     queryKey: ["bookmark-details", previewBookmark?.id],
-    enabled: !!previewBookmark?.isSummary && !!onUpdateBookmark && showPreviewDetails,
+    enabled: !!previewBookmark?.isSummary && !!onUpdateBookmark && (showPreviewDetails || isMobilePreview),
     gcTime: 0,
     queryFn: ({ signal }) => getBookmark(previewBookmark.id, signal),
   })
@@ -160,7 +162,9 @@ export function BookmarkList({
     } finally { navigating.current = false }
   }
   const closeDetails = async () => {
-    if (await inspectorRef.current?.flush() !== false) setShowPreviewDetails(false)
+    if (await inspectorRef.current?.flush() === false) return
+    if (isMobilePreview) setPreviewBookmark(null)
+    else setShowPreviewDetails(false)
   }
   const updatePreview = async (id: string, data: any) => {
     if (!onUpdateBookmark) throw new Error('Bookmark editing is unavailable')
@@ -607,7 +611,6 @@ export function BookmarkList({
               onToggleFavorite={onToggleFavorite}
               onTogglePin={onTogglePin}
               onToggleArchive={onToggleArchive}
-              onCloseDetails={() => void closeDetails()}
               className="h-full w-full border-0 lg:w-96 lg:shrink-0"
             />
           ) : (

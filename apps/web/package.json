@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --test test/*.test.mjs",
     "test:moodboard": "node test/moodboard.browser.mjs",
     "test:enrichment": "node test/enrichment.browser.mjs",
+    "test:details": "node test/bookmark-details.browser.mjs",
     "test:notes": "node test/note-editor.browser.mjs",
     "test:organization": "node test/organization-picker.browser.mjs",
     "test:pdf": "node test/pdf-preview.browser.mjs",
