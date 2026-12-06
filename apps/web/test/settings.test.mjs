@@ -75,12 +75,8 @@ test("SettingsPage renders with all major configuration sections", () => {
 
   // Active appearance tab content
   assert.match(html, /Theme/)
-  assert.match(html, /Layout &amp; density|Layout & density/)
-  // Visible details belong to Compact; the default Comfortable density hides them.
+  assert.match(html, /Layout/)
+  assert.match(html, /Open link/)
+  // Device-specific density controls render after hydration; list layout hides them.
   assert.doesNotMatch(html, /Visible details/)
-  assert.match(html, /Choose Compact to pick which details appear/)
-  assert.match(html, /Comfortable/)
-  assert.match(html, /Compact/)
-  assert.match(html, />Visual</)
-  assert.match(html, /Display preview/)
 })

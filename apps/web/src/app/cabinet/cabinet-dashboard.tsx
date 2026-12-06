@@ -311,7 +311,7 @@ function CabinetWorkspace() {
   React.useEffect(() => {
     const root = isMobile ? null : bookmarkScrollRef.current
     const target = loadMoreRef.current
-    if (!target || filterDuplicates || !hasNextPage || isFetchingBookmarks || isFetchNextPageError) return
+    if ((!isMobile && !root) || !target || filterDuplicates || !hasNextPage || isFetchingBookmarks || isFetchNextPageError) return
 
     let active = true
     const observer = new IntersectionObserver((entries) => {

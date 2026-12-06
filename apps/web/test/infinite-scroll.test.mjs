@@ -23,6 +23,7 @@ function setup(overrides = {}) {
   const requests = []
   const context = {
     bookmarkScrollRef: { current: {} }, loadMoreRef: { current: {} },
+    isMobile: false,
     filterDuplicates: false, hasNextPage: true, isFetchingBookmarks: false, isFetchNextPageError: false,
     fetchNextPage: options => requests.push(options),
     IntersectionObserver: class {

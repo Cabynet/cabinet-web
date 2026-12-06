@@ -19,14 +19,14 @@ function click(bookmark, options = {}, modifiers = {}) {
 
 const link = { id: "1", url: "https://example.com/article", type: "BOOKMARK" }
 
-test("a click opens the preview by default", () => {
-  assert.deepEqual(click(link), { opened: [], calls: ["preview"] })
+test("a click opens the original link by default", () => {
+  assert.deepEqual(click(link), { opened: [["https://example.com/article", "_blank", "noopener,noreferrer"]], calls: [] })
 })
 
-test("with openDirectly a link opens its page in a new tab instead", () => {
-  const { opened, calls } = click(link, { openDirectly: true })
-  assert.deepEqual(calls, [])
-  assert.deepEqual(opened, [["https://example.com/article", "_blank", "noopener,noreferrer"]])
+test("when direct opening is disabled, a link opens its preview", () => {
+  const { opened, calls } = click(link, { openDirectly: false })
+  assert.deepEqual(calls, ["preview"])
+  assert.deepEqual(opened, [])
 })
 
 test("notes, unsafe URLs and selection keep their own behaviour", () => {

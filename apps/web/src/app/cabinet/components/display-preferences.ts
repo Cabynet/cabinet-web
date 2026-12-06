@@ -1,6 +1,7 @@
-export type Density = "compact" | "visual"
+export type Density = "comfortable" | "compact" | "visual"
 
 export const densityOptions: { value: Density; label: string }[] = [
+  { value: "comfortable", label: "Comfortable" },
   { value: "compact", label: "Compact" },
   // Gallery cards: the preview fills the card and only the title sits below it.
   { value: "visual", label: "Visual" },
@@ -22,7 +23,7 @@ export interface DisplayPreferences {
 }
 
 export const defaultDisplayPreferences: DisplayPreferences = {
-  density: "compact",
+  density: "comfortable",
   showTitle: true,
   showDescription: true,
   showImage: true,
@@ -35,7 +36,7 @@ export const defaultDisplayPreferences: DisplayPreferences = {
 const DISPLAY_PREFERENCES_KEY = "cabinet_display_preferences"
 const OPEN_LINK_DEFAULT_MIGRATION_KEY = "cabinet_open_link_default_v1"
 
-/** Load saved preferences and migrate the old default (Comfortable + Open preview) once. */
+/** Load saved preferences and migrate the old Open preview default once. */
 export function loadDisplayPreferences(
   storage: Pick<Storage, "getItem" | "setItem">,
   defaults = defaultDisplayPreferences,
@@ -44,9 +45,7 @@ export function loadDisplayPreferences(
   const saved: unknown = raw ? JSON.parse(raw) : null
   const parsed = typeof saved === "object" && saved !== null ? saved as Partial<DisplayPreferences> : {}
   const savedDensity = (parsed as { density?: unknown }).density
-  const density = savedDensity === "comfortable"
-    ? "compact"
-    : isDensity(savedDensity) ? savedDensity : defaults.density
+  const density = isDensity(savedDensity) ? savedDensity : defaults.density
   const preferences: DisplayPreferences = { ...defaults, ...parsed, density }
 
   if (storage.getItem(OPEN_LINK_DEFAULT_MIGRATION_KEY) !== "1") {
