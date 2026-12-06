@@ -1,9 +1,8 @@
-export type Density = "comfortable" | "compact" | "visual"
+export type Density = "compact" | "visual"
 
 export const densityOptions: { value: Density; label: string }[] = [
-  { value: "comfortable", label: "Comfortable" },
   { value: "compact", label: "Compact" },
-  // Gallery cards: the preview fills the card and only the title sits below it. List view treats it as comfortable.
+  // Gallery cards: the preview fills the card and only the title sits below it.
   { value: "visual", label: "Visual" },
 ]
 
@@ -23,14 +22,42 @@ export interface DisplayPreferences {
 }
 
 export const defaultDisplayPreferences: DisplayPreferences = {
-  density: "comfortable",
+  density: "compact",
   showTitle: true,
   showDescription: true,
   showImage: true,
   showWebsite: true,
   showFolder: true,
   showDate: true,
-  openLinksDirectly: false,
+  openLinksDirectly: true,
+}
+
+const DISPLAY_PREFERENCES_KEY = "cabinet_display_preferences"
+const OPEN_LINK_DEFAULT_MIGRATION_KEY = "cabinet_open_link_default_v1"
+
+/** Load saved preferences and migrate the old default (Comfortable + Open preview) once. */
+export function loadDisplayPreferences(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  defaults = defaultDisplayPreferences,
+): DisplayPreferences {
+  const raw = storage.getItem(DISPLAY_PREFERENCES_KEY)
+  const saved: unknown = raw ? JSON.parse(raw) : null
+  const parsed = typeof saved === "object" && saved !== null ? saved as Partial<DisplayPreferences> : {}
+  const savedDensity = (parsed as { density?: unknown }).density
+  const density = savedDensity === "comfortable"
+    ? "compact"
+    : isDensity(savedDensity) ? savedDensity : defaults.density
+  const preferences: DisplayPreferences = { ...defaults, ...parsed, density }
+
+  if (storage.getItem(OPEN_LINK_DEFAULT_MIGRATION_KEY) !== "1") {
+    preferences.openLinksDirectly = true
+    if (raw) storage.setItem(DISPLAY_PREFERENCES_KEY, JSON.stringify(preferences))
+    storage.setItem(OPEN_LINK_DEFAULT_MIGRATION_KEY, "1")
+  } else if (raw && JSON.stringify(preferences) !== raw) {
+    storage.setItem(DISPLAY_PREFERENCES_KEY, JSON.stringify(preferences))
+  }
+
+  return preferences
 }
 
 /** Only Compact lets people pick which details show; the other densities have a fixed layout. */

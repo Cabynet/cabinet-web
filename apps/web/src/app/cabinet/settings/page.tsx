@@ -18,7 +18,7 @@ import { useConfirm } from "@/hooks/use-confirm"
 import { authClient } from "@/lib/auth-client"
 import { bookmarkFromApi } from "@/lib/api-model"
 import { AXIOS_INSTANCE, useFoldersControllerFindAll, useBookmarksControllerGetHealthSummary, useBookmarksControllerFindAll, useBookmarksControllerGetDuplicates, useBookmarksControllerCleanDuplicates, useBookmarksControllerTriggerHealthCheck, useBookmarksControllerImport } from "@/lib/api-client"
-import { defaultDisplayPreferences, densityOptions, deviceDefaultDisplayPreferences, hasVisibleDetails, isDensity, type DisplayPreferences } from "../components/display-preferences"
+import { defaultDisplayPreferences, densityOptions, deviceDefaultDisplayPreferences, hasVisibleDetails, isDensity, loadDisplayPreferences, type DisplayPreferences } from "../components/display-preferences"
 import { MoodboardCard } from "../components/bookmark-moodboard-view"
 import { TagsSettings } from "./tags-settings"
 import { DeleteAccount } from "./account-settings"
@@ -62,6 +62,7 @@ export default function SettingsPage() {
     window.history.replaceState(window.history.state, "", url)
   }
   const [displayPrefs, setDisplayPrefs] = useState<DisplayPreferences>(defaultDisplayPreferences)
+  const [viewMode, setViewMode] = useState<"list" | "moodboard">("moodboard")
   const [preferenceStatus, setPreferenceStatus] = useState("")
   const { data: previewData, isLoading: isPreviewLoading, isError: isPreviewError } = useBookmarksControllerFindAll({ limit: 1, sort: "newest", isArchived: false, isTrash: false }, { query: { staleTime: 60000 } })
   const { data: previewFolders } = useFoldersControllerFindAll()
@@ -82,9 +83,12 @@ export default function SettingsPage() {
   useEffect(() => {
     setMounted(true)
     try {
-      const parsed = JSON.parse(localStorage.getItem("cabinet_display_preferences") || "null")
+      const savedView = localStorage.getItem("cabinet_view_mode")
+      setViewMode(savedView === "list" || savedView === "moodboard"
+        ? savedView
+        : window.matchMedia("(max-width: 767px)").matches ? "list" : "moodboard")
       const deviceDefaults = deviceDefaultDisplayPreferences()
-      setDisplayPrefs(typeof parsed === "object" && parsed !== null ? { ...deviceDefaults, ...parsed } : deviceDefaults)
+      setDisplayPrefs(loadDisplayPreferences(localStorage, deviceDefaults))
     } catch {
       // Ignore corrupted or inaccessible local storage
       return
@@ -179,14 +183,25 @@ export default function SettingsPage() {
               {([ ["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Desktop] ] as const).map(([value, label, Icon]) => <ToggleGroupItem key={value} value={value} className="min-h-11 gap-2"><Icon />{label}</ToggleGroupItem>)}
             </ToggleGroup>
           </SettingsSection>
-          <SettingsSection title="Layout & density" description="Choose how much of your collection fits on screen. These preferences are saved in this browser.">
+          <SettingsSection title="Layout" description="Choose how to browse your collection. This preference is saved in this browser.">
+            <ToggleGroup type="single" variant="outline" value={mounted ? viewMode : "moodboard"} onValueChange={(value) => {
+              if (value === "list" || value === "moodboard") {
+                setViewMode(value)
+                savePreference("cabinet_view_mode", value)
+              }
+            }} aria-label="Layout">
+              <ToggleGroupItem value="list" className="min-h-11">List</ToggleGroupItem>
+              <ToggleGroupItem value="moodboard" className="min-h-11">Grid</ToggleGroupItem>
+            </ToggleGroup>
+          </SettingsSection>
+          {mounted && viewMode !== "list" && <SettingsSection title="Density" description="Choose how much of your collection fits on screen.">
             <div className="flex flex-col gap-2"><p className="text-sm font-medium">Density</p>
               <ToggleGroup type="single" variant="outline" value={displayPrefs.density} onValueChange={(value) => { if (isDensity(value)) handlePrefToggle("density", value) }} aria-label="Density">
                 {densityOptions.map((option) => <ToggleGroupItem key={option.value} value={option.value} className="min-h-11">{option.label}</ToggleGroupItem>)}
               </ToggleGroup>
               <p className="text-xs text-muted-foreground">Visual shows previews edge to edge with just the title, like a gallery. Choose Compact to pick which details appear on cards.</p>
             </div>
-          </SettingsSection>
+          </SettingsSection>}
           <SettingsSection title="Opening items" description="What a click on a card does. Notes and drawings always open in Cabinet; ⌘/Ctrl-click always opens the original.">
             <div className="flex flex-col gap-2"><p className="text-sm font-medium">Click a link card to</p>
               <ToggleGroup type="single" variant="outline" value={displayPrefs.openLinksDirectly ? "link" : "preview"} onValueChange={(value) => { if (value) handlePrefToggle("openLinksDirectly", value === "link") }} aria-label="Click a link card to">
@@ -196,7 +211,7 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">{displayPrefs.openLinksDirectly ? "The original page opens in a new tab." : "The bookmark opens in Cabinet with its preview and details."}</p>
             </div>
           </SettingsSection>
-          {hasVisibleDetails(displayPrefs.density) && <SettingsSection title="Visible details" description="Keep the details you use and hide the rest. Your saved content is never changed.">
+          {mounted && viewMode !== "list" && hasVisibleDetails(displayPrefs.density) && <SettingsSection title="Visible details" description="Keep the details you use and hide the rest. Your saved content is never changed.">
             <div className="flex flex-col divide-y divide-border/70">
               {([ ["showImage", "Preview image", "The website preview, when available."], ["showTitle", "Title", "The saved or custom title."], ["showDescription", "Description", "A short excerpt below the title."], ["showWebsite", "Website", "The original website domain."], ["showFolder", "Folder", "Where the item is filed."], ["showDate", "Date added", "When you saved the item."] ] as const).map(([key, label, description]) => <div key={key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-col gap-1"><label htmlFor={key} className="cursor-pointer text-sm font-medium">{label}</label><p id={`${key}-description`} className="text-xs text-muted-foreground">{description}</p></div>

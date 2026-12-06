@@ -11,7 +11,6 @@ import {
 import {
   ArrowSquareOut,
   LinkSimple,
-  PencilSimple,
   Copy,
   Archive,
   PushPin,
@@ -19,6 +18,7 @@ import {
   ArrowCounterClockwise,
   Star,
   CheckSquare,
+  Eye,
 } from "@phosphor-icons/react"
 import { toast } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
@@ -33,6 +33,7 @@ interface BookmarkActionSheetProps {
   onTogglePin?: (bookmark: any) => void
   onToggleFavorite?: (bookmark: any) => void
   onSelectBookmark?: (bookmark: any) => void
+  onInspectBookmark?: (bookmark: any) => void
   onToggleArchive: (bookmark: any) => void
   onDeleteBookmark: (id: string) => void
   isTrashView?: boolean
@@ -50,6 +51,7 @@ export function BookmarkActionSheet({
   onTogglePin,
   onToggleFavorite,
   onSelectBookmark,
+  onInspectBookmark,
   onDeleteBookmark,
   isTrashView,
   onRestoreBookmark,
@@ -135,6 +137,18 @@ export function BookmarkActionSheet({
             <span>Copy link</span>
           </button>}
 
+          <button
+            type="button"
+            onClick={() => {
+              (onInspectBookmark ?? onEditBookmark)(bookmark)
+              onOpenChange(false)
+            }}
+            className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
+          >
+            <Eye className="size-4 text-brand-muted" />
+            <span>View details</span>
+          </button>
+
           {onSelectBookmark && own && <button type="button" onClick={() => { onSelectBookmark(bookmark); onOpenChange(false) }} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"><CheckSquare className="size-4" /><span>Select</span></button>}
           {isTrashView ? (
             <>
@@ -170,19 +184,6 @@ export function BookmarkActionSheet({
                 <Star className={cn("size-4", bookmark.isFavorite ? "text-amber-500 dark:text-amber-400" : undefined)} weight={bookmark.isFavorite ? "fill" : "regular"} />
                 <span>{bookmark.isFavorite ? "Remove from favorites" : "Add to favorites"}</span>
               </button>}
-              {/* Edit Details */}
-              <button
-                type="button"
-                onClick={() => {
-                  onEditBookmark(bookmark)
-                  onOpenChange(false)
-                }}
-                className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
-              >
-                <PencilSimple className="size-4 text-brand-muted" />
-                <span>Edit details</span>
-              </button>
-
               {/* Duplicate (a drawing's scene is not in the list, so it cannot be copied from here) */}
               {!isDrawing && <button
                 type="button"

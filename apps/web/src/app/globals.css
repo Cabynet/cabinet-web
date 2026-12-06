@@ -63,6 +63,9 @@
     --radius-control: 6px;
     --radius-panel: 8px;
     --radius-overlay: 12px;
+    --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --motion-duration-press: 150ms;
+    --motion-duration-state: 120ms;
     --positive: #346538;
     --positive-muted: #edf3ec;
     --library-olive: #596344;
@@ -151,6 +154,9 @@
     }
   button, a, input, textarea, select, [role="button"] {
     -webkit-tap-highlight-color: transparent;
+  }
+  button, a, [role="button"] {
+    touch-action: manipulation;
   }
   ::selection {
     background: var(--library-olive);

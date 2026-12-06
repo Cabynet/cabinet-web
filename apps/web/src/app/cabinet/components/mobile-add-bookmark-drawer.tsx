@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import {
   Drawer,
   DrawerContent,
@@ -12,21 +12,17 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldError,
 } from "@/components/ui/field"
 import { FolderPicker } from "./folder-picker"
-import { ClipboardText, Sparkle, X } from "@phosphor-icons/react"
+import { TagPicker } from "./tag-picker"
+import { CaretDown, ClipboardText, Sparkle } from "@phosphor-icons/react"
 import { Spinner } from "@/components/ui/spinner"
 import { AXIOS_INSTANCE } from "@/lib/api-client"
 import { DuplicateBookmarkNotice } from "./duplicate-bookmark-notice"
-import {
-  TagsInput,
-  TagsInputList,
-  TagsInputInput,
-  TagsInputItem,
-} from "@/components/ui/tags-input"
 
 interface MobileAddBookmarkDrawerProps {
   open: boolean
@@ -34,6 +30,7 @@ interface MobileAddBookmarkDrawerProps {
   bookmarkForm: any
   bookmarkToEdit: any
   folders: any[]
+  tags: any[]
 }
 
 export function MobileAddBookmarkDrawer({
@@ -42,8 +39,11 @@ export function MobileAddBookmarkDrawer({
   bookmarkForm,
   bookmarkToEdit,
   folders,
+  tags,
 }: MobileAddBookmarkDrawerProps) {
   const [isScraping, setIsScraping] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  useEffect(() => { if (open) setDetailsOpen(false) }, [open])
 
   const handleScrape = async (url: string) => {
     if (!url) return
@@ -74,7 +74,7 @@ export function MobileAddBookmarkDrawer({
     }
   }
 
-  const handleQuickPasteAndScrape = async () => {
+  const handlePasteFromClipboard = async () => {
     try {
       if (navigator.clipboard?.readText) {
         const text = await navigator.clipboard.readText()
@@ -93,41 +93,17 @@ export function MobileAddBookmarkDrawer({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[90dvh] rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         {/* Header */}
-        <DrawerHeader className="border-b border-brand-border px-5 py-3 text-left">
-          <div className="flex items-center justify-between">
-            <div>
-              <DrawerTitle className="text-lg font-medium text-foreground">
-                {bookmarkToEdit ? "Edit bookmark" : "New bookmark"}
-              </DrawerTitle>
-              <DrawerDescription className="text-sm text-muted-foreground">
-                Save link with auto-extracted metadata
-              </DrawerDescription>
-            </div>
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="flex size-11 items-center justify-center text-muted-foreground hover:text-foreground"
-              aria-label="Close bookmark form"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
+        <DrawerHeader className="px-5 pb-2 pt-4 text-left">
+          <DrawerTitle>
+            {bookmarkToEdit ? "Edit bookmark" : "New bookmark"}
+          </DrawerTitle>
+          <DrawerDescription>
+            {bookmarkToEdit ? "Update the link and how it appears in your library." : "Paste a link. Cabinet fills in the title, description, and preview."}
+          </DrawerDescription>
         </DrawerHeader>
 
         {/* Scrollable Form Body */}
         <div className="overflow-y-auto px-5 py-4">
-          {/* Quick Paste & Auto-Fill Callout Button (Mobile First) */}
-          {!bookmarkToEdit && (
-            <button
-              type="button"
-              onClick={handleQuickPasteAndScrape}
-              className="mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border bg-muted/40 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <ClipboardText className="size-4 text-brand-muted" />
-              <span>Paste link and auto-fill</span>
-            </button>
-          )}
-
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -151,49 +127,29 @@ export function MobileAddBookmarkDrawer({
                           !field.state.meta.isValid
                         return (
                           <Field data-invalid={isInvalid}>
-                            <div className="flex items-center justify-between">
-                              <FieldLabel
-                                htmlFor="mobile-url"
-                                className="text-sm text-muted-foreground"
-                              >
-                                URL
-                              </FieldLabel>
-                              {field.state.value && (
-                                <button
-                                  type="button"
-                                  disabled={isScraping}
-                                  onClick={() =>
-                                    handleScrape(field.state.value)
-                                  }
-                                  className="flex min-h-11 items-center gap-1 text-xs font-medium text-foreground hover:underline"
-                                >
-                                  {isScraping ? (
-                                    <>
-                                      <Spinner className="size-3" />
-                                      <span>Fetching…</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Sparkle className="size-3" />
-                                      <span>Auto-fill</span>
-                                    </>
-                                  )}
-                                </button>
-                              )}
+                            <FieldLabel htmlFor="mobile-url">URL</FieldLabel>
+                            <div className="flex flex-col gap-2 sm:flex-row">
+                              <Input
+                                id="mobile-url"
+                                name={field.name}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(e) => field.handleChange(e.target.value)}
+                                aria-invalid={isInvalid}
+                                placeholder="Paste a link"
+                                type="url"
+                                className="h-11 flex-1 text-base"
+                              />
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <Button type="button" variant="outline" onClick={handlePasteFromClipboard} className="h-11 flex-1 gap-1 px-2.5 sm:flex-initial" title="Paste from clipboard and auto-fill">
+                                  <ClipboardText className="size-3.5" />Paste
+                                </Button>
+                                <Button type="button" variant="outline" disabled={!field.state.value || isScraping} title={field.state.value ? "Fetch the title and description now" : "Enter a link first"} onClick={() => { setDetailsOpen(true); void handleScrape(field.state.value) }} className="h-11 flex-1 gap-1.5 px-3 sm:flex-initial">
+                                  {isScraping ? <><Spinner className="size-3.5" />Fetching…</> : <><Sparkle className="size-3.5" />Auto-fill</>}
+                                </Button>
+                              </div>
                             </div>
-                            <Input
-                              id="mobile-url"
-                              name={field.name}
-                              value={field.state.value}
-                              onBlur={field.handleBlur}
-                              onChange={(e) =>
-                                field.handleChange(e.target.value)
-                              }
-                              aria-invalid={isInvalid}
-                              placeholder="Paste a link"
-                              type="url"
-                              className="h-11 text-base"
-                            />
+                            {!bookmarkToEdit && <FieldDescription>Details are fetched automatically when you save. Use Auto-fill to review them first.</FieldDescription>}
                             <DuplicateBookmarkNotice url={field.state.value} excludeId={bookmarkToEdit?.id} />
                             {isInvalid && (
                               <FieldError
@@ -213,80 +169,8 @@ export function MobileAddBookmarkDrawer({
                 }}
               />
 
-              {/* Title */}
-              <bookmarkForm.Field
-                name="title"
-                children={(field: any) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel
-                        htmlFor="mobile-title"
-                        className="text-sm text-muted-foreground"
-                      >
-                        Title (Optional)
-                      </FieldLabel>
-                      <Input
-                        id="mobile-title"
-                        name={field.name}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                        placeholder="Auto-fetched or custom title"
-                        className="h-11 text-base"
-                      />
-                      {isInvalid && (
-                        <FieldError
-                          errors={field.state.meta.errors.map((err: any) =>
-                            typeof err === "string" ? { message: err } : err
-                          )}
-                        />
-                      )}
-                    </Field>
-                  )
-                }}
-              />
-
-              {/* Description */}
-              <bookmarkForm.Field
-                name="description"
-                children={(field: any) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <FieldLabel
-                        htmlFor="mobile-desc"
-                        className="text-sm text-muted-foreground"
-                      >
-                        Description (Optional)
-                      </FieldLabel>
-                      <Input
-                        id="mobile-desc"
-                        name={field.name}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                        placeholder="Short summary (optional)"
-                        className="h-11 text-base"
-                      />
-                      {isInvalid && (
-                        <FieldError
-                          errors={field.state.meta.errors.map((err: any) =>
-                            typeof err === "string" ? { message: err } : err
-                          )}
-                        />
-                      )}
-                    </Field>
-                  )
-                }}
-              />
-
               {/* Folder Selection */}
-              <bookmarkForm.Field
+              {folders.length > 0 && <bookmarkForm.Field
                 name="folderId"
                 children={(field: any) => {
                   const isInvalid =
@@ -314,51 +198,51 @@ export function MobileAddBookmarkDrawer({
                     </Field>
                   )
                 }}
+              />}
+
+              <bookmarkForm.Subscribe
+                selector={(state: any) => !!(state.values.title || state.values.description || state.values.tags?.length)}
+                children={(hasDetails: boolean) => (bookmarkToEdit || detailsOpen || hasDetails) ? (
+                  <div className="flex flex-col gap-4">
+                    <bookmarkForm.Field name="title" children={(field: any) => {
+                      const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                      return <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="mobile-title">Title</FieldLabel>
+                        <Input id="mobile-title" name={field.name} value={field.state.value} onBlur={field.handleBlur} onChange={(e) => field.handleChange(e.target.value)} aria-invalid={isInvalid} placeholder="Fetched from the link if left blank" />
+                        {isInvalid && <FieldError errors={field.state.meta.errors.map((err: any) => typeof err === "string" ? { message: err } : err)} />}
+                      </Field>
+                    }} />
+                    <bookmarkForm.Field name="description" children={(field: any) => {
+                      const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                      return <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor="mobile-desc">Description</FieldLabel>
+                        <Input id="mobile-desc" name={field.name} value={field.state.value} onBlur={field.handleBlur} onChange={(e) => field.handleChange(e.target.value)} aria-invalid={isInvalid} placeholder="Fetched from the link if left blank" />
+                        {isInvalid && <FieldError errors={field.state.meta.errors.map((err: any) => typeof err === "string" ? { message: err } : err)} />}
+                      </Field>
+                    }} />
+                    <bookmarkForm.Field name="tags" children={(field: any) => {
+                      const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                      return <Field data-invalid={isInvalid}>
+                        <FieldLabel id="mobile-tags-label">Tags</FieldLabel>
+                        <TagPicker value={field.state.value || []} tags={tags} onChange={field.handleChange} onBlur={field.handleBlur} invalid={isInvalid} labelId="mobile-tags-label" />
+                        {isInvalid && <FieldError errors={field.state.meta.errors.map((err: any) => typeof err === "string" ? { message: err } : err)} />}
+                      </Field>
+                    }} />
+                  </div>
+                ) : (
+                  <Button type="button" variant="ghost" size="sm" className="-mt-2 w-fit px-2 text-muted-foreground" aria-expanded={false} onClick={() => setDetailsOpen(true)}>
+                    <CaretDown data-icon="inline-start" />Add title, description, or tags
+                  </Button>
+                )}
               />
 
-              {/* Tags */}
-              <bookmarkForm.Field
-                name="tags"
-                children={(field: any) => {
-                  return (
-                    <Field>
-                      <FieldLabel htmlFor="mobile-tags" className="text-sm text-muted-foreground">
-                        Tags
-                      </FieldLabel>
-                      <TagsInput
-                        value={field.state.value || []}
-                        onValueChange={(val) => {
-                          const formatted = val.map((t: string) =>
-                            t.startsWith("#") ? t : `#${t}`
-                          )
-                          field.handleChange(formatted)
-                        }}
-                        className="min-h-11 rounded-md border border-input bg-card p-1"
-                      >
-                        <TagsInputList>
-                          {(field.state.value || []).map((tag: string) => (
-                            <TagsInputItem key={tag} value={tag}>
-                              {tag}
-                            </TagsInputItem>
-                          ))}
-                          <TagsInputInput
-                            id="mobile-tags"
-                            placeholder="Add #tag and press Enter..."
-                            className="text-base"
-                          />
-                        </TagsInputList>
-                      </TagsInput>
-                    </Field>
-                  )
-                }}
-              />
             </FieldGroup>
 
-            {/* Submit Button */}
-            <div className="pt-2">
+            <div className="flex gap-2.5 pt-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="h-11 flex-1">Cancel</Button>
               <bookmarkForm.Subscribe selector={(state: any) => state.isSubmitting}>
-                {(isSubmitting: boolean) => <Button type="submit" disabled={isSubmitting} className="h-11 w-full">
-                  {isSubmitting && <Spinner />}
+                {(isSubmitting: boolean) => <Button type="submit" disabled={isSubmitting} className="h-11 flex-1 items-center justify-center gap-1.5">
+                  {isSubmitting && <Spinner className="size-3.5" />}
                   {bookmarkToEdit ? "Save changes" : "Save bookmark"}
                 </Button>}
               </bookmarkForm.Subscribe>

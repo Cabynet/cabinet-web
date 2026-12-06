@@ -12,6 +12,7 @@ import {
   LinkSimple,
   CalendarBlank,
   FileText,
+  X,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,6 +41,7 @@ interface BookmarkInspectorProps {
   onToggleFavorite: (bookmark: any) => void
   onToggleArchive: (bookmark: any) => void
   className?: string
+  onCloseDetails?: () => void
 }
 
 export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, BookmarkInspectorProps>(function BookmarkInspector({
@@ -52,6 +54,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
   onTogglePin,
   onToggleArchive,
   className,
+  onCloseDetails,
 }: BookmarkInspectorProps, ref) {
   const fieldId = React.useId()
   const [draft, setDraft] = React.useState(() => bookmarkDraft(bookmark))
@@ -144,6 +147,9 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
           {isNote ? "Note details" : "Details"}
         </span>
         <div className="flex items-center gap-1">
+          {onCloseDetails && <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onCloseDetails} aria-label="Close details">
+            <X />
+          </Button>}
           {onTogglePin && access === "owner" && (
             <Button variant="ghost" size="icon-xs" onClick={() => onTogglePin(bookmark)}
               title={bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}

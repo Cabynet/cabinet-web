@@ -11,7 +11,7 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty"
-import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft } from "@phosphor-icons/react"
+import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, MagnifyingGlass } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { BookmarkFormatDrawer } from "./bookmark-format-drawer"
 import type { CabinetFormat } from "@/lib/cabinet-url"
@@ -44,6 +44,7 @@ interface BookmarkListProps {
   onAddBookmark?: () => void
   sortableInParent?: boolean
   headerActions?: React.ReactNode
+  onOpenSearch?: () => void
   displayPreferences: DisplayPreferences
   bookmarks: any[]
   isBookmarksLoading: boolean
@@ -93,6 +94,7 @@ export function BookmarkList({
   onAddBookmark,
   sortableInParent = false,
   headerActions,
+  onOpenSearch,
   displayPreferences,
   bookmarks,
   isBookmarksLoading,
@@ -286,6 +288,7 @@ export function BookmarkList({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenSearch && <Button type="button" variant="outline" size="icon" className="size-11 md:hidden" onClick={onOpenSearch} aria-label="Search all bookmarks"><MagnifyingGlass aria-hidden="true" /></Button>}
             {isTrashView && bookmarks.length > 0 && onEmptyTrash && <Button variant="outline" size="sm" onClick={onEmptyTrash}><Trash data-icon="inline-start" />Empty Trash</Button>}
             {headerActions}
           </div>
@@ -304,7 +307,7 @@ export function BookmarkList({
                 }}
                 spacing={0}
                 variant="outline"
-                className="hidden w-max overflow-hidden rounded-md border border-border bg-card @min-[42rem]/collection:flex"
+                className="hidden w-max overflow-hidden rounded-md border border-border bg-card [&_[data-state=on]]:bg-library-highlight [&_[data-state=on]]:text-library-olive [&_[data-state=on]]:hover:bg-library-highlight @min-[42rem]/collection:flex"
                 aria-label="Filter by format"
               >
                 <ToggleGroupItem value="all" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="All formats">
@@ -552,6 +555,7 @@ export function BookmarkList({
             />
           ) : (
             <BookmarkMoodboardView
+              selectionMode={listSelectionMode}
               onTogglePin={onTogglePin}
               contextFolderId={selectedFolderId}
               gap={activeGap}
@@ -599,6 +603,7 @@ export function BookmarkList({
               onToggleFavorite={onToggleFavorite}
               onTogglePin={onTogglePin}
               onToggleArchive={onToggleArchive}
+              onCloseDetails={() => void closeDetails()}
               className="h-full w-full border-0 lg:w-96 lg:shrink-0"
             />
           ) : (
@@ -614,6 +619,7 @@ export function BookmarkList({
       {/* Mobile Native Bottom Action Sheet for Bookmark Actions */}
       <BookmarkActionSheet
         onSelectBookmark={(bookmark) => onToggleSelect(bookmark.id)}
+        onInspectBookmark={openBookmark}
         onToggleFavorite={onToggleFavorite}
         onTogglePin={onTogglePin}
         open={!!actionSheetBookmark}

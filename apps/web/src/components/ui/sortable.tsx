@@ -12,6 +12,7 @@ import {
   DragOverlay,
   type DragStartEvent,
   type DropAnimation,
+  type PointerActivationConstraint,
   KeyboardSensor,
   MouseSensor,
   type ScreenReaderInstructions,
@@ -64,6 +65,10 @@ const ROOT_NAME = "Sortable";
 const CONTENT_NAME = "SortableContent";
 const ITEM_NAME = "SortableItem";
 const ITEM_HANDLE_NAME = "SortableItemHandle";
+const DEFAULT_TOUCH_ACTIVATION_CONSTRAINT: PointerActivationConstraint = {
+  delay: 250,
+  tolerance: 5,
+};
 const OVERLAY_NAME = "SortableOverlay";
 
 interface SortableRootContextValue<T> {
@@ -106,6 +111,7 @@ type SortableProps<T> = DndContextProps &
     strategy?: SortableContextProps["strategy"];
     orientation?: "vertical" | "horizontal" | "mixed";
     flatCursor?: boolean;
+    touchActivationConstraint?: PointerActivationConstraint;
   };
 
 function Sortable<T>(props: SortableProps<T>) {
@@ -118,6 +124,7 @@ function Sortable<T>(props: SortableProps<T>) {
     onMove,
     orientation = "vertical",
     flatCursor = false,
+    touchActivationConstraint,
     getItemValue: getItemValueProp,
     accessibility,
     ...sortableProps
@@ -125,10 +132,14 @@ function Sortable<T>(props: SortableProps<T>) {
 
   const id = React.useId();
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
+  const touchSensorOptions = React.useMemo(
+    () => ({ activationConstraint: touchActivationConstraint ?? DEFAULT_TOUCH_ACTIVATION_CONSTRAINT }),
+    [touchActivationConstraint],
+  );
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(TouchSensor, touchSensorOptions),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),

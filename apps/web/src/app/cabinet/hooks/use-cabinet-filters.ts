@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   defaultDisplayPreferences,
   deviceDefaultDisplayPreferences,
+  loadDisplayPreferences,
   type DisplayPreferences,
 } from "../components/display-preferences"
 import type { MobileTab } from "../components/mobile-bottom-nav"
@@ -206,18 +207,12 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       setSortState(savedSort)
     }
 
-    const savedPreferences = localStorage.getItem("cabinet_display_preferences")
     const deviceDefaults = deviceDefaultDisplayPreferences()
-    if (!savedPreferences && deviceDefaults !== defaultDisplayPreferences) setDisplayPreferences(deviceDefaults)
-    if (savedPreferences) {
-      try {
-        const parsed = JSON.parse(savedPreferences)
-        if (typeof parsed === "object" && parsed !== null) {
-          setDisplayPreferences({ ...deviceDefaults, ...parsed })
-        }
-      } catch {
-        localStorage.removeItem("cabinet_display_preferences")
-      }
+    try {
+      setDisplayPreferences(loadDisplayPreferences(localStorage, deviceDefaults))
+    } catch {
+      localStorage.removeItem("cabinet_display_preferences")
+      setDisplayPreferences(deviceDefaults)
     }
   }, [initialUrl.sort, initialUrl.searchQuery])
 

@@ -45,6 +45,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { safeHttpUrl } from "@/lib/shared-collection"
 import { cn } from "@/lib/utils"
@@ -338,12 +339,21 @@ export function BookmarkWebview({
   showDetails?: boolean
   onToggleDetails?: () => void
 }) {
+  const [isMobileViewport, setIsMobileViewport] = useState(false)
   const [reload, setReload] = useState(0)
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading")
   const [contentConfirmed, setContentConfirmed] = useState(false)
   // The site refused the proxy (bot protection), so retrying the live preview cannot help.
   const [siteBlocked, setSiteBlocked] = useState(false)
   const [isSafari, setIsSafari] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1023px)")
+    const update = () => setIsMobileViewport(media.matches)
+    update()
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+
   const website = safeHttpUrl(bookmark.url)
   const isGoogleDocs = website?.hostname === "docs.google.com" || website?.hostname.endsWith(".docs.google.com")
   const safariGoogleDocs = isSafari && isGoogleDocs
@@ -527,7 +537,7 @@ export function BookmarkWebview({
           </DialogClose>
         </header>
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <section className={cn("min-h-0 min-w-0 flex-1 flex-col", inspector && showDetails ? "hidden lg:flex" : "flex")}>
+          <section className={cn("min-h-0 min-w-0 flex-1 flex-col", inspector && showDetails ? "flex lg:hidden" : "flex")}>
             {isImage ? (
               <ImageViewer src={mediaSourceUrl} title={bookmark.title} />
             ) : isPdf ? (
@@ -615,12 +625,29 @@ export function BookmarkWebview({
               </>
             )}
           </section>
-          {inspector && (
-            <div hidden={!showDetails} className="min-h-0 w-full flex-1 overflow-hidden lg:h-full lg:w-96 lg:flex-none lg:border-l">
+          {inspector && !isMobileViewport && (
+            <div hidden={!showDetails} className="hidden min-h-0 w-full flex-1 overflow-hidden lg:block lg:h-full lg:w-96 lg:flex-none lg:border-l">
               {inspector}
             </div>
           )}
         </div>
+        {inspector && isMobileViewport && (
+          <Drawer
+            open={showDetails}
+            modal={false}
+            onOpenChange={(open) => {
+              if (open !== showDetails) onToggleDetails?.()
+            }}
+          >
+            <DrawerContent className="h-[90dvh] max-h-[90dvh] overflow-hidden rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
+              <DrawerHeader className="sr-only">
+                <DrawerTitle>Bookmark details</DrawerTitle>
+                <DrawerDescription>View and edit this saved bookmark.</DrawerDescription>
+              </DrawerHeader>
+              {inspector}
+            </DrawerContent>
+          </Drawer>
+        )}
       </DialogContent>
     </Dialog>
   )

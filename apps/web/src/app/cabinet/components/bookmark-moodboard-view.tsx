@@ -42,6 +42,7 @@ interface BookmarkMoodboardViewProps {
   /** Space between cards; defaults to the density's desktop spacing. */
   gap?: number
   selectedBookmarkIds: string[]
+  selectionMode?: boolean
   onToggleSelect: (id: string) => void
   onSelectTag: (tagName: string) => void
   onToggleFavorite: (bookmark: any) => void
@@ -59,6 +60,7 @@ interface BookmarkMoodboardViewProps {
 }
 
 const NO_SELECTION: string[] = []
+const TOUCH_DRAG_ACTIVATION = { distance: 8 }
 
 type GridCardProps = Omit<MoodboardCardProps, "onToggleSelect"> & { onToggleSelect: (id: string) => void }
 
@@ -79,6 +81,7 @@ export function BookmarkMoodboardView({
   activeColumnCount,
   gap,
   selectedBookmarkIds,
+  selectionMode = false,
   onToggleSelect,
   onSelectTag,
   onToggleFavorite,
@@ -97,7 +100,7 @@ export function BookmarkMoodboardView({
   const canSort = !isTrashView && !!onReorder
   // The dashboard's drag context includes the sidebar folders, so cards can be moved there under any sort.
   const canDragToFolder = sortableInParent && !isTrashView
-  const hasSelectedItems = selectedBookmarkIds.length > 0
+  const hasSelectedItems = selectionMode || selectedBookmarkIds.length > 0
   const canDragBookmark = (bookmark: any) =>
     bookmark.canEdit !== false && (canDragToFolder || (canSort && !bookmark.isPinned))
   const renderCard = (bookmark: any) => {
@@ -172,6 +175,7 @@ export function BookmarkMoodboardView({
       orientation="mixed"
       strategy={masonrySortingStrategy}
       collisionDetection={bookmarkCollisionDetection}
+      touchActivationConstraint={TOUCH_DRAG_ACTIVATION}
     >
       {content}
     </Sortable>

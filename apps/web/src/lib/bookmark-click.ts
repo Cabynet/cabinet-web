@@ -19,7 +19,7 @@ export function activateBookmark(
     selectionMode,
     onToggleSelect,
     onOpen,
-    openDirectly = false,
+    openDirectly = true,
   }: {
     bookmark: { id: string; url?: string | null; type?: string | null }
     selectionMode: boolean

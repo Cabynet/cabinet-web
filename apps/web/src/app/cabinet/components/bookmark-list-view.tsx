@@ -5,7 +5,7 @@ import { startBookmarkDrag } from "@/lib/bookmark-drag"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Star, PushPin, Archive, PencilSimple, Trash, Copy, DotsThreeVertical, LinkSimple, ArrowCounterClockwise, ArrowSquareOut, CheckSquare, FileText, FilePdf, FolderSimple, Scribble } from "@phosphor-icons/react"
+import { Star, PushPin, Archive, Trash, Copy, DotsThreeVertical, LinkSimple, ArrowCounterClockwise, ArrowSquareOut, CheckSquare, FileText, FilePdf, FolderSimple, Scribble, Eye } from "@phosphor-icons/react"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { toast } from "@/components/ui/sonner"
 import { isDrawingBookmark, isNoteBookmark, isVideoBookmark, isPdfBookmark, itemAccess } from "@/lib/bookmark-kind"
@@ -104,7 +104,7 @@ export function BookmarkListView({
                 {own && selectionMode && <div data-bookmark-actions onClick={(event) => event.stopPropagation()} className="shrink-0">
                   <Checkbox checked={isSelected} onCheckedChange={() => onToggleSelect(bookmark.id)} aria-label={`Select ${bookmark.title || "bookmark"}`} />
                 </div>}
-                {preferences.showImage && <span className="hidden size-6 shrink-0 items-center justify-center text-muted-foreground sm:flex">
+                {preferences.showImage && <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
                   {isDrawing ? <Scribble /> : isNote ? <FileText /> : isPdf ? <FilePdf className="size-5 text-destructive" /> : <img src={bookmark.faviconUrl || `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`} alt="" loading="lazy" decoding="async" className="size-5 object-contain" onError={(event) => { event.currentTarget.style.visibility = "hidden" }} />}
                 </span>}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -129,13 +129,13 @@ export function BookmarkListView({
                   </> : <>
                     {own && <Button onClick={() => onToggleFavorite(bookmark)} variant="ghost" size="icon" className={cn("hidden sm:inline-flex", bookmark.isFavorite ? "opacity-100" : "sm:opacity-0 sm:group-hover/item:opacity-100 sm:focus-within:opacity-100")} title={bookmark.isFavorite ? "Unfavorite" : "Favorite"}><Star className={cn(bookmark.isFavorite && "text-amber-500 dark:text-amber-400")} weight={bookmark.isFavorite ? "fill" : "regular"} /></Button>}
                     {bookmark.isPinned && <PushPin role="img" aria-label="Pinned" weight="fill" className="size-4 shrink-0 text-library-olive" />}
-                    {onOpenActionSheet && <Button type="button" onClick={() => onOpenActionSheet(bookmark)} variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Bookmark actions"><DotsThreeVertical /></Button>}
+                    {onOpenActionSheet && <Button type="button" onClick={() => onOpenActionSheet(bookmark)} variant="ghost" size="icon" className="ml-auto size-8 md:hidden" aria-label="Bookmark actions"><DotsThreeVertical /></Button>}
                     <div className={onOpenActionSheet ? "hidden md:inline-flex" : "inline-flex"}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="More actions" className="max-md:size-11"><DotsThreeVertical /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48"><DropdownMenuGroup>
                           {!inCabinet && originalHref && <DropdownMenuItem asChild><a href={originalHref} target="_blank" rel="noopener noreferrer"><ArrowSquareOut />Open original</a></DropdownMenuItem>}
-                          <DropdownMenuItem onClick={() => onEditBookmark(bookmark)}><PencilSimple />Edit details</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => (onInspectBookmark ?? onEditBookmark)(bookmark)}><Eye />View details</DropdownMenuItem>
                           {!inCabinet && <DropdownMenuItem onClick={(event) => handleCopyUrl(bookmark.url, event)}><LinkSimple />Copy link</DropdownMenuItem>}
                           {own && <DropdownMenuItem onSelect={() => onToggleSelect(bookmark.id)}><CheckSquare />{isSelected ? "Deselect" : "Select"}</DropdownMenuItem>}
                           {own && onTogglePin && <DropdownMenuItem onSelect={() => onTogglePin(bookmark)}><PushPin />{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</DropdownMenuItem>}

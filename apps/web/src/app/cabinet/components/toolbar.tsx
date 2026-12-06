@@ -70,20 +70,22 @@ export function BookmarkViewControls({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
           </>}
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Density</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={displayPreferences.density} onValueChange={(value) => { if (isDensity(value)) onDisplayPreferencesChange?.({ ...displayPreferences, density: value }) }}>
-              {densityOptions.filter((option) => option.value !== "comfortable").map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuGroup>
-          {hasVisibleDetails(displayPreferences.density) && <>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Visible details</DropdownMenuLabel>
-            {([ ["showImage", "Preview image"], ["showTitle", "Title"], ["showDescription", "Description"], ["showWebsite", "Website"], ["showFolder", "Folder"], ["showDate", "Date added"] ] as const).map(([key, label]) => (
-              <DropdownMenuCheckboxItem key={key} checked={displayPreferences[key]} onSelect={(event) => event.preventDefault()} onCheckedChange={(checked) => onDisplayPreferencesChange?.({ ...displayPreferences, [key]: checked })}>{label}</DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuGroup>
+          {viewMode !== "list" && <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Density</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={displayPreferences.density} onValueChange={(value) => { if (isDensity(value)) onDisplayPreferencesChange?.({ ...displayPreferences, density: value }) }}>
+                {densityOptions.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            {hasVisibleDetails(displayPreferences.density) && <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Visible details</DropdownMenuLabel>
+                {([ ["showImage", "Preview image"], ["showTitle", "Title"], ["showDescription", "Description"], ["showWebsite", "Website"], ["showFolder", "Folder"], ["showDate", "Date added"] ] as const).map(([key, label]) => (
+                  <DropdownMenuCheckboxItem key={key} checked={displayPreferences[key]} onSelect={(event) => event.preventDefault()} onCheckedChange={(checked) => onDisplayPreferencesChange?.({ ...displayPreferences, [key]: checked })}>{label}</DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuGroup>
+            </>}
           </>}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -130,16 +132,16 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
 
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-3">
-      <InputGroup className="h-11 min-w-0 flex-1 rounded-md bg-card shadow-none sm:h-9 sm:max-w-xl">
+      <InputGroup className="hidden h-11 min-w-0 flex-1 rounded-md bg-card shadow-none md:flex md:h-9 md:max-w-xl">
         <InputGroupInput id="cabinet-search-input" type="search" aria-label="Search bookmarks" placeholder="Search your library…" value={searchQuery} onChange={(event) => onSearchChange(event.target.value)} className="text-base md:text-sm [&::-webkit-search-cancel-button]:appearance-none" />
         <InputGroupAddon align="inline-start"><MagnifyingGlass /></InputGroupAddon>
         <InputGroupAddon align="inline-end">
-          {searchQuery ? <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => onSearchChange("")}><X /></Button> : <kbd className="hidden rounded-sm border bg-background px-1.5 text-xs text-muted-foreground sm:block" title="Focus search (/)">/</kbd>}
+          {searchQuery && <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => onSearchChange("")}><X /></Button>}
         </InputGroupAddon>
       </InputGroup>
       <div className="hidden shrink-0 items-center gap-3 sm:flex">
         {onOpenCommandMenu && (
-          <Button variant="ghost" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="gap-2 px-2.5 text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="hidden gap-2 px-2.5 text-muted-foreground hover:text-foreground md:inline-flex">
             <span className="hidden lg:inline">Commands</span>
             <kbd className="rounded-sm border bg-background px-1.5 font-sans text-xs text-muted-foreground">{isMac ? "⌘K" : "Ctrl K"}</kbd>
           </Button>

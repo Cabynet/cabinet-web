@@ -15,6 +15,8 @@ Defined once in `apps/web/src/app/globals.css` and mapped to Tailwind utilities:
 
 `--radius` remains an 8px compatibility alias for existing editor styles. Editor buttons, menu items, hover indicators and link inputs use the control token. Do not force an unrelated radius with `!important` or a dialog-descendant override.
 
+Micro-interactions use shared timing values from the same file: a 150ms press response and 120ms state/focus response with a strong ease-out curve. Animate only the property that changes; reduced-motion preferences remain respected.
+
 ### Intentional square interiors
 
 Not every DOM element is a surface. The following remain flat deliberately:

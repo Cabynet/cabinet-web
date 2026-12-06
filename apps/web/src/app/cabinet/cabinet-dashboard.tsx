@@ -96,7 +96,7 @@ export function CabinetDashboard() {
           return
         }
       }}
-      className="h-dvh min-h-0 overflow-hidden"
+      className="min-h-dvh w-full overflow-x-clip md:h-dvh md:min-h-0 md:overflow-hidden"
     >
       <CabinetWorkspace />
     </SidebarProvider>
@@ -166,6 +166,10 @@ function CabinetWorkspace() {
     showView,
   } = useCabinetFilters(folders)
 
+  const bookmarkTagFilter = selectedTag
+    ? tags.find((tag: any) => tag.name === selectedTag || tag.slug === selectedTag)?.id ?? selectedTag
+    : undefined
+
   const selectedFolder = folders.find(
     (folder: any) => folder.id === selectedFolderId
   )
@@ -175,7 +179,6 @@ function CabinetWorkspace() {
   const addTargetFolderId = canAddHere ? selectedFolderId : undefined
 
   const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<string[]>([])
-  const [isListSelectionActive, setIsListSelectionActive] = useState(false)
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false)
   const { isMobile, setOpenMobile } = useSidebar()
   const viewMode = preferredViewMode ?? (isMobile ? "list" : "moodboard")
@@ -277,7 +280,7 @@ function CabinetWorkspace() {
       unsorted: filterTrash || !filterUnsorted ? undefined : true,
       isArchived: filterTrash ? undefined : filterArchived,
       isTrash: filterTrash,
-      tag: filterTrash ? undefined : selectedTag,
+      tag: filterTrash ? undefined : bookmarkTagFilter,
       type: filterTrash ? undefined : filterType,
       contentType: filterTrash ? undefined : (filterContentType as any),
       search: searchDebounced || undefined,
@@ -305,9 +308,9 @@ function CabinetWorkspace() {
   const bookmarkScrollRef = React.useRef<HTMLElement>(null)
   const loadMoreRef = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
-    const root = bookmarkScrollRef.current
+    const root = isMobile ? null : bookmarkScrollRef.current
     const target = loadMoreRef.current
-    if (!root || !target || filterDuplicates || !hasNextPage || isFetchingBookmarks || isFetchNextPageError) return
+    if (!target || filterDuplicates || !hasNextPage || isFetchingBookmarks || isFetchNextPageError) return
 
     let active = true
     const observer = new IntersectionObserver((entries) => {
@@ -322,7 +325,7 @@ function CabinetWorkspace() {
       active = false
       observer.disconnect()
     }
-  }, [mounted, isLoading, user, filterDuplicates, hasNextPage, isFetchingBookmarks, isFetchNextPageError, fetchNextPage, bookmarksInfiniteData])
+  }, [mounted, isLoading, user, isMobile, filterDuplicates, hasNextPage, isFetchingBookmarks, isFetchNextPageError, fetchNextPage, bookmarksInfiniteData])
 
   const bookmarks = React.useMemo(() => {
     const folderById = new Map(folders.map((folder) => [folder.id, folder]))
@@ -515,7 +518,6 @@ function CabinetWorkspace() {
   }
 
   const handleClearSelection = () => {
-    setIsListSelectionActive(false)
     setSelectedBookmarkIds([])
     setIsTagPopoverOpen(false)
   }
@@ -528,7 +530,7 @@ function CabinetWorkspace() {
       resetBookmarkForm()
       setIsBookmarkModalOpen(true)
     },
-    onEscape: isListSelectionActive || selectedBookmarkIds.length > 0 ? handleClearSelection : undefined,
+    onEscape: selectedBookmarkIds.length > 0 ? handleClearSelection : undefined,
     isAnyModalOpen: isBookmarkModalOpen || isFolderModalOpen || isMobileAddOpen,
   })
 
@@ -539,7 +541,8 @@ function CabinetWorkspace() {
   }, [])
   const handleSelectTag = React.useCallback((tag: string) => setSelectedTag(tag || undefined), [setSelectedTag])
 
-  const listSelectionMode = viewMode === "list" && (isListSelectionActive || selectedBookmarkIds.length > 0)
+  const listSelectionMode = selectedBookmarkIds.length > 0
+  const touchDragActivation = React.useMemo(() => viewMode === "moodboard" ? { distance: 8 } : undefined, [viewMode])
 
   const isAllSelected =
     !hasNextPage &&
@@ -629,6 +632,7 @@ function CabinetWorkspace() {
       orientation="mixed"
       strategy={masonrySortingStrategy}
       collisionDetection={bookmarkCollisionDetection}
+      touchActivationConstraint={touchDragActivation}
       onDragEnd={({ active, over }) => {
         const folderId = over?.data.current?.folderId
         if (!filterTrash && folderId) {
@@ -730,8 +734,8 @@ function CabinetWorkspace() {
                 onItemSelect={() => setOpenMobile(false)}
               />
       </Sidebar>
-      <SidebarInset className="h-dvh min-h-0 min-w-0 overflow-hidden">
-        <CabinetContainer>
+      <SidebarInset className="min-h-dvh min-w-0 overflow-x-clip md:h-dvh md:min-h-0 md:overflow-hidden">
+        <CabinetContainer className="sticky top-0 z-30 bg-background md:static hidden md:block">
           <WorkspaceHeader>
             <Toolbar
               searchQuery={searchQuery}
@@ -749,11 +753,11 @@ function CabinetWorkspace() {
             />
           </WorkspaceHeader>
         </CabinetContainer>
-        <div className="min-h-0 flex-1 overflow-hidden pt-2 sm:pt-4">
-          <CabinetContainer className="h-full">
-            <div className="flex h-full min-w-0">
+        <div className="flex-1 pt-2 sm:pt-4 md:min-h-0 md:overflow-hidden">
+          <CabinetContainer className="md:h-full">
+            <div className="flex min-w-0 md:h-full">
 
-            <section ref={bookmarkScrollRef} className="h-full min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-0 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:pr-1 md:pb-8">
+            <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
               {/* Bookmarks Grid / List */}
               <SearchQueryContext.Provider value={searchDebounced}>
               {mobileScreen === "folders" ? (
@@ -778,13 +782,15 @@ function CabinetWorkspace() {
                 title={activeFilterLabel}
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery("")}
+                onOpenSearch={() => setIsCommandMenuOpen(true)}
                 onAddBookmark={canAddHere ? () => { resetBookmarkForm(); setIsBookmarkModalOpen(true) } : undefined}
                 viewControls={<BookmarkViewControls
                   sort={searchDebounced && sort === "custom" ? "relevance" : sort}
                   onSortChange={(value) => {
                     setOptimisticOrder(null)
                     setSelectedBookmarkIds([])
-                    bookmarkScrollRef.current?.scrollTo({ top: 0 })
+                    if (isMobile) window.scrollTo({ top: 0 })
+                    else bookmarkScrollRef.current?.scrollTo({ top: 0 })
                     handleSortChange(value)
                   }}
                   sortDisabled={!!filterDuplicates}
@@ -792,17 +798,10 @@ function CabinetWorkspace() {
                   onDisplayPreferencesChange={handleDisplayPreferencesChange}
                   viewMode={viewMode}
                   onViewModeChange={filterDuplicates ? undefined : (mode) => {
-                    if (mode !== "list") setIsListSelectionActive(false)
                     handleViewModeChange(mode)
                   }}
                 />}
                 headerActions={<>
-                  {viewMode === "list" && !filterDuplicates && (listSelectionMode || filteredBookmarks.some((bookmark) => itemAccess(bookmark) === "owner" && bookmark.canEdit !== false)) && (
-                    <Button type="button" variant="outline" onClick={() => {
-                      if (listSelectionMode) handleClearSelection()
-                      else setIsListSelectionActive(true)
-                    }}>{listSelectionMode ? "Done" : "Select"}</Button>
-                  )}
                   {selectedFolder && !filterTrash && (folderAccess(selectedFolder) === "OWNER"
                     ? <ShareFolderDialog key={selectedFolder.id} folder={selectedFolder} />
                     : <span className="text-xs text-muted-foreground">{describeFolderAccess(folderAccess(selectedFolder))}</span>)}
@@ -1005,6 +1004,7 @@ function CabinetWorkspace() {
         bookmarkForm={bookmarkForm}
         bookmarkToEdit={bookmarkToEdit}
         folders={writableFolders}
+        tags={tags}
       />
 
       {/* Mobile Bottom Navigation Bar */}

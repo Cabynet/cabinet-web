@@ -33,14 +33,14 @@ export function BulkTagForm({ tags, count, onAddTags }: {
   return (
     <div className="flex flex-col gap-2.5">
       <span className="text-xs font-medium text-foreground">Add a tag to {itemCount(count)}</span>
-      <form onSubmit={submit} className="flex gap-1.5">
+      <form onSubmit={submit} className="flex items-center gap-1.5">
         <Input
           value={value}
           onChange={(event) => setValue(event.target.value)}
           aria-label="Tag name"
           placeholder="Tag name"
           aria-invalid={!fits}
-          className="h-9 text-base md:text-sm"
+          className="h-11 text-base sm:h-9 md:text-sm"
         />
         <Button type="submit" disabled={!clean || !fits}>Add</Button>
       </form>
