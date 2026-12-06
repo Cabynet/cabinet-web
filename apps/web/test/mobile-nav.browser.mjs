@@ -79,17 +79,14 @@ try {
   for (const name of ["All", "Folders", "Favorites", "More", "Add to Cabinet"]) await expect(tab(name)).toBeVisible()
   await expect(tab("All")).toHaveAttribute("aria-current", "page")
 
-  // Format is beside Search. Sort and Display share their own row.
+  // Format, Sort and Display share a row.
   const formatButton = page.getByRole("button", { name: "All", exact: true }).filter({ has: page.locator('[class*="truncate"]') })
   const formats = await formatButton.boundingBox()
-  const search = await page.getByRole("searchbox", { name: "Search bookmarks" }).boundingBox()
-  assert.ok(formats.x >= search.x + search.width && Math.abs(formats.y + formats.height / 2 - (search.y + search.height / 2)) < 4, "format is beside Search")
-  const sortY = (await page.getByRole("button", { name: "Sort bookmarks", exact: true }).boundingBox()).y
   for (const name of ["Sort bookmarks", "Display options"]) {
     const button = page.getByRole("button", { name, exact: true })
     const box = await button.boundingBox()
     const icon = await button.locator("svg:visible").boundingBox()
-    assert.ok(Math.abs(box.y - sortY) < 4, `${name} sits on the controls row`)
+    assert.ok(Math.abs(box.y + box.height / 2 - (formats.y + formats.height / 2)) < 4, `${name} sits on the controls row`)
     assert.ok(box.width >= 44 && box.height >= 44, `${name} is a 44px target`)
     assert.ok(Math.abs(icon.x + icon.width / 2 - (box.x + box.width / 2)) < 0.5, `${name} icon is horizontally centered`)
     assert.ok(Math.abs(icon.y + icon.height / 2 - (box.y + box.height / 2)) < 0.5, `${name} icon is vertically centered`)

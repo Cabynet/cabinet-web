@@ -29,7 +29,6 @@ import { Sidebar, SidebarInset, SidebarProvider, useSidebar } from "@/components
 import { CabinetContainer } from "@/components/cabinet-container"
 import { CabinetSidebarFilters } from "./components/cabinet-sidebar-filters"
 import { Toolbar, BookmarkViewControls } from "./components/toolbar"
-import { BookmarkFormatDrawer } from "./components/bookmark-format-drawer"
 import { SearchQueryContext } from "./components/search-highlight"
 import { ShareFolderDialog } from "./components/share-folder-dialog"
 import { RequestAccess } from "./components/request-access"
@@ -737,9 +736,7 @@ function CabinetWorkspace() {
             <Toolbar
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
-              searchActions={!filterTrash && !filterDuplicates && mobileScreen !== "folders" && mobileScreen !== "more" && !(selectedFolderId && foldersData && !selectedFolder) && (
-                <BookmarkFormatDrawer value={formatFilter} onChange={handleFormatFilterChange} className="sm:hidden" />
-              )}
+
               isBookmarkModalOpen={isBookmarkModalOpen}
               setIsBookmarkModalOpen={setIsBookmarkModalOpen}
               bookmarkToEdit={bookmarkToEdit}

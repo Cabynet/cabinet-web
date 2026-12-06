@@ -94,7 +94,6 @@ export function BookmarkViewControls({
 interface ToolbarProps {
   searchQuery: string
   onSearchChange: (value: string) => void
-  searchActions?: React.ReactNode
   isBookmarkModalOpen: boolean
   setIsBookmarkModalOpen: (open: boolean) => void
   isUploadModalOpen?: boolean
@@ -111,7 +110,7 @@ interface ToolbarProps {
 // The dashboard renders client-only, so the platform is known on first paint.
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
-export function Toolbar({ searchQuery, onSearchChange, searchActions, isBookmarkModalOpen, setIsBookmarkModalOpen, isUploadModalOpen, setIsUploadModalOpen, bookmarkToEdit, bookmarkForm, folders, tags = [], resetBookmarkForm, onOpenCommandMenu, onCreateDrawing }: ToolbarProps) {
+export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setIsBookmarkModalOpen, isUploadModalOpen, setIsUploadModalOpen, bookmarkToEdit, bookmarkForm, folders, tags = [], resetBookmarkForm, onOpenCommandMenu, onCreateDrawing }: ToolbarProps) {
   const router = useRouter()
   const [localUploadOpen, setLocalUploadOpen] = React.useState(false)
   const isUploadOpen = isUploadModalOpen ?? localUploadOpen
@@ -138,7 +137,6 @@ export function Toolbar({ searchQuery, onSearchChange, searchActions, isBookmark
           {searchQuery ? <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => onSearchChange("")}><X /></Button> : <kbd className="hidden rounded-sm border bg-background px-1.5 text-xs text-muted-foreground sm:block" title="Focus search (/)">/</kbd>}
         </InputGroupAddon>
       </InputGroup>
-      {searchActions}
       <div className="hidden shrink-0 items-center gap-3 sm:flex">
         {onOpenCommandMenu && (
           <Button variant="ghost" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="gap-2 px-2.5 text-muted-foreground hover:text-foreground">

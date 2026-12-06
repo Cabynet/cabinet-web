@@ -295,7 +295,7 @@ export function BookmarkList({
           <div className="flex items-center gap-2 pt-0.5">
             {onFormatFilterChange && !isTrashView && (
               <div className="min-w-0 flex-1">
-                <BookmarkFormatDrawer value={formatFilter} onChange={onFormatFilterChange} className="hidden sm:inline-flex @min-[42rem]/collection:hidden" />
+                <BookmarkFormatDrawer value={formatFilter} onChange={onFormatFilterChange} className="@min-[42rem]/collection:hidden" />
               <ToggleGroup
                 type="single"
                 value={formatFilter}

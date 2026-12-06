@@ -154,7 +154,7 @@ export function MoodboardCard({
       className="size-6 shrink-0 object-contain" onError={(event) => { event.currentTarget.hidden = true }} />
   ) : null
 
-  const rawImageUrl = bookmark.imageUrl || ""
+  const rawImageUrl = bookmark.imageUrl || (bookmark.type === "FILE" && isImage ? bookmark.url : "") || ""
   const isPendingEnrichment =
     !inCabinet &&
     (bookmark.metadataStatus === "PENDING" ||
@@ -174,14 +174,14 @@ export function MoodboardCard({
   const hasAlwaysVisibleMeta = showMetaHost || showMetaDate || bookmark.isPinned
 
   React.useEffect(() => {
-    const cached = queryClient.getQueryData<string>(["bookmark-image", bookmark.imageUrl || ""])
+    const cached = queryClient.getQueryData<string>(["bookmark-image", rawImageUrl])
     const nextSrc = cached || proxiedImageUrl
     setCurrentSrc(nextSrc)
     const image = imageRef.current
     const ready = !!cached || (image?.getAttribute("src") === nextSrc && image.complete && image.naturalWidth > 0)
     setImageRequested(ready)
-    setImageStatus(ready ? "ready" : bookmark.imageUrl || isPendingEnrichment ? "loading" : "error")
-  }, [bookmark.imageUrl, proxiedImageUrl, isPendingEnrichment, queryClient])
+    setImageStatus(ready ? "ready" : rawImageUrl || isPendingEnrichment ? "loading" : "error")
+  }, [rawImageUrl, proxiedImageUrl, isPendingEnrichment, queryClient])
 
   React.useEffect(() => {
     const image = imageRef.current
