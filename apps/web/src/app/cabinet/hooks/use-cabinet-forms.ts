@@ -196,8 +196,8 @@ export function useCabinetForms({
     const isConfirmed = await confirm({
       title: "Delete Folder",
       description:
-        "Are you sure you want to delete this folder? All subfolders and bookmarks inside it will be soft-deleted.",
-      actionLabel: "Delete",
+        "This permanently deletes this folder and all subfolders. Items inside are kept without a folder. Deleted folders cannot be restored.",
+      actionLabel: "Delete permanently",
       variant: "destructive",
     })
     if (isConfirmed) {
