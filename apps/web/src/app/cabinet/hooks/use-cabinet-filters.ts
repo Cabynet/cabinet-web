@@ -331,7 +331,6 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   )
 
   const activeMobileTab = useMemo<MobileTab>(() => {
-    // Favorites is reached from More; folders and tags stay in Folders.
     if (mobileScreen === "folders" || selectedFolderId || selectedTag) return "folders"
     if (mobileScreen === "more" || filterFavorite || filterTrash || filterBroken || filterDuplicates || filterArchived || filterUnsorted)
       return "library"

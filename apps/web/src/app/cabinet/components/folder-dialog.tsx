@@ -8,6 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -36,17 +37,30 @@ export function FolderDialog({
   folders,
   onClose,
 }: FolderDialogProps) {
+  const [isMobile, setIsMobile] = React.useState(false)
+  React.useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)")
+    const update = () => setIsMobile(media.matches)
+    update()
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  const Root = isMobile ? Drawer : Dialog
+  const Content = isMobile ? DrawerContent : DialogContent
+  const Header = isMobile ? DrawerHeader : DialogHeader
+  const Title = isMobile ? DrawerTitle : DialogTitle
+  const Description = isMobile ? DrawerDescription : DialogDescription
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
+    <Root open={isOpen} onOpenChange={onOpenChange}>
+      <Content className={isMobile ? "max-h-fit gap-4 overflow-visible rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]" : "sm:max-w-md"}>
+        <Header className={isMobile ? undefined : "text-left"}>
+          <Title>
             {folderToEdit ? "Edit Folder" : "New Folder"}
-          </DialogTitle>
-          <DialogDescription>
+          </Title>
+          <Description>
             Cabinet collection management
-          </DialogDescription>
-        </DialogHeader>
+          </Description>
+        </Header>
 
         <form
           onSubmit={(e) => {
@@ -54,7 +68,7 @@ export function FolderDialog({
             e.stopPropagation()
             folderForm.handleSubmit()
           }}
-          className="space-y-4"
+          className={isMobile ? "space-y-4 px-4 pb-2 pt-0" : "space-y-4"}
         >
           <FieldGroup>
             <folderForm.Field
@@ -181,7 +195,7 @@ export function FolderDialog({
             />
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Content>
+    </Root>
   )
 }

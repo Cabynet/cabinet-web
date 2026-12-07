@@ -758,7 +758,7 @@ function CabinetWorkspace() {
           <CabinetContainer className="md:h-full">
             <div className="flex min-w-0 md:h-full">
 
-            <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
+            <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
               {/* Bookmarks Grid / List */}
               <SearchQueryContext.Provider value={searchDebounced}>
               {mobileScreen === "folders" ? (
@@ -915,7 +915,7 @@ function CabinetWorkspace() {
       <ActionBar
         open={selectedBookmarkIds.length > 0}
         align="center"
-        className="bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] max-w-[calc(100vw-1.5rem)] gap-1.5 rounded-lg border border-border bg-card p-1.5 shadow-sm md:bottom-6"
+        className="bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] max-w-[calc(100vw-1.5rem)] gap-1.5 rounded-lg border border-border bg-card p-1.5 shadow-sm md:bottom-6"
       >
         <ActionBarSelection className="border-none bg-transparent px-2 py-0 text-xs font-medium tabular-nums text-muted-foreground">
           {selectedBookmarkIds.length} selected
