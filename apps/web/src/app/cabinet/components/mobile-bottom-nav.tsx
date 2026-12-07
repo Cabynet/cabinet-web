@@ -8,6 +8,7 @@ import {
   Plus,
   Scribble,
   SquaresFour,
+  UploadSimple,
   type Icon,
 } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
@@ -28,6 +29,7 @@ interface MobileBottomNavProps {
   addOpen: boolean
   onAddOpenChange: (open: boolean) => void
   onOpenAdd: () => void
+  onOpenUpload: () => void
   onCreateNote: () => void
   onCreateDrawing?: () => void
 }
@@ -74,6 +76,7 @@ export function MobileBottomNav({
   addOpen,
   onAddOpenChange,
   onOpenAdd,
+  onOpenUpload,
   onCreateNote,
   onCreateDrawing,
 }: MobileBottomNavProps) {
@@ -116,6 +119,7 @@ export function MobileBottomNav({
           </DrawerHeader>
           <DrawerBody className="flex flex-col gap-1 px-2">
             <AddOption icon={BookmarkSimple} title="Bookmark" description="Save a link to read later" onSelect={add(onOpenAdd)} />
+            <AddOption icon={UploadSimple} title="Upload file" description="Save a PDF or image" onSelect={add(onOpenUpload)} />
             <AddOption icon={FileText} title="Note" description="Write something in Cabinet" onSelect={add(onCreateNote)} />
             {onCreateDrawing && <AddOption icon={Scribble} title="Drawing" description="Sketch on a blank canvas" onSelect={add(onCreateDrawing)} />}
           </DrawerBody>

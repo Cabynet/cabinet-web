@@ -56,6 +56,7 @@ import {
   ActionBarSeparator,
 } from "@/components/ui/action-bar"
 import { MobileBottomNav, type MobileTab } from "./components/mobile-bottom-nav"
+import { UploadFileDialog } from "./components/upload-file-dialog"
 import { MobileAddBookmarkDrawer } from "./components/mobile-add-bookmark-drawer"
 import { CommandMenu } from "./components/command-menu"
 import { BulkActionsSheet, BulkTagForm } from "./components/bulk-actions-sheet"
@@ -186,6 +187,7 @@ function CabinetWorkspace() {
   const viewMode = preferredViewMode ?? "moodboard"
   const [isMobileAddOpen, setIsMobileAddOpen] = useState(false)
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false)
+  const [isMobileUploadOpen, setIsMobileUploadOpen] = useState(false)
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false)
   const [isSearchOnly, setIsSearchOnly] = useState(false)
   const handleCommandMenuOpenChange = React.useCallback((nextOpen: boolean) => {
@@ -1046,9 +1048,19 @@ function CabinetWorkspace() {
           resetBookmarkForm()
           setIsMobileAddOpen(true)
         }}
+        onOpenUpload={() => setIsMobileUploadOpen(true)}
         onCreateNote={handleCreateNote}
         onCreateDrawing={handleCreateDrawing}
       />
+
+      {isMobileUploadOpen && (
+        <UploadFileDialog
+          isOpen={isMobileUploadOpen}
+          onOpenChange={setIsMobileUploadOpen}
+          folders={writableFolders}
+          selectedFolderId={addTargetFolderId}
+        />
+      )}
 
       {/* Rendered here, not in the sidebar, so phone screens (where the sidebar isn't mounted) can open it. */}
       <FolderDialog
