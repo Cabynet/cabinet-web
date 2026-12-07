@@ -75,6 +75,8 @@ export function useBookmarkMutations({
           id: bookmark.id,
           data: { isFavorite: nextState },
         })
+        // A changed flag also changes membership and counts in Favorites.
+        await invalidateBookmarks()
       } catch {
         updateBookmarkInCache(bookmark.id, (b) => ({
           ...b,
@@ -83,7 +85,7 @@ export function useBookmarkMutations({
         toast.error("Failed to update favorite status")
       }
     },
-    [updateBookmarkInCache]
+    [updateBookmarkInCache, invalidateBookmarks]
   )
 
   const togglePin = useCallback(async (bookmark: Bookmark) => {
@@ -212,13 +214,13 @@ export function useBookmarkMutations({
             tags: bookmark.tags?.map((t: { name: string }) => t.name) || [],
           },
         })
-        await invalidateBookmarks()
+        await Promise.all([invalidateBookmarks(), invalidateTags()])
         toast.success("Bookmark duplicated")
       } catch {
         toast.error("Failed to duplicate bookmark")
       }
     },
-    [invalidateBookmarks]
+    [invalidateBookmarks, invalidateTags]
   )
 
   const handleEmptyTrash = useCallback(async () => {
