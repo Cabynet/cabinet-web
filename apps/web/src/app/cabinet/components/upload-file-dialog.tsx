@@ -161,7 +161,7 @@ export function UploadFileDialog({
                 }}
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center transition-colors",
+                  "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors",
                   isDragging
                     ? "border-primary bg-primary/5"
                     : "border-border bg-muted/20 hover:border-muted-foreground/40 hover:bg-muted/40"
@@ -187,7 +187,7 @@ export function UploadFileDialog({
                 />
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3">
                 <div className="flex items-center gap-3 overflow-hidden">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                     {isPdf ? (

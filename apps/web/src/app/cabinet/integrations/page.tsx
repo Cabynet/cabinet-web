@@ -107,7 +107,7 @@ export default function IntegrationsPage() {
             const file = e.dataTransfer.files?.[0]
             void handleImportFile(file)
           }}
-          className={`flex flex-col gap-4 rounded-lg border border-dashed p-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+          className={`flex flex-col gap-4 rounded-2xl border border-dashed p-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
             dragOver
               ? "border-library-olive bg-library-highlight/40 dark:bg-library-olive/10"
               : "border-border bg-card hover:bg-muted/30"
@@ -123,7 +123,7 @@ export default function IntegrationsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-            <label className="relative cursor-pointer rounded-md has-focus-visible:outline-2 has-focus-visible:outline-ring">
+            <label className="relative cursor-pointer rounded-full has-focus-visible:outline-2 has-focus-visible:outline-ring">
               <Button asChild variant="default" disabled={isImporting}>
                 <span>
                   <UploadSimple data-icon="inline-start" />

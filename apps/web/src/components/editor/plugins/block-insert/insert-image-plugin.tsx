@@ -79,6 +79,7 @@ export function InsertImagePlugin() {
             <Button
               variant="outline"
               size="icon-sm"
+              className="rounded-full"
               aria-label={t.insertImage}
               disabled={!isEditable}
               onClick={pick}
