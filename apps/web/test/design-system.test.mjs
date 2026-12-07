@@ -10,6 +10,8 @@ const walk = (directory) => readdirSync(directory, { withFileTypes: true }).flat
 const flat = {
   // The mobile preview fills the screen and gains rounded corners on desktop.
   "app/cabinet/components/bookmark-webview.tsx": { "rounded-none": 1 },
+  // Skeleton previews sit flush against their rounded card frame.
+  "app/cabinet/components/cabinet-skeleton.tsx": { "rounded-none": 1 },
   "components/ui/input-group.tsx": { "rounded-none": 2 },
   // The editor's isolated Base UI controls have the same joined input/calendar seams.
   "components/editor/ui/input-group.tsx": { "rounded-none": 2 },

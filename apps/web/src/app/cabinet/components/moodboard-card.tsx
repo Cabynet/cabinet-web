@@ -555,7 +555,11 @@ export function MoodboardCard({
     const typeOnly = !inCabinet && !showPicture && !isPdf
     // A quote is credited to its site, the way a pull quote names its source.
     const caption = (preferences.showTitle || isPdf)
-      ? quote ? hostname.replace(/^www\./, "") : typeOnly ? typeOnlyHeadline : title || (isDrawing ? "Untitled drawing" : hostname)
+      ? quote
+        ? hostname.replace(/^www\./, "")
+        : typeOnly && titleDuplicatesHost && typeOnlyHeadline === siteLabel
+          ? ""
+          : typeOnly ? typeOnlyHeadline : title || (isDrawing ? "Untitled drawing" : hostname)
       : ""
     const linkStatus = inCabinet ? "" : bookmark.status === "BROKEN" ? "Broken" : bookmark.status === "REDIRECTED" ? "Redirected" : ""
     const CaptionTag = inCabinet ? "button" : "p"

@@ -62,7 +62,7 @@ test("IntegrationsPage renders import controls and browser guides", () => {
 
   // Header & Navigation
   assert.match(html, /Integrations &amp; import|Integrations & import/)
-  assert.match(html, /Back to Cabinet/)
+  assert.match(html, /Back to More/)
 
   // Interactive dropzone & action buttons
   assert.match(html, /Drag and drop an HTML bookmarks file here/)

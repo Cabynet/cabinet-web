@@ -63,7 +63,7 @@ test("SettingsPage renders with all major configuration sections", () => {
 
   // Header & Navigation
   assert.match(html, /Settings/)
-  assert.match(html, /Back to Cabinet/)
+  assert.match(html, /Back to More/)
 
   // Tabs
   assert.match(html, /Appearance/)

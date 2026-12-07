@@ -116,14 +116,14 @@ test("visual links without a picture set the site and title as a type-only card"
   const html = render({ ...link, url: "https://pub-test.r2.dev/book", imageUrl: null, siteName: "Forbes" }, "visual")
   assert.match(html, /<img[^>]+width="24"[^>]+height="24"/)
   assert.match(html, /favicon\.ico/)
-  assert.match(html, /font-serif[^"]*">Forbes</)
+  assert.match(html, /text-xs font-medium text-muted-foreground[^"]*" title="Forbes">Forbes</)
   assert.match(html, /<p[^>]*>Japanese Design Since 1945</)
   // Type-only links use the same caption row as image cards.
 
   // When title equals hostname (e.g. "docs.google.com" at root), do not duplicate it twice.
   const rootDomain = render({ ...link, title: "docs.google.com", url: "https://docs.google.com/", imageUrl: null, siteName: null }, "visual")
-  assert.equal(rootDomain.match(/docs\.google\.com</g).length, 1)
-  assert.match(rootDomain, /<p[^>]*>docs\.google\.com</)
+  assert.equal(rootDomain.match(/>docs\.google\.com</g)?.length, 1)
+  assert.doesNotMatch(rootDomain, /<p[^>]*>docs\.google\.com</)
 
   // When title equals hostname on a deep link, show the URL path instead of repeating the domain.
   const deepDomain = render({ ...link, title: "medium.com", url: "https://medium.com/@author/tiptap-vs-lexical", imageUrl: null, siteName: null }, "visual")

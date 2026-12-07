@@ -9,6 +9,12 @@ import { transformSync } from "esbuild"
 // Node strips TypeScript, but needs JSX and the app's path alias resolved.
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === "next/dynamic") {
+      return {
+        url: new URL("./fixtures/next-dynamic.mjs", import.meta.url).href,
+        shortCircuit: true,
+      }
+    }
     if (specifier.startsWith("@/") || (specifier.startsWith(".") && context.parentURL?.startsWith("file:"))) {
       const path = specifier.startsWith("@/")
         ? new URL(`../src/${specifier.slice(2)}`, import.meta.url)
