@@ -1,3 +1,5 @@
+import type { CabinetFolder } from "@/lib/api-model"
+
 import React from "react"
 import { useDroppable } from "@dnd-kit/core"
 import { FolderSimple, PencilSimple, Trash, Plus, SignOut } from "@phosphor-icons/react"
@@ -37,25 +39,25 @@ function FolderDropTarget({ folderId, disabled, className, ...props }: React.Com
 }
 
 interface FolderTreeProps {
-  folders: any[]
+  folders: CabinetFolder[]
   selectedFolderId?: string
   onSelectFolder: (id: string) => void
-  onEditFolder: (folder: any) => void
+  onEditFolder: (folder: CabinetFolder) => void
   onDeleteFolder: (id: string) => void
   onCreateSubfolder?: (parentId: string) => void
   onDropBookmarkToFolder?: (folderId: string, bookmarkIds: string[]) => void
   /** Leave a folder someone else shared with you. */
-  onLeaveFolder?: (folder: any) => void
+  onLeaveFolder?: (folder: CabinetFolder) => void
   parentId?: string | null
   depth?: number
 }
 
 function FolderActions({ folder, onEditFolder, onDeleteFolder, onCreateSubfolder, onLeaveFolder }: {
-  folder: any
-  onEditFolder: (folder: any) => void
+  folder: CabinetFolder
+  onEditFolder: (folder: CabinetFolder) => void
   onDeleteFolder: (id: string) => void
   onCreateSubfolder?: (parentId: string) => void
-  onLeaveFolder?: (folder: any) => void
+  onLeaveFolder?: (folder: CabinetFolder) => void
 }) {
   const { isMobile } = useSidebar()
   if (folder.isOwner === false) {
@@ -117,11 +119,11 @@ export function FolderTree({
   depth = 0,
 }: FolderTreeProps) {
   const [dragOverFolderId, setDragOverFolderId] = React.useState<string | null>(null)
-  const list = folders.filter((f: any) => f.parentId === parentId)
+  const list = folders.filter((f: CabinetFolder) => f.parentId === parentId)
   if (list.length === 0) return null
 
   const handleDragOver = (e: React.DragEvent, folderId: string) => {
-    if (!canAddToFolder(folders.find((f: any) => f.id === folderId))) return
+    if (!canAddToFolder(folders.find((f: CabinetFolder) => f.id === folderId))) return
     if (e.dataTransfer.types.includes("application/json") || e.dataTransfer.types.includes("text/plain")) {
       e.preventDefault()
       e.stopPropagation()
@@ -152,7 +154,7 @@ export function FolderTree({
     }
   }
 
-  const renderRow = (folder: any, toggle?: React.ReactNode) => {
+  const renderRow = (folder: CabinetFolder, toggle?: React.ReactNode) => {
     const isSelected = selectedFolderId === folder.id
     return (
       <FolderDropTarget
@@ -180,7 +182,7 @@ export function FolderTree({
         >
           <FolderSimple className="size-3.5 shrink-0" />
           <span className="truncate">{folder.name}</span>
-          {folder.pendingRequests > 0 && (
+          {(folder.pendingRequests ?? 0) > 0 && (
             <span
               title={`${folder.pendingRequests} access ${folder.pendingRequests === 1 ? "request" : "requests"}`}
               className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-xs leading-4 font-semibold text-primary-foreground tabular-nums"
@@ -204,8 +206,8 @@ export function FolderTree({
 
   return (
     <Accordion type="multiple" className="flex flex-col gap-0.5">
-      {list.map((folder: any) => {
-        const hasChildren = folders.some((f: any) => f.parentId === folder.id)
+      {list.map((folder: CabinetFolder) => {
+        const hasChildren = folders.some((f: CabinetFolder) => f.parentId === folder.id)
         if (!hasChildren) return <div key={folder.id}>{renderRow(folder)}</div>
 
         return (

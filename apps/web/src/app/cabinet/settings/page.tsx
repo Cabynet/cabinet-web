@@ -66,7 +66,7 @@ export default function SettingsPage() {
   const { data: previewData, isLoading: isPreviewLoading, isError: isPreviewError } = useBookmarksControllerFindAll({ limit: 1, sort: "newest", isArchived: false, isTrash: false }, { query: { staleTime: 60000 } })
   const { data: previewFolders } = useFoldersControllerFindAll()
   const previewItem = previewData?.items[0] ? bookmarkFromApi(previewData.items[0]) : undefined
-  const previewBookmark = previewItem && { ...previewItem, folder: previewFolders?.find((folder) => folder.id === previewItem.folderId) }
+  const previewBookmark = previewItem && { ...previewItem, folder: previewFolders?.find((folder) => folder.id === previewItem.folderId) ?? null }
   const { data: healthData, refetch: refetchHealth } = useBookmarksControllerGetHealthSummary()
   const health = (healthData as any)?.data || healthData
   const { data: duplicatesData, refetch: refetchDuplicates } = useBookmarksControllerGetDuplicates({ query: { enabled: true } })

@@ -1,3 +1,4 @@
+import type { Bookmark } from "@/lib/api-model"
 import React from "react"
 import dynamic from "next/dynamic"
 import { useQuery } from "@tanstack/react-query"
@@ -15,7 +16,7 @@ import {
 import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, MagnifyingGlass } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { BookmarkFormatDrawer } from "./bookmark-format-drawer"
-import type { CabinetFormat } from "@/lib/cabinet-url"
+import { isCabinetFormat, type CabinetFormat } from "@/lib/cabinet-url"
 import { BookmarkListView } from "./bookmark-list-view"
 import { BookmarkMoodboardView, MoodboardCard } from "./bookmark-moodboard-view"
 import { BookmarkActionSheet } from "./bookmark-action-sheet"
@@ -48,13 +49,12 @@ interface BookmarkListProps {
   onClearSearch?: () => void
   viewControls?: React.ReactNode
   onAddBookmark?: () => void
-  onOpenAdd?: () => void
   sortableInParent?: boolean
   headerActions?: React.ReactNode
   accessDescription?: string
   onOpenSearch?: () => void
   displayPreferences: DisplayPreferences
-  bookmarks: any[]
+  bookmarks: Bookmark[]
   isBookmarksLoading: boolean
   isBookmarksError?: boolean
   onRetryBookmarks?: () => void
@@ -68,17 +68,17 @@ interface BookmarkListProps {
   selectedBookmarkIds: string[]
   onToggleSelect: (id: string) => void
   onSelectTag: (tagName: string) => void
-  onTogglePin?: (bookmark: any) => void
-  onToggleFavorite: (bookmark: any) => void
-  onToggleArchive: (bookmark: any) => void
-  onEditBookmark: (bookmark: any) => void
+  onTogglePin?: (bookmark: Bookmark) => void
+  onToggleFavorite: (bookmark: Bookmark) => void
+  onToggleArchive: (bookmark: Bookmark) => void
+  onEditBookmark: (bookmark: Bookmark) => void
   onDeleteBookmark: (id: string) => void
-  onDuplicateBookmark: (bookmark: any) => void
+  onDuplicateBookmark: (bookmark: Bookmark) => void
   isDuplicatesView?: boolean
-  duplicateGroups?: Array<{ url: string; bookmarks: any[] }>
+  duplicateGroups?: Array<{ url: string; bookmarks: Bookmark[] }>
   onCleanDuplicates?: () => void
   totalBookmarks?: number
-  onReorder?: (newOrder: any[]) => void
+  onReorder?: (newOrder: Bookmark[]) => void
   isTrashView?: boolean
   onRestoreBookmark?: (id: string) => void
   onPermanentDeleteBookmark?: (id: string) => void
@@ -89,7 +89,7 @@ interface BookmarkListProps {
   isBrokenView?: boolean
   /** Lets the page open a preview from outside the list, such as the command menu. */
   previewBookmark?: any | null
-  onPreviewBookmarkChange?: React.Dispatch<React.SetStateAction<any | null>>
+  onPreviewBookmarkChange?: React.Dispatch<React.SetStateAction<Bookmark | null>>
 }
 
 export function BookmarkList({
@@ -100,7 +100,6 @@ export function BookmarkList({
   onClearSearch,
   viewControls,
   onAddBookmark,
-  onOpenAdd,
   sortableInParent = false,
   headerActions,
   accessDescription,
@@ -145,7 +144,7 @@ export function BookmarkList({
   const onToggleSelect = (id: string) => {
     if (bookmarks.find((bookmark) => bookmark.id === id)?.canEdit !== false) toggleSelect(id)
   }
-  const [localPreview, setLocalPreview] = React.useState<any | null>(null)
+  const [localPreview, setLocalPreview] = React.useState<Bookmark | null>(null)
   const previewBookmark = onPreviewBookmarkChange ? controlledPreview ?? null : localPreview
   const setPreviewBookmark = onPreviewBookmarkChange ?? setLocalPreview
   const [showPreviewDetails, setShowPreviewDetails] = React.useState(true)
@@ -161,7 +160,7 @@ export function BookmarkList({
   const inspectorBookmark = fullPreview ? { ...fullPreview, ...livePreview, notes: fullPreview.notes, noteDocument: fullPreview.noteDocument, isSummary: false } : null
   const inspectorRef = React.useRef<BookmarkInspectorHandle>(null)
   const navigating = React.useRef(false)
-  const navigatePreview = async (next: any | null) => {
+  const navigatePreview = async (next: Bookmark | null) => {
     if (navigating.current) return
     navigating.current = true
     try {
@@ -177,7 +176,7 @@ export function BookmarkList({
     if (!onUpdateBookmark) throw new Error('Bookmark editing is unavailable')
     const result = await onUpdateBookmark(id, data)
     const saved = result?.data?.data ?? result?.data ?? result
-    setPreviewBookmark((current: any) => current?.id !== id ? current : {
+    setPreviewBookmark((current) => current?.id !== id ? current : {
       ...current, ...(current.isSummary ? previewDetails.data : {}), ...data,
       isSummary: false,
       tags: data.tags?.map((name: string) => ({ name })) ?? current.tags,
@@ -186,7 +185,7 @@ export function BookmarkList({
     })
     return result
   }
-  const openBookmark = React.useCallback((bookmark: any) => {
+  const openBookmark = React.useCallback((bookmark: Bookmark) => {
     if (editorPath(bookmark) || !bookmark.url) {
       onEditBookmark(bookmark)
     } else {
@@ -201,7 +200,7 @@ export function BookmarkList({
   const previousBookmark = previewBookmark && adjacentPreviewBookmark(previewBookmarks, previewBookmark.id, -1)
   const nextBookmark = previewBookmark && adjacentPreviewBookmark(previewBookmarks, previewBookmark.id, 1)
   const [actionSheetBookmark, setActionSheetBookmark] = React.useState<
-    any | null
+    Bookmark | null
   >(null)
 
   useIsomorphicLayoutEffect(() => {
@@ -304,7 +303,19 @@ export function BookmarkList({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {onOpenSearch && <Button type="button" variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenSearch} aria-label="Search all bookmarks"><MagnifyingGlass aria-hidden="true" /></Button>}
+            {onOpenSearch && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-11 gap-1.5 rounded-full px-3 text-sm font-medium md:hidden"
+                onClick={onOpenSearch}
+                aria-label="Search all bookmarks"
+              >
+                <MagnifyingGlass className="size-4" aria-hidden="true" />
+                Search
+              </Button>
+            )}
             {isTrashView && bookmarks.length > 0 && onEmptyTrash && <Button variant="outline" size="sm" onClick={onEmptyTrash}><Trash data-icon="inline-start" />Empty Trash</Button>}
           </div>
         </div>
@@ -318,7 +329,7 @@ export function BookmarkList({
                 type="single"
                 value={formatFilter}
                 onValueChange={(val) => {
-                  if (val) onFormatFilterChange(val as any)
+                  if (isCabinetFormat(val)) onFormatFilterChange(val)
                 }}
                 spacing={0}
                 variant="outline"

@@ -14,7 +14,7 @@ export function CabinetSkeleton({ viewMode: preferredViewMode }: { viewMode?: Vi
     if (preferredViewMode) return
     try {
       if (localStorage.getItem("cabinet_view_mode") === "list") setStoredViewMode("list")
-    } catch {}
+    } catch { /* Keep the existing fallback if this optional operation fails. */ }
   }, [preferredViewMode])
 
   return (

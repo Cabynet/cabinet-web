@@ -1,3 +1,4 @@
+import type { Bookmark } from "@/lib/api-model"
 import React from "react"
 import { SearchHighlight } from "./search-highlight"
 import { cn } from "@/lib/utils"
@@ -20,24 +21,24 @@ interface BookmarkListViewProps {
   /** Dashboard shares its drag context with sidebar folder targets. */
   sortableInParent?: boolean
   displayPreferences?: DisplayPreferences
-  bookmarks: any[]
+  bookmarks: Bookmark[]
   selectedBookmarkIds: string[]
   selectionMode?: boolean
   onToggleSelect: (id: string) => void
   onSelectTag: (tagName: string) => void
-  onTogglePin?: (bookmark: any) => void
-  onToggleFavorite: (bookmark: any) => void
-  onToggleArchive: (bookmark: any) => void
-  onEditBookmark: (bookmark: any) => void
+  onTogglePin?: (bookmark: Bookmark) => void
+  onToggleFavorite: (bookmark: Bookmark) => void
+  onToggleArchive: (bookmark: Bookmark) => void
+  onEditBookmark: (bookmark: Bookmark) => void
   onDeleteBookmark: (id: string) => void
-  onDuplicateBookmark: (bookmark: any) => void
+  onDuplicateBookmark: (bookmark: Bookmark) => void
   getHostname: (url: string) => string
-  onReorder?: (newOrder: any[]) => void
+  onReorder?: (newOrder: Bookmark[]) => void
   isTrashView?: boolean
   onRestoreBookmark?: (id: string) => void
   onPermanentDeleteBookmark?: (id: string) => void
-  onOpenActionSheet?: (bookmark: any) => void
-  onInspectBookmark?: (bookmark: any) => void
+  onOpenActionSheet?: (bookmark: Bookmark) => void
+  onInspectBookmark?: (bookmark: Bookmark) => void
 }
 
 export function BookmarkListView({
@@ -56,14 +57,14 @@ export function BookmarkListView({
   const canSort = !isTrashView && !!onReorder
   // The dashboard's drag context includes the sidebar folders, so rows can be moved there under any sort.
   const canDragToFolder = sortableInParent && !isTrashView
-  const canDragBookmark = (bookmark: any) =>
+  const canDragBookmark = (bookmark: Bookmark) =>
     bookmark.canEdit !== false && (canDragToFolder || (canSort && !bookmark.isPinned))
 
   const content = (
     <>
       <SortableContent strategy={sortableInParent ? verticalListSortingStrategy : undefined} className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
-        {bookmarks.map((bookmark: any) => {
-          const hostname = getHostname(bookmark.url)
+        {bookmarks.map((bookmark: Bookmark) => {
+          const hostname = getHostname(bookmark.url ?? "")
           const isSelected = selectedBookmarkIds.includes(bookmark.id)
           const isNote = isNoteBookmark(bookmark)
           const isDrawing = isDrawingBookmark(bookmark)
@@ -109,7 +110,7 @@ export function BookmarkListView({
                   {isDrawing ? <Scribble /> : isNote ? <FileText /> : isPdf ? <FilePdf className="size-5 text-destructive" /> : <img src={bookmark.faviconUrl || `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`} alt="" loading="lazy" decoding="async" className="size-5 object-contain" onError={(event) => { event.currentTarget.style.visibility = "hidden" }} />}
                 </span>}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  {preferences.showTitle && (inCabinet ? <button type="button" onClick={activate} title={bookmark.title || (isDrawing ? "Untitled drawing" : "Untitled note")} className="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline sm:truncate"><SearchHighlight text={bookmark.title || (isDrawing ? "Untitled drawing" : "Untitled note")} /></button> : <a href={originalHref || undefined} title={bookmark.title || bookmark.url} target="_blank" rel="noopener noreferrer" draggable={false} onClick={activate} className="font-medium text-foreground underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:truncate"><SearchHighlight text={bookmark.title || bookmark.url} /></a>)}
+                  {preferences.showTitle && (inCabinet ? <button type="button" onClick={activate} title={bookmark.title || (isDrawing ? "Untitled drawing" : "Untitled note")} className="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline sm:truncate"><SearchHighlight text={bookmark.title || (isDrawing ? "Untitled drawing" : "Untitled note")} /></button> : <a href={originalHref || undefined} title={bookmark.title || bookmark.url || undefined} target="_blank" rel="noopener noreferrer" draggable={false} onClick={activate} className="font-medium text-foreground underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:truncate"><SearchHighlight text={bookmark.title || bookmark.url} /></a>)}
                   {preferences.showDescription && (isNote ? bookmark.notes : bookmark.description) && <p className={cn("line-clamp-1 text-muted-foreground", preferences.density === "compact" ? "text-xs" : "text-sm")}>{isNote ? bookmark.notes : bookmark.description}</p>}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {preferences.showWebsite && hostname && <span className="max-w-full truncate">{hostname}</span>}
@@ -117,7 +118,7 @@ export function BookmarkListView({
                     {bookmark.isFavorite && <span className="flex items-center gap-1 text-amber-500 dark:text-amber-400" title="Favorite"><Star className="size-3" weight="fill" /></span>}
                     {preferences.showDate && date && <time dateTime={bookmark.createdAt} title="Date added" className="tabular-nums md:hidden">{date}</time>}
                     {(inCabinet || isVideo || isPdf) && <Badge variant="secondary">{isDrawing ? "Drawing" : isNote ? "Note" : isPdf ? "PDF" : "Video"}</Badge>}
-                    {bookmark.tags?.slice(0, 2).map((tag: any) => <button type="button" key={tag.id || tag.name} onClick={(event) => { event.stopPropagation(); onSelectTag(tag.name) }} className="hover:text-library-olive focus-visible:outline-2 focus-visible:outline-ring">#{tag.name}</button>)}
+                    {bookmark.tags?.slice(0, 2).map((tag) => <button type="button" key={tag.id || tag.name} onClick={(event) => { event.stopPropagation(); onSelectTag(tag.name) }} className="hover:text-library-olive focus-visible:outline-2 focus-visible:outline-ring">#{tag.name}</button>)}
                   </div>
                 </div>
               </div>
@@ -137,7 +138,7 @@ export function BookmarkListView({
                         <DropdownMenuContent align="end" className="w-48"><DropdownMenuGroup>
                           {!inCabinet && originalHref && <DropdownMenuItem asChild><a href={originalHref} target="_blank" rel="noopener noreferrer"><ArrowSquareOut />Open original</a></DropdownMenuItem>}
                           <DropdownMenuItem onClick={() => (onInspectBookmark ?? onEditBookmark)(bookmark)}><Eye />View details</DropdownMenuItem>
-                          {!inCabinet && <DropdownMenuItem onClick={(event) => handleCopyUrl(bookmark.url, event)}><LinkSimple />Copy link</DropdownMenuItem>}
+                          {!inCabinet && bookmark.url && <DropdownMenuItem onClick={(event) => handleCopyUrl(bookmark.url ?? "", event)}><LinkSimple />Copy link</DropdownMenuItem>}
                           {own && <DropdownMenuItem onSelect={() => onToggleSelect(bookmark.id)}><CheckSquare />{isSelected ? "Deselect" : "Select"}</DropdownMenuItem>}
                           {own && onTogglePin && <DropdownMenuItem onSelect={() => onTogglePin(bookmark)}><PushPin />{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</DropdownMenuItem>}
                           {!isDrawing && <DropdownMenuItem onClick={() => onDuplicateBookmark(bookmark)}><Copy />Duplicate</DropdownMenuItem>}
@@ -163,7 +164,7 @@ export function BookmarkListView({
             return (
               <MoodboardDragPreview bookmark={bookmark} count={count}>
                 <div className="flex max-w-md items-center gap-2 truncate rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium shadow-lg">
-                  {count > 1 ? `${count} bookmarks` : bookmark.title || getHostname(bookmark.url) || "Bookmark"}
+                  {count > 1 ? `${count} bookmarks` : bookmark.title || getHostname(bookmark.url ?? "") || "Bookmark"}
                 </div>
               </MoodboardDragPreview>
             )

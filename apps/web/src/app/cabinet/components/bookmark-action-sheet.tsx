@@ -1,5 +1,6 @@
 "use client"
 
+import type { Bookmark } from "@/lib/api-model"
 import React from "react"
 import {
   Drawer,
@@ -28,14 +29,14 @@ import { isDrawingBookmark, isNoteBookmark, itemAccess } from "@/lib/bookmark-ki
 interface BookmarkActionSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  bookmark: any | null
-  onEditBookmark: (bookmark: any) => void
-  onDuplicateBookmark: (bookmark: any) => void
-  onTogglePin?: (bookmark: any) => void
-  onToggleFavorite?: (bookmark: any) => void
-  onSelectBookmark?: (bookmark: any) => void
-  onInspectBookmark?: (bookmark: any) => void
-  onToggleArchive: (bookmark: any) => void
+  bookmark: Bookmark | null
+  onEditBookmark: (bookmark: Bookmark) => void
+  onDuplicateBookmark: (bookmark: Bookmark) => void
+  onTogglePin?: (bookmark: Bookmark) => void
+  onToggleFavorite?: (bookmark: Bookmark) => void
+  onSelectBookmark?: (bookmark: Bookmark) => void
+  onInspectBookmark?: (bookmark: Bookmark) => void
+  onToggleArchive: (bookmark: Bookmark) => void
   onDeleteBookmark: (id: string) => void
   isTrashView?: boolean
   onRestoreBookmark?: (id: string) => void
@@ -74,12 +75,13 @@ export function BookmarkActionSheet({
     }
   }
 
-  const hostname = getHostname(bookmark.url)
+  const hostname = getHostname(bookmark.url ?? "")
   const isStorageHost = /\.(?:r2\.dev|r2\.cloudflarestorage\.com)$/i.test(hostname)
   const showSource = hostname && !isNote && bookmark.type !== "FILE" && !isStorageHost
   const title = bookmark.title || (showSource ? hostname : isDrawing ? "Untitled drawing" : isNote ? "Untitled note" : "Untitled file")
 
   const handleCopy = () => {
+    if (!bookmark.url) return
     navigator.clipboard?.writeText(bookmark.url)
     toast.success("Link copied")
     onOpenChange(false)
@@ -117,7 +119,7 @@ export function BookmarkActionSheet({
           {/* Open Link */}
           {!isNote && (
             <a
-              href={bookmark.url}
+              href={bookmark.url ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onOpenChange(false)}

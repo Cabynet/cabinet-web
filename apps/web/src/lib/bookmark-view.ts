@@ -18,7 +18,7 @@ export function moodboardColumnCount(width: number, density: Density = "comforta
   return Math.min(MAX_COLUMNS, Math.max(1, Math.floor((width + gap) / (min + gap))))
 }
 
-export function adjacentPreviewBookmark<T extends { id: string; url?: string; type?: string }>(
+export function adjacentPreviewBookmark<T extends { id: string; url?: string | null; type?: string }>(
   bookmarks: T[], currentId: string, offset: -1 | 1,
 ) {
   const previewable = bookmarks.filter((bookmark) => bookmark.url && bookmark.type !== "NOTE")

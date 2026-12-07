@@ -89,7 +89,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
       if (draftKey && current.current === snapshot) {
         try {
           if (localStorage.getItem(draftKey) === JSON.stringify(snapshot)) localStorage.removeItem(draftKey)
-        } catch {}
+        } catch { /* Keep the existing fallback if this optional operation fails. */ }
       }
     }, (next) => { if (active) setStatus(next) })
     queue.current = autosave
@@ -186,7 +186,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
         {limited && <p role="status" className="text-muted-foreground">Someone else saved this link. You can edit its title and description or move it to Trash. Its folder, tags, and personal note stay with its author.</p>}
         {recovery && <Alert><AlertDescription><p>An unsaved draft is available on this device. Restore it or keep the server version.</p><div className="flex gap-2">
           <Button size="sm" onClick={() => { update(recovery); setRecovery(null) }}>Restore draft</Button>
-          <Button size="sm" variant="outline" onClick={() => { if (draftKey) { try { localStorage.removeItem(draftKey) } catch {} } setRecovery(null) }}>Discard draft</Button>
+          <Button size="sm" variant="outline" onClick={() => { if (draftKey) { try { localStorage.removeItem(draftKey) } catch { /* Keep the existing fallback if this optional operation fails. */ } } setRecovery(null) }}>Discard draft</Button>
         </div></AlertDescription></Alert>}
         {backupUnavailable && <p role="alert" className="text-xs text-destructive">Local backup is unavailable. Keep this tab open until changes are saved.</p>}
 

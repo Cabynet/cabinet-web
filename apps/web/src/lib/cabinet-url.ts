@@ -19,7 +19,11 @@ export interface CabinetLocation {
 }
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
-const formats = ["all", "links", "notes", "drawings", "media", "documents"]
+const formats: readonly string[] = ["all", "links", "notes", "drawings", "media", "documents"]
+
+export function isCabinetFormat(value: string | null | undefined): value is CabinetFormat {
+  return typeof value === "string" && formats.includes(value)
+}
 const isView = (value: unknown): value is CabinetView => cabinetViews.includes(value as CabinetView)
 const cleanTag = (tag?: string | null) => tag?.trim().replace(/^#/, "") || undefined
 const decode = (value: string) => {
@@ -44,7 +48,7 @@ export function parseCabinetLocation(pathname: string, search: string): CabinetL
     folderId: folder && UUID.test(folder) ? folder : undefined,
     tag: cleanTag(kind === "tags" && value ? decode(value) : params.get("tag")),
     view,
-    format: formats.includes(format ?? "") ? (format as CabinetFormat) : undefined,
+    format: isCabinetFormat(format) ? format : undefined,
     q: params.get("q") || undefined,
     sort: params.get("sort") || undefined,
     domain: params.get("domain") || undefined,

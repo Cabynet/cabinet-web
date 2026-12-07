@@ -228,7 +228,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       }
       setDisplayPreferences(loadDisplayPreferences(localStorage))
     } catch {
-      try { localStorage.removeItem("cabinet_display_preferences") } catch {}
+      try { localStorage.removeItem("cabinet_display_preferences") } catch { /* Keep the existing fallback if this optional operation fails. */ }
       setDisplayPreferences(defaultDisplayPreferences)
     }
   }, [initialUrl.sort, initialUrl.searchQuery])
@@ -237,7 +237,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     setPreferredViewMode(value)
     try {
       localStorage.setItem("cabinet_view_mode", value)
-    } catch {}
+    } catch { /* Keep the existing fallback if this optional operation fails. */ }
   }, [])
 
   const setSelectedFolderId = useCallback(
@@ -331,7 +331,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       setSortState(value)
       try {
         if (!searchQuery.trim()) localStorage.setItem("cabinet_sort", value)
-      } catch {}
+      } catch { /* Keep the existing fallback if this optional operation fails. */ }
     },
     [searchQuery]
   )
@@ -344,7 +344,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
           "cabinet_display_preferences",
           JSON.stringify(prefs)
         )
-      } catch {}
+      } catch { /* Keep the existing fallback if this optional operation fails. */ }
     },
     []
   )

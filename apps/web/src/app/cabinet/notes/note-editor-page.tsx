@@ -152,7 +152,7 @@ export default function NoteEditorPage({ noteId }: { noteId: string }) {
       onDiscardDraft={() => {
         try {
           localStorage.removeItem(draftKey)
-        } catch {}
+        } catch { /* Keep the existing fallback if this optional operation fails. */ }
         setDraft(null)
       }}
     />
@@ -239,7 +239,7 @@ function NoteCanvas({
           try {
             // Another tab may have backed up a different draft while this request was in flight.
             if (localStorage.getItem(draftKey) === JSON.stringify(snapshot)) localStorage.removeItem(draftKey)
-          } catch {}
+          } catch { /* Keep the existing fallback if this optional operation fails. */ }
         }
         if (active) {
           setHasSaved(true)

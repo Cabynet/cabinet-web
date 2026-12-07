@@ -19,4 +19,6 @@ export function folderFromApi(folder: FolderDto) {
 }
 
 /** A bookmark as the UI sees it; summaries come from list responses without full note/drawing bodies. */
-export type Bookmark = ReturnType<typeof bookmarkFromApi> & { isSummary?: boolean }
+export type Bookmark = ReturnType<typeof bookmarkFromApi> & { isSummary?: boolean; status?: string | null }
+
+export type CabinetFolder = ReturnType<typeof folderFromApi>

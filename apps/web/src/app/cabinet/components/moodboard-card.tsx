@@ -1,5 +1,6 @@
 "use client"
 
+import type { Bookmark } from "@/lib/api-model"
 import React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { SearchHighlight } from "./search-highlight"
@@ -26,18 +27,18 @@ import { PdfPagePreview } from "./moodboard-pdf-preview"
 export interface MoodboardCardProps {
   showActions?: boolean
   nativeDrag?: boolean
-  onTogglePin?: (bookmark: any) => void
+  onTogglePin?: (bookmark: Bookmark) => void
   displayPreferences?: DisplayPreferences
-  bookmark: any
-  folders?: any[]
+  bookmark: Bookmark
+  folders?: NonNullable<Bookmark["folder"]>[]
   /** The folder being browsed; cards inside it don't repeat its name. */
   contextFolderId?: string
   onSelectTag: (tagName: string) => void
-  onToggleFavorite: (bookmark: any) => void
-  onToggleArchive: (bookmark: any) => void
-  onEditBookmark: (bookmark: any) => void
+  onToggleFavorite: (bookmark: Bookmark) => void
+  onToggleArchive: (bookmark: Bookmark) => void
+  onEditBookmark: (bookmark: Bookmark) => void
   onDeleteBookmark: (id: string) => void
-  onDuplicateBookmark: (bookmark: any) => void
+  onDuplicateBookmark: (bookmark: Bookmark) => void
   getHostname: (url: string) => string
   isSelected: boolean
   hasSelectedItems?: boolean
@@ -46,8 +47,8 @@ export interface MoodboardCardProps {
   isTrashView?: boolean
   onRestoreBookmark?: (id: string) => void
   onPermanentDeleteBookmark?: (id: string) => void
-  onOpenActionSheet?: (bookmark: any) => void
-  onInspectBookmark?: (bookmark: any) => void
+  onOpenActionSheet?: (bookmark: Bookmark) => void
+  onInspectBookmark?: (bookmark: Bookmark) => void
 }
 
 export type CardAction = {
@@ -99,7 +100,7 @@ export function MoodboardCard({
   onInspectBookmark,
 }: MoodboardCardProps) {
   const queryClient = useQueryClient()
-  const hostname = getHostname(bookmark.url)
+  const hostname = getHostname(bookmark.url ?? "")
   const folderName = folders.find((folder) => folder.id === bookmark.folderId)?.name
   const preferences = effectiveDisplayPreferences(displayPreferences ?? defaultDisplayPreferences)
   const isNote = isNoteBookmark(bookmark)
@@ -283,6 +284,7 @@ export function MoodboardCard({
   }
 
   const copyUrl = () => {
+    if (!bookmark.url) return
     navigator.clipboard?.writeText(bookmark.url)
     toast.success("URL copied to clipboard")
   }
@@ -788,7 +790,7 @@ export function MoodboardCard({
             ) : (
               <a
                 href={originalHref || undefined}
-                title={bookmark.title || bookmark.url}
+                title={bookmark.title || bookmark.url || undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 draggable={false}
@@ -849,7 +851,7 @@ export function MoodboardCard({
         )}
         {bookmark.tags?.length > 0 && (
           <div className="flex flex-wrap items-center gap-1 pt-0.5">
-            {bookmark.tags?.slice(0, 3).map((tag: any) => (
+            {bookmark.tags?.slice(0, 3).map((tag) => (
               <button
                 type="button"
                 key={tag.id || tag.name}

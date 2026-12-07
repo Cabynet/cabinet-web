@@ -1,5 +1,6 @@
 "use client"
 
+import type { Bookmark } from "@/lib/api-model"
 import React from "react"
 import { useDndContext } from "@dnd-kit/core"
 import { Masonry, MasonryItem } from "@/components/ui/masonry"
@@ -13,7 +14,7 @@ import type { MoodboardCardProps } from "./moodboard-card"
 export { MoodboardCard }
 
 export function MoodboardDragPreview({ bookmark, count, children }: {
-  bookmark: any
+  bookmark: Bookmark
   count: number
   children: React.ReactNode
 }) {
@@ -32,10 +33,10 @@ export function MoodboardDragPreview({ bookmark, count, children }: {
 interface BookmarkMoodboardViewProps {
   /** Dashboard shares its drag context with sidebar folder targets. */
   sortableInParent?: boolean
-  onTogglePin?: (bookmark: any) => void
+  onTogglePin?: (bookmark: Bookmark) => void
   displayPreferences?: DisplayPreferences
-  bookmarks: any[]
-  folders?: any[]
+  bookmarks: Bookmark[]
+  folders?: NonNullable<Bookmark["folder"]>[]
   /** The folder being browsed; its name is redundant on its own cards. */
   contextFolderId?: string
   activeColumnCount: number
@@ -45,18 +46,18 @@ interface BookmarkMoodboardViewProps {
   selectionMode?: boolean
   onToggleSelect: (id: string) => void
   onSelectTag: (tagName: string) => void
-  onToggleFavorite: (bookmark: any) => void
-  onToggleArchive: (bookmark: any) => void
-  onEditBookmark: (bookmark: any) => void
+  onToggleFavorite: (bookmark: Bookmark) => void
+  onToggleArchive: (bookmark: Bookmark) => void
+  onEditBookmark: (bookmark: Bookmark) => void
   onDeleteBookmark: (id: string) => void
-  onDuplicateBookmark: (bookmark: any) => void
+  onDuplicateBookmark: (bookmark: Bookmark) => void
   getHostname: (url: string) => string
-  onReorder?: (newOrder: any[]) => void
+  onReorder?: (newOrder: Bookmark[]) => void
   isTrashView?: boolean
   onRestoreBookmark?: (id: string) => void
   onPermanentDeleteBookmark?: (id: string) => void
-  onOpenActionSheet?: (bookmark: any) => void
-  onInspectBookmark?: (bookmark: any) => void
+  onOpenActionSheet?: (bookmark: Bookmark) => void
+  onInspectBookmark?: (bookmark: Bookmark) => void
 }
 
 const NO_SELECTION: string[] = []
@@ -100,9 +101,9 @@ export function BookmarkMoodboardView({
   // The dashboard's drag context includes the sidebar folders, so cards can be moved there under any sort.
   const canDragToFolder = sortableInParent && !isTrashView
   const hasSelectedItems = selectionMode || selectedBookmarkIds.length > 0
-  const canDragBookmark = (bookmark: any) =>
+  const canDragBookmark = (bookmark: Bookmark) =>
     bookmark.canEdit !== false && (canDragToFolder || (canSort && !bookmark.isPinned))
-  const renderCard = (bookmark: any) => {
+  const renderCard = (bookmark: Bookmark) => {
     const isSelected = selectedBookmarkIds.includes(bookmark.id)
     return (
       <GridCard

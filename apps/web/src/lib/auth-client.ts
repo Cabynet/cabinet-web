@@ -22,6 +22,8 @@ export interface UserSession {
 
 export type AuthError = { message?: string; code?: string } | null
 
+type SocialSignInResponse = { url?: string; error?: AuthError }
+
 export const authClient = {
   useSession: () => {
     const { data, isPending, error, refetch } = useQuery({
@@ -70,7 +72,7 @@ export const authClient = {
       provider: "github" | "google" | string
       callbackURL?: string
       errorCallbackURL?: string
-    }): Promise<any> => {
+    }) => {
       try {
         const res = await fetch(`${API_URL}/v1/auth/sign-in/social`, {
           method: "POST",
@@ -79,10 +81,10 @@ export const authClient = {
           body: JSON.stringify({ provider, callbackURL, errorCallbackURL }),
         })
         const text = await res.text()
-        let data: any = {}
+        let data: SocialSignInResponse = {}
         try {
           data = JSON.parse(text)
-        } catch {}
+        } catch { /* Keep the existing fallback if this optional operation fails. */ }
 
         if (!res.ok) {
           return {
@@ -99,8 +101,8 @@ export const authClient = {
           window.location.href = data.url
         }
         return { data, error: null }
-      } catch (err: any) {
-        return { data: null, error: { message: err?.message || "Sign-in failed" } }
+      } catch (err) {
+        return { data: null, error: { message: err instanceof Error && err.message ? err.message : "Sign-in failed" } }
       }
     },
 
@@ -128,11 +130,11 @@ export const authClient = {
           }
         }
         return { data, error: null }
-      } catch (err: any) {
+      } catch (err) {
         return {
           data: null,
           error: {
-            message: err?.message || "Invalid credentials",
+            message: err instanceof Error && err.message ? err.message : "Invalid credentials",
           },
         }
       }
@@ -166,11 +168,11 @@ export const authClient = {
           }
         }
         return { data, error: null }
-      } catch (err: any) {
+      } catch (err) {
         return {
           data: null,
           error: {
-            message: err?.message || "Registration failed",
+            message: err instanceof Error && err.message ? err.message : "Registration failed",
           },
         }
       }
@@ -186,8 +188,8 @@ export const authClient = {
       if (!response.ok) return { error: { message: "Could not sign out. Try again." } }
       window.location.href = "/login"
       return { error: null }
-    } catch (err: any) {
-      return { error: { message: err?.message || "Sign-out failed" } }
+    } catch (err) {
+      return { error: { message: err instanceof Error && err.message ? err.message : "Sign-out failed" } }
     }
   },
 
@@ -204,8 +206,8 @@ export const authClient = {
         return { error: { message: body.error?.message || "Failed to delete account", code: body.error?.code } }
       }
       return { error: null }
-    } catch (err: any) {
-      return { error: { message: err?.message || "Failed to delete account" } }
+    } catch (err) {
+      return { error: { message: err instanceof Error && err.message ? err.message : "Failed to delete account" } }
     }
   },
 }

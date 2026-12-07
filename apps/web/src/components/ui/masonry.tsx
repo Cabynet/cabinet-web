@@ -676,7 +676,6 @@ function usePositioner(
       update: (updates: number[]) => {
         const columns: (number | undefined)[] = new Array(computedColumnCount);
         let i = 0;
-        let j = 0;
 
         for (; i < updates.length - 1; i++) {
           const currentIndex = updates[i];
@@ -722,7 +721,7 @@ function usePositioner(
           columnHeights[i] =
             startItem.top + startItem.height + (rowGap ?? columnGap);
 
-          for (j = startIndex + 1; j < itemsInColumn.length; j++) {
+          for (let j = startIndex + 1; j < itemsInColumn.length; j++) {
             const currentIndex = itemsInColumn[j];
             if (typeof currentIndex !== "number") continue;
 
@@ -1184,7 +1183,7 @@ const MASONRY_ERROR = {
   [ITEM_NAME]: `\`${ITEM_NAME}\` must be within \`${VIEWPORT_NAME}\``,
 } as const;
 
-interface DivProps extends React.ComponentProps<"div"> {}
+type DivProps = React.ComponentProps<"div">
 
 type RootElement = React.ComponentRef<typeof Masonry>;
 type ItemElement = React.ComponentRef<typeof MasonryItem>;

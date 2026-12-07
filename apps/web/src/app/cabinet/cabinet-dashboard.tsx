@@ -36,7 +36,7 @@ import { RequestAccess } from "./components/request-access"
 import { FolderRows, FoldersScreen, MoreScreen, type FolderRowActions } from "./components/mobile-screens"
 import { FolderDialog } from "./components/folder-dialog"
 import { canAddToFolder, describeFolderAccess, folderAccess } from "@/lib/folder-roles"
-import { editorPath, itemAccess } from "@/lib/bookmark-kind"
+import { editorPath } from "@/lib/bookmark-kind"
 import { useBookmarkEnrichment } from "./hooks/use-bookmark-enrichment"
 import { BookmarkList } from "./components/bookmark-list"
 import { Sortable } from "@/components/ui/sortable"
@@ -805,7 +805,6 @@ function CabinetWorkspace() {
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery("")}
                 onOpenSearch={() => { setIsSearchOnly(true); setIsCommandMenuOpen(true) }}
-                onOpenAdd={canAddHere ? () => setIsAddMenuOpen(true) : undefined}
                 onAddBookmark={canAddHere ? () => { resetBookmarkForm(); setIsBookmarkModalOpen(true) } : undefined}
                 viewControls={<BookmarkViewControls
                   sort={searchDebounced && sort === "custom" ? "relevance" : sort}

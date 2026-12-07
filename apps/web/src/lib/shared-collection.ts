@@ -17,7 +17,7 @@ export function safeHttpUrl(url: string) {
     if (parsed.protocol === "http:" || parsed.protocol === "https:") {
       return { href: parsed.href, hostname: parsed.hostname.replace(/^www\./, "") }
     }
-  } catch {}
+  } catch { /* Keep the existing fallback if this optional operation fails. */ }
   return null
 }
 
