@@ -100,6 +100,25 @@ function DrawerContent({
   )
 }
 
+// Radix calls onCloseAutoFocus after the drawer content exits or immediately if motion is disabled.
+function useDrawerCloseAction(close: () => void) {
+  const pending = React.useRef<(() => void) | null>(null)
+
+  const closeThen = (action: () => void) => {
+    if (pending.current) return
+    pending.current = action
+    close()
+  }
+
+  const runAfterClose = () => {
+    const action = pending.current
+    pending.current = null
+    action?.()
+  }
+
+  return { closeThen, runAfterClose }
+}
+
 function DrawerBody({ asChild, className, ...props }: React.ComponentProps<"div"> & { asChild?: boolean }) {
   const Body = asChild ? Slot.Root : "div"
   return (
@@ -176,4 +195,5 @@ export {
   DrawerTitle,
   DrawerDescription,
   useDrawerViewport,
+  useDrawerCloseAction,
 }

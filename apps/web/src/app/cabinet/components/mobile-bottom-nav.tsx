@@ -19,6 +19,7 @@ import {
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
+  useDrawerCloseAction,
 } from "@/components/ui/drawer"
 
 export type MobileTab = "all" | "folders" | "add" | "library"
@@ -80,11 +81,8 @@ export function MobileBottomNav({
   onCreateNote,
   onCreateDrawing,
 }: MobileBottomNavProps) {
-  // Close the sheet first so the next screen or dialog takes focus.
-  const add = (action: () => void) => () => {
-    onAddOpenChange(false)
-    action()
-  }
+  const { closeThen, runAfterClose } = useDrawerCloseAction(() => onAddOpenChange(false))
+  const add = (action: () => void) => () => closeThen(action)
 
   return (
     <>
@@ -112,7 +110,7 @@ export function MobileBottomNav({
       </nav>
 
       <Drawer open={addOpen} onOpenChange={onAddOpenChange}>
-        <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden">
+        <DrawerContent onCloseAutoFocus={runAfterClose} className="pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden">
           <DrawerHeader className="shrink-0 text-left">
             <DrawerTitle>Add to Cabinet</DrawerTitle>
             <DrawerDescription>Save a link or start something new.</DrawerDescription>

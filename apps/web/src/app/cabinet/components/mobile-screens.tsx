@@ -1,7 +1,6 @@
 "use client"
 
 import type { CabinetFolder } from "@/lib/api-model"
-import { flushSync } from "react-dom"
 import type { TagDto } from "@cabinet/api-client"
 import React from "react"
 import Link from "next/link"
@@ -49,7 +48,7 @@ import {
 } from "@/components/ui/context-menu"
 import { folderAccess } from "@/lib/folder-roles"
 import { cn } from "@/lib/utils"
-import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, useDrawerCloseAction } from "@/components/ui/drawer"
 
 const roleLabel = { VIEWER: "Viewer", CONTRIBUTOR: "Contributor", EDITOR: "Editor" } as const
 const EMPTY_FOLDERS: CabinetFolder[] = []
@@ -163,20 +162,17 @@ export interface FolderRowActions {
 
 /** React Bits folder animation; navigation and accessible name stay on the card. */
 function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { title: string; shared: boolean; theme: "light" | "dark"; subfolders: CabinetFolder[]; onOpenFolder: (id: string) => void }) {
-  const [drawer, setDrawer] = React.useState<"open" | "closed" | "navigating">("closed")
+  const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const { closeThen, runAfterClose } = useDrawerCloseAction(() => setDrawerOpen(false))
   const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
-  const openSubfolder = (id: string) => {
-    // Commit the dismissal before switching views so Back cannot restore an open drawer.
-    flushSync(() => setDrawer("navigating"))
-    onOpenFolder(id)
-  }
+  const openSubfolder = (id: string) => closeThen(() => onOpenFolder(id))
   return (
     <span className="flex flex-col items-center gap-1.5 md:hidden">
       <span onClick={(event) => {
         if (!subfolders.length || !(event.target instanceof Element) || !event.target.closest("[data-folder-item]")) return
         event.preventDefault()
         event.stopPropagation()
-        setDrawer("open")
+        setDrawerOpen(true)
       }}>
       <Folder
         items={papers}
@@ -195,10 +191,8 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
       <span aria-hidden="true" dir="auto" className="line-clamp-2 w-full text-center text-sm font-medium leading-5 text-foreground [overflow-wrap:anywhere]">{title}</span>
       {/* Portal clicks still bubble through React to the folder button. */}
       <span className="contents" onClick={(event) => event.stopPropagation()}>
-        {drawer !== "navigating" && <Drawer open={drawer === "open"} onOpenChange={(open) => {
-          if (!open) setDrawer((current) => current === "open" ? "closed" : current)
-        }}>
-          <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DrawerContent onCloseAutoFocus={runAfterClose} className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             <DrawerHeader className="shrink-0">
               <DrawerTitle>{title}</DrawerTitle>
               <DrawerDescription className="sr-only">Choose a subfolder to open.</DrawerDescription>
@@ -210,12 +204,25 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
                   if (selected) openSubfolder(selected.id)
                 }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={shared ? "#7889b7" : "#3d8bff"} paperColor="#ffffff" theme={theme} />
               </div>
-              <div className="flex flex-col px-4">
-                {subfolders.map((folder) => <Button key={folder.id} variant="ghost" className="min-h-11 justify-start" onClick={() => openSubfolder(folder.id)}>{folder.name}</Button>)}
-              </div>
+              <ul aria-label="Subfolders" className="mx-4 divide-y divide-border rounded-xl border border-border bg-card p-1">
+                {subfolders.map((folder) => (
+                  <li key={folder.id}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-auto min-h-12 w-full justify-start gap-3 rounded-lg py-2 text-left"
+                      onClick={() => openSubfolder(folder.id)}
+                    >
+                      <FolderSimple aria-hidden="true" className="size-5 text-muted-foreground" />
+                      <span dir="auto" className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{folder.name}</span>
+                      <CaretRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             </DrawerBody>
           </DrawerContent>
-        </Drawer>}
+        </Drawer>
       </span>
     </span>
   )

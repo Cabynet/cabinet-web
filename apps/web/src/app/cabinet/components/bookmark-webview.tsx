@@ -325,6 +325,8 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
 export function BookmarkWebview({
   bookmark,
   onClose,
+  detailsClosing = false,
+  onDetailsClosed,
   onPrevious,
   onNext,
   inspector,
@@ -333,6 +335,8 @@ export function BookmarkWebview({
 }: {
   bookmark: PreviewBookmark
   onClose: () => void
+  detailsClosing?: boolean
+  onDetailsClosed?: () => void
   onPrevious?: () => void
   onNext?: () => void
   inspector?: ReactNode
@@ -437,8 +441,11 @@ export function BookmarkWebview({
   if (inspector && isMobileViewport === null) return null
   if (inspector && isMobileViewport) {
     return (
-      <Drawer open onOpenChange={(open) => { if (!open) onClose() }}>
-        <DrawerContent className="h-[90dvh] max-h-[90dvh] overflow-hidden rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
+      <Drawer open={!detailsClosing} onOpenChange={(open) => { if (!open) onClose() }}>
+        <DrawerContent
+          className="h-[90dvh] max-h-[90dvh] overflow-hidden rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden"
+          onCloseAutoFocus={() => { if (detailsClosing) onDetailsClosed?.() }}
+        >
           <DrawerHeader className="sr-only">
             <DrawerTitle>Bookmark details</DrawerTitle>
             <DrawerDescription>View and edit this saved bookmark.</DrawerDescription>

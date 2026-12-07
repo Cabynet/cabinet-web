@@ -1,3 +1,4 @@
+import type { PickerTag } from "@/lib/organization-picker"
 import type { Bookmark, CabinetFolder } from "@/lib/api-model"
 import React from "react"
 import dynamic from "next/dynamic"
@@ -63,6 +64,7 @@ interface BookmarkListProps {
   filterFavorite?: boolean
   filterArchived?: boolean
   folders: CabinetFolder[]
+  availableTags?: PickerTag[]
   viewMode: "list" | "moodboard"
   listSelectionMode?: boolean
   selectedBookmarkIds: string[]
@@ -114,6 +116,7 @@ export function BookmarkList({
   filterFavorite,
   filterArchived,
   folders,
+  availableTags,
   viewMode,
   listSelectionMode,
   selectedBookmarkIds,
@@ -148,6 +151,7 @@ export function BookmarkList({
   const previewBookmark = onPreviewBookmarkChange ? controlledPreview ?? null : localPreview
   const setPreviewBookmark = onPreviewBookmarkChange ?? setLocalPreview
   const [showPreviewDetails, setShowPreviewDetails] = React.useState(true)
+  const [closingDetailsId, setClosingDetailsId] = React.useState<string | null>(null)
   const isMobilePreview = useIsMobile(1024)
   const previewDetails = useQuery({
     queryKey: ["bookmark-details", previewBookmark?.id],
@@ -174,6 +178,19 @@ export function BookmarkList({
     if (await inspectorRef.current?.flush() === false) return
     if (isMobilePreview) setPreviewBookmark(null)
     else setShowPreviewDetails(false)
+  }
+  const closePreview = async () => {
+    if (!isMobilePreview || !onUpdateBookmark || !previewBookmark) {
+      await navigatePreview(null)
+      return
+    }
+    if (navigating.current || closingDetailsId === previewBookmark.id) return
+    navigating.current = true
+    try {
+      if (await inspectorRef.current?.flush() !== false) setClosingDetailsId(previewBookmark.id)
+    } finally {
+      navigating.current = false
+    }
   }
   const updatePreview = async (id: string, data: any) => {
     if (!onUpdateBookmark) throw new Error('Bookmark editing is unavailable')
@@ -202,9 +219,15 @@ export function BookmarkList({
     : bookmarks
   const previousBookmark = previewBookmark && adjacentPreviewBookmark(previewBookmarks, previewBookmark.id, -1)
   const nextBookmark = previewBookmark && adjacentPreviewBookmark(previewBookmarks, previewBookmark.id, 1)
+  const [actionSheetOpen, setActionSheetOpen] = React.useState(false)
   const [actionSheetBookmark, setActionSheetBookmark] = React.useState<
     Bookmark | null
   >(null)
+  const openActionSheet = (bookmark: Bookmark) => {
+    setActionSheetBookmark(bookmark)
+    setActionSheetOpen(true)
+  }
+
 
   useIsomorphicLayoutEffect(() => {
     const container = containerRef.current
@@ -588,7 +611,7 @@ export function BookmarkList({
               isTrashView={isTrashView}
               onRestoreBookmark={onRestoreBookmark}
               onPermanentDeleteBookmark={onPermanentDeleteBookmark}
-              onOpenActionSheet={setActionSheetBookmark}
+              onOpenActionSheet={openActionSheet}
               onInspectBookmark={openBookmark}
             />
           ) : (
@@ -615,7 +638,7 @@ export function BookmarkList({
               isTrashView={isTrashView}
               onRestoreBookmark={onRestoreBookmark}
               onPermanentDeleteBookmark={onPermanentDeleteBookmark}
-              onOpenActionSheet={setActionSheetBookmark}
+              onOpenActionSheet={openActionSheet}
               onInspectBookmark={openBookmark}
             />
           )}
@@ -626,7 +649,12 @@ export function BookmarkList({
         <BookmarkWebview
           key={previewBookmark.id}
           bookmark={{ ...previewBookmark, ...livePreview, url: livePreview?.url ?? previewBookmark.url }}
-          onClose={() => void navigatePreview(null)}
+          onClose={() => void closePreview()}
+          detailsClosing={closingDetailsId === previewBookmark.id}
+          onDetailsClosed={() => {
+            setClosingDetailsId(null)
+            setPreviewBookmark((current) => current?.id === previewBookmark.id ? null : current)
+          }}
           showDetails={showPreviewDetails}
           onToggleDetails={() => { if (showPreviewDetails) void closeDetails(); else setShowPreviewDetails(true) }}
           inspector={onUpdateBookmark ? inspectorBookmark ? (
@@ -635,7 +663,11 @@ export function BookmarkList({
               key={previewBookmark.id}
               bookmark={inspectorBookmark}
               folders={folders}
-              onCloseWithDraft={() => setPreviewBookmark(null)}
+              availableTags={availableTags}
+              onCloseWithDraft={() => {
+                if (isMobilePreview) setClosingDetailsId(previewBookmark.id)
+                else setPreviewBookmark(null)
+              }}
               onUpdateBookmark={updatePreview}
               onDeleteBookmark={(id) => { setPreviewBookmark(null); onDeleteBookmark(id) }}
               onToggleFavorite={onToggleFavorite}
@@ -659,8 +691,9 @@ export function BookmarkList({
         onInspectBookmark={openBookmark}
         onToggleFavorite={onToggleFavorite}
         onTogglePin={onTogglePin}
-        open={!!actionSheetBookmark}
-        onOpenChange={(open) => !open && setActionSheetBookmark(null)}
+        open={actionSheetOpen}
+        onOpenChange={setActionSheetOpen}
+        onAfterClose={() => setActionSheetBookmark(null)}
         bookmark={bookmarks.find((b) => b.id === actionSheetBookmark?.id) || actionSheetBookmark}
         onEditBookmark={onEditBookmark}
         onDuplicateBookmark={onDuplicateBookmark}

@@ -851,6 +851,7 @@ function CabinetWorkspace() {
                 filterArchived={filterArchived}
                 formatFilter={formatFilter}
                 onFormatFilterChange={handleFormatFilterChange}
+                availableTags={tags}
                 folders={folders}
                 viewMode={viewMode}
                 listSelectionMode={listSelectionMode}
@@ -1053,14 +1054,13 @@ function CabinetWorkspace() {
         onCreateDrawing={handleCreateDrawing}
       />
 
-      {isMobileUploadOpen && (
-        <UploadFileDialog
-          isOpen={isMobileUploadOpen}
-          onOpenChange={setIsMobileUploadOpen}
-          folders={writableFolders}
-          selectedFolderId={addTargetFolderId}
-        />
-      )}
+      <UploadFileDialog
+        isOpen={isMobileUploadOpen}
+        onOpenChange={setIsMobileUploadOpen}
+        folders={writableFolders}
+        availableTags={tags}
+        selectedFolderId={addTargetFolderId}
+      />
 
       {/* Rendered here, not in the sidebar, so phone screens (where the sidebar isn't mounted) can open it. */}
       <FolderDialog

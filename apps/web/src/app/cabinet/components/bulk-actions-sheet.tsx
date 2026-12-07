@@ -14,6 +14,7 @@ import {
   DrawerHeader,
   DrawerTitle,
   useDrawerViewport,
+  useDrawerCloseAction,
 } from "@/components/ui/drawer"
 
 const itemCount = (count: number) => (count === 1 ? "1 item" : `${count} items`)
@@ -91,15 +92,13 @@ export function BulkActionsSheet({
   onMove, onArchive, onTrash, onRestore, onPermanentDelete, tagForm,
 }: BulkActionsSheetProps) {
   const viewportStyle = useDrawerViewport(open)
-  const run = (action: () => Promise<void> | void) => {
-    onOpenChange(false)
-    void action()
-  }
+  const { closeThen, runAfterClose } = useDrawerCloseAction(() => onOpenChange(false))
+  const run = (action: () => Promise<void> | void) => closeThen(() => void action())
   const rowClass = "flex min-h-12 w-full items-center gap-3 rounded-md px-4 text-left text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
-      <DrawerContent style={viewportStyle} className="bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <DrawerContent onCloseAutoFocus={runAfterClose} style={viewportStyle} className="bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <DrawerHeader className="shrink-0 border-b border-border px-5 py-3 text-left">
           <DrawerTitle>{itemCount(count)} selected</DrawerTitle>
           <DrawerDescription>Choose what to do with the selected items.</DrawerDescription>

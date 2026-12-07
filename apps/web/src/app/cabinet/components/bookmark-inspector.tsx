@@ -8,7 +8,6 @@ import {
   Archive,
   Trash,
   FolderSimple,
-  Hash as Tag,
   LinkSimple,
   CalendarBlank,
   FileText,
@@ -18,7 +17,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { FolderPicker } from "./folder-picker"
-import { TagsInput, TagsInputList, TagsInputInput, TagsInputItem } from "@/components/ui/tags-input"
+import { TagPicker } from "./tag-picker"
+import { normalizeTag, type PickerTag } from "@/lib/organization-picker"
 import { toast } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -33,6 +33,7 @@ export interface BookmarkInspectorHandle { flush: () => Promise<boolean> }
 interface BookmarkInspectorProps {
   bookmark: any | null
   folders: any[]
+  availableTags?: PickerTag[]
   onCloseWithDraft?: () => void
   onUpdateBookmark: (id: string, data: any) => Promise<any>
   onDeleteBookmark: (id: string) => void
@@ -45,6 +46,7 @@ interface BookmarkInspectorProps {
 export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, BookmarkInspectorProps>(function BookmarkInspector({
   bookmark,
   folders,
+  availableTags = [],
   onCloseWithDraft,
   onUpdateBookmark,
   onDeleteBookmark,
@@ -246,19 +248,14 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
 
         {/* Tags */}
         <Field className="gap-1.5">
-          <FieldLabel htmlFor={`${fieldId}-tags`} className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <Tag className="size-3" /> Tags
-          </FieldLabel>
-          <TagsInput value={tags} onValueChange={(tags) => update({ tags })} disabled={personalDisabled} className="w-full">
-            <TagsInputList className="min-h-9 px-2 py-1">
-              {tags.map((t) => (
-                <TagsInputItem key={t} value={t} className="h-6 rounded-sm px-1.5 py-0 text-xs">
-                  #{t}
-                </TagsInputItem>
-              ))}
-              <TagsInputInput id={`${fieldId}-tags`} placeholder="Add tag..." className="text-base md:text-sm" />
-            </TagsInputList>
-          </TagsInput>
+          <FieldLabel id={`${fieldId}-tags-label`}>Tags</FieldLabel>
+          <TagPicker
+            value={tags}
+            tags={availableTags}
+            onChange={(next) => update({ tags: next.map(normalizeTag) })}
+            disabled={personalDisabled}
+            labelId={`${fieldId}-tags-label`}
+          />
         </Field>
 
         {/* Description / Subtext */}

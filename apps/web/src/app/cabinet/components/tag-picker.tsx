@@ -9,18 +9,19 @@ import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { normalizeTag, popularTags, selectedTags, tagNameFits, tagNameLimitMessage, type PickerTag } from "@/lib/organization-picker"
 
-export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
+export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId, disabled }: {
   value: string[]
   tags: PickerTag[]
   onChange: (value: string[]) => void
   onBlur?: () => void
   invalid?: boolean
   labelId?: string
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [expanded, setExpanded] = useState(false)
-  const anchor = useRef<HTMLDivElement>(null)
+  const anchor = useRef<HTMLFieldSetElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const selected = selectedTags(value)
   const normalized = normalizeTag(query)
@@ -30,6 +31,7 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
   const fits = tagNameFits(normalized)
   const canCreate = !!normalized && fits && !available.some((tag) => normalizeTag(tag.name) === normalized)
   const choose = (name: string) => {
+    if (disabled) return
     const tag = `#${normalizeTag(name)}`
     onChange(selected.includes(tag) ? selected.filter((value) => value !== tag) : [...selected, tag])
     setQuery("")
@@ -38,10 +40,10 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
   }
 
   return <Command label="Tags" shouldFilter={false} loop className="overflow-visible rounded-md bg-transparent">
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && !disabled} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div ref={anchor} className="flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 focus-within:ring-1 focus-within:ring-ring" data-invalid={invalid || undefined}>
-          {(expanded ? selected : selected.slice(0, 3)).map((tag) => <Badge key={tag} variant="secondary" className="max-w-full gap-1 rounded-sm py-0.5 font-normal">
+        <fieldset ref={anchor} disabled={disabled} className="flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-full border border-input bg-background px-3 py-1.5 focus-within:ring-1 focus-within:ring-ring" data-invalid={invalid || undefined}>
+          {(expanded ? selected : selected.slice(0, 3)).map((tag) => <Badge key={tag} variant="secondary" className="max-w-full gap-1 rounded-full py-0.5 font-normal">
             <span className="truncate">{tag}</span>
             <button type="button" aria-label={`Remove ${tag}`} className="shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={() => onChange(selected.filter((value) => value !== tag))}>
               <X aria-hidden="true" className="size-3.5" />
@@ -64,8 +66,8 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId }: {
               if (event.key === "Backspace" && !query && selected.length) onChange(selected.slice(0, -1))
             }}
             className="min-w-28 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
-          ><input aria-expanded={open} aria-labelledby={labelId} /></CommandPrimitive.Input>
-        </div>
+          ><input disabled={disabled} aria-expanded={open && !disabled} aria-labelledby={labelId} /></CommandPrimitive.Input>
+        </fieldset>
       </PopoverAnchor>
       <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] gap-0 p-0" onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => event.preventDefault()} onInteractOutside={(event) => { if (anchor.current?.contains(event.target as Node)) event.preventDefault() }}>
         <CommandList className="max-h-60 overscroll-contain" label="Tag suggestions">

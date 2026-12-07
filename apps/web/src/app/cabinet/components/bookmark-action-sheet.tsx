@@ -8,6 +8,7 @@ import {
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
+  useDrawerCloseAction,
   DrawerDescription,
 } from "@/components/ui/drawer"
 import {
@@ -29,6 +30,7 @@ import { isDrawingBookmark, isNoteBookmark, itemAccess } from "@/lib/bookmark-ki
 interface BookmarkActionSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onAfterClose?: () => void
   bookmark: Bookmark | null
   onEditBookmark: (bookmark: Bookmark) => void
   onDuplicateBookmark: (bookmark: Bookmark) => void
@@ -46,6 +48,7 @@ interface BookmarkActionSheetProps {
 export function BookmarkActionSheet({
   open,
   onOpenChange,
+  onAfterClose,
   bookmark,
   onEditBookmark,
   onDuplicateBookmark,
@@ -59,6 +62,7 @@ export function BookmarkActionSheet({
   onRestoreBookmark,
   onPermanentDeleteBookmark,
 }: BookmarkActionSheetProps) {
+  const { closeThen, runAfterClose } = useDrawerCloseAction(() => onOpenChange(false))
   if (!bookmark) return null
 
   // Notes and drawings have no outside page to open or link to copy.
@@ -89,7 +93,7 @@ export function BookmarkActionSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="overflow-clip border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)] data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
+      <DrawerContent onCloseAutoFocus={() => { onAfterClose?.(); runAfterClose() }} className="overflow-clip border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)] data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
         {/* Bookmark Meta Header */}
         <DrawerHeader className="shrink-0 border-b border-brand-border px-5 py-3.5 text-left">
           {showSource && <div className="flex items-center gap-2">
@@ -143,8 +147,7 @@ export function BookmarkActionSheet({
           <button
             type="button"
             onClick={() => {
-              (onInspectBookmark ?? onEditBookmark)(bookmark)
-              onOpenChange(false)
+              closeThen(() => (onInspectBookmark ?? onEditBookmark)(bookmark))
             }}
             className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
           >
@@ -152,15 +155,14 @@ export function BookmarkActionSheet({
             <span>View details</span>
           </button>
 
-          {onSelectBookmark && own && <button type="button" onClick={() => { onSelectBookmark(bookmark); onOpenChange(false) }} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"><CheckSquare className="size-4" /><span>Select</span></button>}
+          {onSelectBookmark && own && <button type="button" onClick={() => closeThen(() => onSelectBookmark(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"><CheckSquare className="size-4" /><span>Select</span></button>}
           {isTrashView ? (
             <>
               {/* Restore */}
               <button
                 type="button"
                 onClick={() => {
-                  onRestoreBookmark?.(bookmark.id)
-                  onOpenChange(false)
+                  closeThen(() => onRestoreBookmark?.(bookmark.id))
                 }}
                 className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
               >
@@ -172,8 +174,7 @@ export function BookmarkActionSheet({
               <button
                 type="button"
                 onClick={() => {
-                  onPermanentDeleteBookmark?.(bookmark.id)
-                  onOpenChange(false)
+                  closeThen(() => onPermanentDeleteBookmark?.(bookmark.id))
                 }}
                 className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 active:bg-destructive/20"
               >
@@ -183,7 +184,7 @@ export function BookmarkActionSheet({
             </>
           ) : (
             <>
-              {onToggleFavorite && own && <button type="button" onClick={() => { onToggleFavorite(bookmark); onOpenChange(false) }} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted">
+              {onToggleFavorite && own && <button type="button" onClick={() => closeThen(() => onToggleFavorite(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted">
                 <Star className={cn("size-4", bookmark.isFavorite ? "text-amber-500 dark:text-amber-400" : undefined)} weight={bookmark.isFavorite ? "fill" : "regular"} />
                 <span>{bookmark.isFavorite ? "Remove from favorites" : "Add to favorites"}</span>
               </button>}
@@ -191,8 +192,7 @@ export function BookmarkActionSheet({
               {!isDrawing && <button
                 type="button"
                 onClick={() => {
-                  onDuplicateBookmark(bookmark)
-                  onOpenChange(false)
+                  closeThen(() => onDuplicateBookmark(bookmark))
                 }}
                 className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
               >
@@ -202,7 +202,7 @@ export function BookmarkActionSheet({
 
               {onTogglePin && own && (
                 <button type="button"
-                  onClick={() => { onTogglePin(bookmark); onOpenChange(false) }}
+                  onClick={() => closeThen(() => onTogglePin(bookmark))}
                   className="flex h-12 w-full items-center gap-3 px-5 text-left text-sm hover:bg-muted"
                 >
                   <PushPin className="size-4" weight={bookmark.isPinned ? "fill" : "regular"} />
@@ -213,8 +213,7 @@ export function BookmarkActionSheet({
               {own && <button
                 type="button"
                 onClick={() => {
-                  onToggleArchive(bookmark)
-                  onOpenChange(false)
+                  closeThen(() => onToggleArchive(bookmark))
                 }}
                 className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
               >
@@ -228,8 +227,7 @@ export function BookmarkActionSheet({
               <button
                 type="button"
                 onClick={() => {
-                  onDeleteBookmark(bookmark.id)
-                  onOpenChange(false)
+                  closeThen(() => onDeleteBookmark(bookmark.id))
                 }}
                 className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 active:bg-destructive/20"
               >

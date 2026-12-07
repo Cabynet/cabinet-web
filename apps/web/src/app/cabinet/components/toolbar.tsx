@@ -151,7 +151,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
         </ButtonGroup>
       </div>
       <BookmarkDialog isOpen={isBookmarkModalOpen} onOpenChange={setIsBookmarkModalOpen} bookmarkToEdit={bookmarkToEdit} bookmarkForm={bookmarkForm} folders={folders} tags={tags} onClose={() => setIsBookmarkModalOpen(false)} />
-      <UploadFileDialog isOpen={isUploadOpen} onOpenChange={setUploadOpen} folders={folders} selectedFolderId={bookmarkForm?.state?.values?.folderId} />
+      <UploadFileDialog availableTags={tags ?? []} isOpen={isUploadOpen} onOpenChange={setUploadOpen} folders={folders} selectedFolderId={bookmarkForm?.state?.values?.folderId} />
     </div>
   )
 }
