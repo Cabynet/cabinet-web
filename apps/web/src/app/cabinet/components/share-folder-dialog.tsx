@@ -353,7 +353,7 @@ export function ShareFolderDialog({ folder }: { folder: { id: string; name: stri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-9 px-2.5">
+        <Button variant="outline" size="sm" className="h-11 rounded-full px-2.5 sm:h-9">
           <ShareNetwork data-icon="inline-start" /> Share
           {!!folder.pendingRequests && (
             <span className="rounded-full bg-primary px-1.5 text-xs leading-4 font-semibold text-primary-foreground tabular-nums">

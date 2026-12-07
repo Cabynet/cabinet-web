@@ -171,8 +171,8 @@ export default function SettingsPage() {
     <PageShell wide>
       <PageHeader backHref="/cabinet/more" backLabel="Back to More" title="Settings" description="Make Cabinet feel like your own library." actions={<p role="status" className="text-xs text-muted-foreground">{preferenceStatus}</p>} />
       <Tabs value={tab} onValueChange={changeTab} className="flex flex-col gap-8">
-        <TabsList variant="line" className="h-auto w-full grid grid-cols-2 justify-start gap-1 border-b border-border/60 pb-2 sm:flex sm:overflow-x-auto sm:overflow-y-hidden sm:gap-4 sm:pb-[5px] sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden">
-          {([ ["appearance", "Appearance", PaintBrush], ["account", "Account", User], ["data", "Data & Export", Database], ["tags", "Tags", Tag], ["maintenance", "Maintenance", Wrench], ["shortcuts", "Shortcuts", Keyboard] ] as const).map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="min-h-11 min-w-0 gap-2 text-sm"><Icon />{label}</TabsTrigger>)}
+        <TabsList variant="line" className="flex w-full min-w-0 justify-start gap-2 overflow-x-auto overflow-y-hidden border-b border-border/60 pb-[5px] [scrollbar-width:none] group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden sm:gap-4">
+          {([ ["appearance", "Appearance", PaintBrush], ["account", "Account", User], ["data", "Data & Export", Database], ["tags", "Tags", Tag], ["maintenance", "Maintenance", Wrench], ["shortcuts", "Shortcuts", Keyboard] ] as const).map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="min-h-11 flex-none gap-2 text-sm sm:flex-1"><Icon />{label}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="appearance" className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="flex min-w-0 flex-col gap-8">

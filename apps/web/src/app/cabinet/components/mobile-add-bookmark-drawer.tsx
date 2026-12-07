@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react"
 import {
   Drawer,
   DrawerContent,
+  DrawerBody,
+  useDrawerViewport,
   DrawerHeader,
   DrawerTitle,
   DrawerDescription,
@@ -41,6 +43,7 @@ export function MobileAddBookmarkDrawer({
   folders,
   tags,
 }: MobileAddBookmarkDrawerProps) {
+  const viewportStyle = useDrawerViewport(open)
   const [isScraping, setIsScraping] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   useEffect(() => { if (open) setDetailsOpen(false) }, [open])
@@ -90,10 +93,10 @@ export function MobileAddBookmarkDrawer({
   }
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[90dvh] rounded-t-xl border-t border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+    <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
+      <DrawerContent style={viewportStyle} className="bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         {/* Header */}
-        <DrawerHeader className="px-5 pb-2 pt-4 text-left">
+        <DrawerHeader className="shrink-0 px-5 pb-2 pt-4 text-left">
           <DrawerTitle>
             {bookmarkToEdit ? "Edit bookmark" : "New bookmark"}
           </DrawerTitle>
@@ -103,7 +106,7 @@ export function MobileAddBookmarkDrawer({
         </DrawerHeader>
 
         {/* Scrollable Form Body */}
-        <div className="overflow-y-auto px-5 py-4">
+        <DrawerBody className="px-5 py-4">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -248,7 +251,7 @@ export function MobileAddBookmarkDrawer({
               </bookmarkForm.Subscribe>
             </div>
           </form>
-        </div>
+        </DrawerBody>
       </DrawerContent>
     </Drawer>
   )

@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils"
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
@@ -86,7 +87,6 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Primary"
-        style={{ viewTransitionName: "mobile-bottom-nav" }}
         className="fixed inset-x-0 bottom-0 z-40 pt-4 pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] min-[360px]:pr-[max(1rem,env(safe-area-inset-right,0px))] min-[360px]:pl-[max(1rem,env(safe-area-inset-left,0px))] md:hidden"
       >
         <div className="mx-auto flex max-w-lg items-center gap-3 min-[360px]:gap-4">
@@ -110,15 +110,15 @@ export function MobileBottomNav({
 
       <Drawer open={addOpen} onOpenChange={onAddOpenChange}>
         <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden">
-          <DrawerHeader className="text-left">
+          <DrawerHeader className="shrink-0 text-left">
             <DrawerTitle>Add to Cabinet</DrawerTitle>
             <DrawerDescription>Save a link or start something new.</DrawerDescription>
           </DrawerHeader>
-          <div className="flex flex-col gap-1 px-2">
+          <DrawerBody className="flex flex-col gap-1 px-2">
             <AddOption icon={BookmarkSimple} title="Bookmark" description="Save a link to read later" onSelect={add(onOpenAdd)} />
             <AddOption icon={FileText} title="Note" description="Write something in Cabinet" onSelect={add(onCreateNote)} />
             {onCreateDrawing && <AddOption icon={Scribble} title="Drawing" description="Sketch on a blank canvas" onSelect={add(onCreateDrawing)} />}
-          </div>
+          </DrawerBody>
         </DrawerContent>
       </Drawer>
     </>

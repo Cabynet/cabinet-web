@@ -177,20 +177,6 @@
   to { opacity: 1; }
 }
 
-/* Keep the fixed mobile navigation opaque while collection content transitions. */
-::view-transition-group(mobile-bottom-nav) {
-  animation: none;
-  z-index: 100;
-}
-
-::view-transition-old(mobile-bottom-nav) {
-  display: none;
-}
-
-::view-transition-new(mobile-bottom-nav) {
-  animation: none;
-}
-
 ::view-transition-old(.page-fade),
 ::view-transition-new(.page-fade) {
   animation-duration: var(--motion-duration-navigation);

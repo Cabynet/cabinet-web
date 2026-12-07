@@ -3,6 +3,7 @@
 import React from "react"
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -111,7 +112,7 @@ export function BookmarkActionSheet({
         </DrawerHeader>
 
         {/* Action List */}
-        <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-2 [&>*]:shrink-0 [&>a]:rounded-md [&>button]:rounded-md">
+        <DrawerBody className="flex flex-col gap-1 p-2 [&>*]:shrink-0 [&>a]:rounded-md [&>button]:rounded-md">
 
           {/* Open Link */}
           {!isNote && (
@@ -235,7 +236,7 @@ export function BookmarkActionSheet({
               </button>
             </>
           )}
-        </div>
+        </DrawerBody>
       </DrawerContent>
     </Drawer>
   )

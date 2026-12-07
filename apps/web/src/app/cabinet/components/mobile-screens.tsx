@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/context-menu"
 import { folderAccess } from "@/lib/folder-roles"
 import { cn } from "@/lib/utils"
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 
 const roleLabel = { VIEWER: "Viewer", CONTRIBUTOR: "Contributor", EDITOR: "Editor" } as const
 const EMPTY_FOLDERS: any[] = []
@@ -159,15 +159,20 @@ export interface FolderRowActions {
 
 /** React Bits folder animation; navigation and accessible name stay on the card. */
 function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { title: string; shared: boolean; theme: "light" | "dark"; subfolders: any[]; onOpenFolder: (id: string) => void }) {
-  const [open, setOpen] = React.useState(false)
+  const [drawer, setDrawer] = React.useState<"open" | "closed" | "navigating">("closed")
   const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
+  const openSubfolder = (id: string) => {
+    // Remove the drawer immediately when leaving this screen, including its exit overlay.
+    setDrawer("navigating")
+    onOpenFolder(id)
+  }
   return (
     <span className="flex flex-col items-center gap-1.5 md:hidden">
       <span onClick={(event) => {
         if (!subfolders.length || !(event.target instanceof Element) || !event.target.closest("[data-folder-item]")) return
         event.preventDefault()
         event.stopPropagation()
-        setOpen(true)
+        setDrawer("open")
       }}>
       <Folder
         items={papers}
@@ -184,20 +189,28 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
       />
       </span>
       <span aria-hidden="true" dir="auto" className="line-clamp-2 w-full text-center text-sm font-medium leading-5 text-foreground [overflow-wrap:anywhere]">{title}</span>
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="max-h-[90dvh] overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1rem)]" onClick={(event) => event.stopPropagation()}>
-          <DrawerHeader><DrawerTitle>{title}</DrawerTitle></DrawerHeader>
-          <div className="flex justify-center overflow-visible py-14">
-            <Folder items={papers} open onOpenChange={() => {}} onItemClick={(_item: unknown, index: number) => {
-              const selected = subfolders[index]
-              if (selected) { setOpen(false); onOpenFolder(selected.id) }
-            }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={shared ? "#7889b7" : "#3d8bff"} paperColor="#ffffff" theme={theme} />
-          </div>
-          <div className="flex flex-col px-4">
-            {subfolders.map((folder) => <Button key={folder.id} variant="ghost" className="min-h-11 justify-start" onClick={() => { setOpen(false); onOpenFolder(folder.id) }}>{folder.name}</Button>)}
-          </div>
-        </DrawerContent>
-      </Drawer>
+      {/* Portal clicks still bubble through React to the folder button. */}
+      <span className="contents" onClick={(event) => event.stopPropagation()}>
+        {drawer !== "navigating" && <Drawer open={drawer === "open"} onOpenChange={(open) => setDrawer(open ? "open" : "closed")}>
+          <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+            <DrawerHeader className="shrink-0">
+              <DrawerTitle>{title}</DrawerTitle>
+              <DrawerDescription className="sr-only">Choose a subfolder to open.</DrawerDescription>
+            </DrawerHeader>
+            <DrawerBody>
+              <div className="flex justify-center overflow-visible py-14">
+                <Folder items={papers} open onOpenChange={() => {}} onItemClick={(_item: unknown, index: number) => {
+                  const selected = subfolders[index]
+                  if (selected) openSubfolder(selected.id)
+                }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={shared ? "#7889b7" : "#3d8bff"} paperColor="#ffffff" theme={theme} />
+              </div>
+              <div className="flex flex-col px-4">
+                {subfolders.map((folder) => <Button key={folder.id} variant="ghost" className="min-h-11 justify-start" onClick={() => openSubfolder(folder.id)}>{folder.name}</Button>)}
+              </div>
+            </DrawerBody>
+          </DrawerContent>
+        </Drawer>}
+      </span>
     </span>
   )
 }
@@ -284,7 +297,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold leading-7 tracking-tight sm:text-2xl">Folders</h1>
-        <Button variant="outline" className="h-11" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
+        <Button variant="outline" className="h-11 rounded-full" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
       </div>
       <Section title="My folders" tiles={own.length > 0}>
         {own.length ? <FolderRows folders={own} all={folders} actions={actions} tiles /> : (
@@ -304,7 +317,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
               actions={
                 <RowMenu label={`Actions for #${tag.name}`}>
                   <DropdownMenuItem onSelect={() => setTagToRename(tag)}><PencilSimple />Rename</DropdownMenuItem>
-                  <DropdownMenuSeparator />
+                  <DropdownMenuSeparator className="mx-1 my-1" />
                   <DropdownMenuItem variant="destructive" onSelect={() => onDeleteTag(tag.id)}><Trash />Delete tag</DropdownMenuItem>
                 </RowMenu>
               }

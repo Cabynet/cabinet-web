@@ -51,6 +51,7 @@ interface BookmarkListProps {
   onOpenAdd?: () => void
   sortableInParent?: boolean
   headerActions?: React.ReactNode
+  accessDescription?: string
   onOpenSearch?: () => void
   displayPreferences: DisplayPreferences
   bookmarks: any[]
@@ -102,6 +103,7 @@ export function BookmarkList({
   onOpenAdd,
   sortableInParent = false,
   headerActions,
+  accessDescription,
   onOpenSearch,
   displayPreferences,
   bookmarks,
@@ -283,33 +285,35 @@ export function BookmarkList({
     <div ref={containerRef} className="@container/collection flex min-w-0 flex-col gap-2 md:gap-4">
       <div className="contents">
         <div className="sticky top-0 z-30 -mx-4 isolate flex flex-wrap items-center justify-between gap-3 bg-background px-4 md:static md:mx-0 md:bg-transparent md:px-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             {back && (
               <button type="button" onClick={back.onClick} aria-label={back.label} title={back.label}
-                className="-ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+                className="-ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
                 <CaretLeft className="size-5" />
               </button>
             )}
-            <h1 className="break-words text-xl font-semibold leading-7 tracking-tight text-foreground sm:text-2xl">
-              {isDuplicatesView ? "Duplicate Groups" : title || getHeaderTitle()}
-            </h1>
-            <p className="break-words text-xs tabular-nums text-muted-foreground sm:text-sm" aria-live="polite">
-              {isBookmarksLoading ? "Loading your collection…" : isBookmarksError ? "Collection unavailable" : isDuplicatesView
-                ? `${duplicateGroups?.length || 0} duplicate URL groups`
-                : `${(totalBookmarks ?? bookmarks.length).toLocaleString()} ${(totalBookmarks ?? bookmarks.length) === 1 ? "item" : "items"}${searchQuery ? ` matching “${searchQuery}”` : ""}`}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h1 className="min-w-0 [overflow-wrap:anywhere] text-xl font-semibold leading-7 tracking-tight text-foreground sm:text-2xl">
+                {isDuplicatesView ? "Duplicate Groups" : title || getHeaderTitle()}
+              </h1>
+              <p className="break-words text-xs tabular-nums text-muted-foreground sm:text-sm" aria-live="polite">
+                {isBookmarksLoading ? "Loading your collection…" : isBookmarksError ? "Collection unavailable" : isDuplicatesView
+                  ? `${duplicateGroups?.length || 0} duplicate URL groups`
+                  : `${(totalBookmarks ?? bookmarks.length).toLocaleString()} ${(totalBookmarks ?? bookmarks.length) === 1 ? "item" : "items"}${searchQuery ? ` matching “${searchQuery}”` : ""}`}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {onOpenSearch && <Button type="button" variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenSearch} aria-label="Search all bookmarks"><MagnifyingGlass aria-hidden="true" /></Button>}
             {isTrashView && bookmarks.length > 0 && onEmptyTrash && <Button variant="outline" size="sm" onClick={onEmptyTrash}><Trash data-icon="inline-start" />Empty Trash</Button>}
           </div>
         </div>
 
         {!isDuplicatesView ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
             {onFormatFilterChange && !isTrashView && (
-              <div className="min-w-0 flex-1">
-                <BookmarkFormatDrawer value={formatFilter} onChange={onFormatFilterChange} className="@min-[42rem]/collection:hidden" />
+              <div className="max-w-full shrink-0">
+                <BookmarkFormatDrawer value={formatFilter} onChange={onFormatFilterChange} className="md:@min-[42rem]/collection:hidden" />
               <ToggleGroup
                 type="single"
                 value={formatFilter}
@@ -318,7 +322,7 @@ export function BookmarkList({
                 }}
                 spacing={0}
                 variant="outline"
-                className="hidden w-max overflow-hidden rounded-md border border-border bg-card [&_[data-state=on]]:bg-library-highlight [&_[data-state=on]]:text-library-olive [&_[data-state=on]]:hover:bg-library-highlight @min-[42rem]/collection:flex"
+                className="hidden w-max overflow-hidden rounded-md border border-border bg-card [&_[data-state=on]]:bg-library-highlight [&_[data-state=on]]:text-library-olive [&_[data-state=on]]:hover:bg-library-highlight md:@min-[42rem]/collection:flex"
                 aria-label="Filter by format"
               >
                 <ToggleGroupItem value="all" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="All formats">
@@ -348,7 +352,7 @@ export function BookmarkList({
               </div>
             )}
 
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5">
               {viewControls}
               {headerActions}
             </div>
@@ -361,6 +365,8 @@ export function BookmarkList({
             </div>
           )
         )}
+
+        {accessDescription && <p className="min-w-0 [overflow-wrap:anywhere] text-xs leading-relaxed text-muted-foreground">{accessDescription}</p>}
 
         {(selectedTag || searchQuery) && (
           <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Active filters">

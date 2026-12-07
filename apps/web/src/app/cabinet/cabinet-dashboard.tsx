@@ -23,6 +23,7 @@ import {
 } from "@/lib/api-client"
 import { authClient } from "@/lib/auth-client"
 import { useConfirm } from "@/hooks/use-confirm"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { toast } from "@/components/ui/sonner"
 import { WorkspaceHeader } from "@/components/workspace-header"
 import { Sidebar, SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar"
@@ -154,6 +155,7 @@ function CabinetWorkspace() {
     displayPreferences,
     handleDisplayPreferencesChange,
     mobileScreen,
+    currentView,
     filterType,
     setFilterType,
     filterContentType,
@@ -313,6 +315,16 @@ function CabinetWorkspace() {
   useBookmarkEnrichment(bookmarksInfiniteData, user?.id, filterTrash || reorderMutation.isPending)
   const bookmarkScrollRef = React.useRef<HTMLElement>(null)
   const loadMoreRef = React.useRef<HTMLDivElement>(null)
+
+  useIsomorphicLayoutEffect(() => {
+    if (!isMobile || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const animation = bookmarkScrollRef.current?.animate(
+      [{ opacity: 0.85 }, { opacity: 1 }],
+      { duration: 120, easing: "ease-out" },
+    )
+    return () => animation?.cancel()
+  }, [isMobile, currentView, selectedFolderId, selectedTag, formatFilter])
+
   React.useEffect(() => {
     const root = isMobile ? null : bookmarkScrollRef.current
     const target = loadMoreRef.current
@@ -762,7 +774,8 @@ function CabinetWorkspace() {
           <CabinetContainer className="md:h-full">
             <div className="flex min-w-0 md:h-full">
 
-            <ViewTransition default="none" update={{ "cabinet-page": "cabinet-tab", default: "none" }}>
+            {/* Keep mobile navigation tappable by fading the live content instead of a snapshot. */}
+            <ViewTransition default="none" update={{ "cabinet-page": isMobile ? "none" : "cabinet-tab", default: "none" }}>
             <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
               {/* Bookmarks Grid / List */}
               <SearchQueryContext.Provider value={searchDebounced}>
@@ -811,11 +824,12 @@ function CabinetWorkspace() {
                     handleViewModeChange(mode)
                   }}
                 />}
-                headerActions={<>
-                  {selectedFolder && !filterTrash && (folderAccess(selectedFolder) === "OWNER"
-                    ? <ShareFolderDialog key={selectedFolder.id} folder={selectedFolder} />
-                    : <span className="text-xs text-muted-foreground">{describeFolderAccess(folderAccess(selectedFolder))}</span>)}
-                </>}
+                headerActions={selectedFolder && !filterTrash && folderAccess(selectedFolder) === "OWNER"
+                  ? <ShareFolderDialog key={selectedFolder.id} folder={selectedFolder} />
+                  : undefined}
+                accessDescription={selectedFolder && !filterTrash && folderAccess(selectedFolder) !== "OWNER"
+                  ? describeFolderAccess(folderAccess(selectedFolder))
+                  : undefined}
                 sortableInParent
                 displayPreferences={displayPreferences}
                 bookmarks={filteredBookmarks}

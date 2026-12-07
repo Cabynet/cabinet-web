@@ -8,10 +8,12 @@ import { tagNameFits, tagNameLimitMessage, type PickerFolder } from "@/lib/organ
 import { FolderPicker } from "./folder-picker"
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
+  useDrawerViewport,
 } from "@/components/ui/drawer"
 
 const itemCount = (count: number) => (count === 1 ? "1 item" : `${count} items`)
@@ -85,6 +87,7 @@ export function BulkActionsSheet({
   open, onOpenChange, count, isTrashView, folders,
   onMove, onArchive, onTrash, onRestore, onPermanentDelete, tagForm,
 }: BulkActionsSheetProps) {
+  const viewportStyle = useDrawerViewport(open)
   const run = (action: () => Promise<void> | void) => {
     onOpenChange(false)
     void action()
@@ -92,13 +95,13 @@ export function BulkActionsSheet({
   const rowClass = "flex min-h-12 w-full items-center gap-3 rounded-md px-4 text-left text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[85dvh] bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        <DrawerHeader className="border-b border-border px-5 py-3 text-left">
+    <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
+      <DrawerContent style={viewportStyle} className="bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <DrawerHeader className="shrink-0 border-b border-border px-5 py-3 text-left">
           <DrawerTitle>{itemCount(count)} selected</DrawerTitle>
           <DrawerDescription>Choose what to do with the selected items.</DrawerDescription>
         </DrawerHeader>
-        <div className="flex flex-col gap-4 overflow-y-auto p-2">
+        <DrawerBody className="flex flex-col gap-4 p-2">
           {isTrashView ? (
             <div className="flex flex-col gap-1">
               <button type="button" className={rowClass} onClick={() => run(onRestore)}>
@@ -132,7 +135,7 @@ export function BulkActionsSheet({
               <section className="border-t border-border px-4 pt-3">{tagForm}</section>
             </>
           )}
-        </div>
+        </DrawerBody>
       </DrawerContent>
     </Drawer>
   )

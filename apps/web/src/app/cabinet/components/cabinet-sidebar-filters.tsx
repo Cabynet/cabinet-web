@@ -220,7 +220,7 @@ export function CabinetSidebarFilters({
             type="button"
             onClick={() => setOpenMobile(false)}
             aria-label="Close menu"
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             <X className="size-5" />
           </button>
@@ -344,7 +344,7 @@ export function CabinetSidebarFilters({
                   resetFolderForm()
                   setIsFolderModalOpen(true)
                 }}
-                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 title="Create folder"
                 aria-label="Create folder"
               >
