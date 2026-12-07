@@ -939,10 +939,13 @@ function CabinetWorkspace() {
       <ActionBar
         open={selectedBookmarkIds.length > 0}
         align="center"
-        className="bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] max-w-[calc(100vw-1.5rem)] gap-1.5 rounded-lg border border-border bg-card p-1.5 shadow-sm md:bottom-6"
+        className="bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] max-w-[calc(100vw-1.5rem)] gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-sm md:bottom-6"
       >
-        <ActionBarSelection className="border-none bg-transparent px-2 py-0 text-xs font-medium tabular-nums text-muted-foreground">
-          {selectedBookmarkIds.length} selected
+        <ActionBarSelection
+          role="status"
+          className="min-h-8 shrink-0 justify-center whitespace-nowrap rounded-full border-0 bg-secondary px-2.5 py-0 text-xs font-medium tabular-nums text-secondary-foreground"
+        >
+          {selectedBookmarkIds.length.toLocaleString()} selected
         </ActionBarSelection>
         <ActionBarSeparator />
         <ActionBarGroup className="gap-1.5">

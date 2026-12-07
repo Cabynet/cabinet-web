@@ -371,7 +371,7 @@ export function MoodboardCard({
       {showActions && own && <div data-bookmark-actions
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "absolute top-2.5 left-2.5 z-20 flex items-center gap-1 rounded-sm border border-border/60 bg-card p-1 transition-opacity",
+          "absolute top-2.5 left-2.5 z-20 flex items-center gap-1 rounded-sm border border-border/60 bg-card p-0.5 transition-opacity",
           isSelected || hasSelectedItems
             ? "opacity-100"
             : "hidden focus-within:opacity-100 sm:flex sm:opacity-0 sm:group-hover/card:opacity-100"

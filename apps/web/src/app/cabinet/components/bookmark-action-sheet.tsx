@@ -105,7 +105,7 @@ export function BookmarkActionSheet({
               {hostname}
             </span>
           </div>}
-          <DrawerTitle className={cn("line-clamp-2 text-base font-medium text-foreground", showSource && "mt-1")}>
+          <DrawerTitle className={cn("line-clamp-2 text-left text-base font-medium text-foreground", showSource && "mt-1")}>
             {title}
           </DrawerTitle>
           <DrawerDescription className="sr-only">

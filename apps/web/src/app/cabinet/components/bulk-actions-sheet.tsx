@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { Archive, ArrowCounterClockwise, Trash } from "@phosphor-icons/react"
+import { Archive, ArrowCounterClockwise, Plus, Trash } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { tagNameFits, tagNameLimitMessage, type PickerFolder } from "@/lib/organization-picker"
@@ -42,9 +42,12 @@ export function BulkTagForm({ tags, count, onAddTags }: {
           aria-label="Tag name"
           placeholder="Tag name"
           aria-invalid={!fits}
-          className="h-11 text-base sm:h-9 md:text-sm"
+          className="h-11 rounded-full px-3 text-base sm:h-9 md:text-sm"
         />
-        <Button type="submit" disabled={!clean || !fits}>Add</Button>
+        <Button type="submit" disabled={!clean || !fits}>
+          <Plus data-icon="inline-start" aria-hidden="true" />
+          Add
+        </Button>
       </form>
       {!fits && <p role="alert" className="text-sm text-destructive">{tagNameLimitMessage}</p>}
       {tags.length > 0 && (
