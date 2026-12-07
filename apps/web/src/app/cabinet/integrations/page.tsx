@@ -83,6 +83,8 @@ export default function IntegrationsPage() {
   return (
     <PageShell>
       <PageHeader
+        backHref="/cabinet/more"
+        backLabel="Back to More"
         title="Integrations & import"
         description="Import browser bookmarks with their folders, or download an HTML backup."
       />

@@ -54,7 +54,7 @@ function AddOption({ icon: OptionIcon, title, description, onSelect }: { icon: I
     <button
       type="button"
       onClick={onSelect}
-      className="flex min-h-14 w-full touch-manipulation items-center gap-4 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex min-h-14 w-full touch-manipulation items-center gap-4 rounded-lg px-3 py-2 text-left transition-colors duration-[var(--motion-duration-state)] ease-[var(--motion-ease-out)] hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
         <OptionIcon className="size-5" />
@@ -86,6 +86,7 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Primary"
+        style={{ viewTransitionName: "mobile-bottom-nav" }}
         className="fixed inset-x-0 bottom-0 z-40 pt-4 pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] min-[360px]:pr-[max(1rem,env(safe-area-inset-right,0px))] min-[360px]:pl-[max(1rem,env(safe-area-inset-left,0px))] md:hidden"
       >
         <div className="mx-auto flex max-w-lg items-center gap-3 min-[360px]:gap-4">

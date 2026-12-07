@@ -2,6 +2,7 @@ import React from "react"
 import { SearchHighlight } from "./search-highlight"
 import { cn } from "@/lib/utils"
 import { startBookmarkDrag } from "@/lib/bookmark-drag"
+import { bookmarkTouchDragActivation } from "@/lib/bookmark-sortable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -172,7 +173,13 @@ export function BookmarkListView({
     </>
   )
   return sortableInParent ? content : (
-    <Sortable value={bookmarks} onValueChange={(items) => onReorder?.(items)} getItemValue={(item) => item.id} orientation="vertical">
+    <Sortable
+      value={bookmarks}
+      onValueChange={(items) => onReorder?.(items)}
+      getItemValue={(item) => item.id}
+      orientation="vertical"
+      touchActivationConstraint={bookmarkTouchDragActivation}
+    >
       {content}
     </Sortable>
   )

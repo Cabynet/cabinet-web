@@ -12,6 +12,7 @@ import { editorPath, isDrawingBookmark } from "@/lib/bookmark-kind"
 interface CommandMenuProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  searchOnly?: boolean
   folders: any[]
   tags: any[]
   bookmarks: any[]
@@ -74,22 +75,27 @@ export function CommandMenu(props: CommandMenuProps) {
   const folders = props.folders.filter((folder) => matches(`folder ${folder.name}`))
   const tags = props.tags.filter((tag) => matches(`tag #${tag.name}`))
   const groups = [ ['Actions', actions.filter((item) => matches(item.label))], ['Views & Filters', views.filter((item) => matches(item.label))] ] as const
-  const items = searching ? (query.isDebouncing ? [] : query.items) : props.bookmarks.slice(0, 10)
+  const hasVisibleGroups = (!props.searchOnly && groups.some(([, actions]) => actions.length > 0)) ||
+    ((!props.searchOnly || searching) && (folders.length > 0 || tags.length > 0))
+  const items = searching
+    ? (query.isDebouncing ? [] : query.items)
+    : props.bookmarks.slice(0, props.searchOnly ? 5 : 10)
   const select = (run: () => void) => { props.onOpenChange(false); run() }
 
-  return <CommandDialog open={props.open} onOpenChange={props.onOpenChange} title="Cabinet Command Menu" description="Search your entire library, jump to folders, or run quick actions" commandProps={{ shouldFilter: false }}>
-    <CommandInput value={search} onValueChange={setSearch} aria-label="Search commands and bookmarks" placeholder="Search your entire library or run a command…" />
+  return <CommandDialog open={props.open} onOpenChange={props.onOpenChange} title={props.searchOnly ? "Search Cabinet" : "Cabinet Command Menu"} description={props.searchOnly ? "Find saved links, notes, and folders." : "Search your entire library, jump to folders, or run quick actions"} commandProps={{ shouldFilter: false }}>
+    <CommandInput value={search} onValueChange={setSearch} aria-label={props.searchOnly ? "Search Cabinet" : "Search commands and bookmarks"} placeholder={props.searchOnly ? "Search saved items…" : "Search your entire library or run a command…"} />
     <CommandList className="max-h-[55dvh]">
-      {groups.map(([heading, actions]) => actions.length > 0 && <CommandGroup key={heading} heading={heading}>
+      {!props.searchOnly && groups.map(([heading, actions]) => actions.length > 0 && <CommandGroup key={heading} heading={heading}>
         {actions.map(({ label, icon: Icon, run, shortcut }) => <CommandItem key={label} value={`action ${label}`} onSelect={() => select(run)}>
           <Icon /><span>{label}</span>{shortcut && <CommandShortcut><kbd className="rounded-sm border px-1.5 font-sans">{shortcut}</kbd></CommandShortcut>}
         </CommandItem>)}
       </CommandGroup>)}
-      {folders.length > 0 && <CommandGroup heading="Folders">{folders.map((folder) => <CommandItem key={folder.id} value={`folder ${folder.id}`} onSelect={() => select(() => props.onSelectFolder(folder.id))}><FolderSimple /><span>{folder.name}</span></CommandItem>)}</CommandGroup>}
-      {tags.length > 0 && <CommandGroup heading="Tags">{tags.map((tag) => <CommandItem key={tag.id} value={`tag ${tag.id}`} onSelect={() => select(() => props.onSelectTag(tag.name))}><Tag /><span>{tag.name}</span></CommandItem>)}</CommandGroup>}
+      {(!props.searchOnly || searching) && folders.length > 0 && <CommandGroup heading="Folders">{folders.map((folder) => <CommandItem key={folder.id} value={`folder ${folder.id}`} onSelect={() => select(() => props.onSelectFolder(folder.id))}><FolderSimple /><span>{folder.name}</span></CommandItem>)}</CommandGroup>}
+      {(!props.searchOnly || searching) && tags.length > 0 && <CommandGroup heading="Tags">{tags.map((tag) => <CommandItem key={tag.id} value={`tag ${tag.id}`} onSelect={() => select(() => props.onSelectTag(tag.name))}><Tag /><span>{tag.name}</span></CommandItem>)}</CommandGroup>}
       {waiting && <p role="status" className="px-3 py-4 text-sm text-muted-foreground">Searching your library…</p>}
+      {props.searchOnly && !searching && items.length === 0 && folders.length === 0 && tags.length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">Start typing to search your saved items.</p>}
       {searching && query.isError && !query.isDebouncing && <div role="alert" className="px-3 py-3 text-sm">Could not search your library. <Button size="sm" variant="outline" onClick={() => void query.refetch()}>Retry search</Button></div>}
-      {items.length > 0 && <><CommandSeparator /><CommandGroup heading={searching ? 'Across your library' : 'In this view'}>
+      {items.length > 0 && <>{hasVisibleGroups && <CommandSeparator />}<CommandGroup heading={searching ? 'Across your library' : 'In this view'}>
         {items.map((bookmark) => {
           const safe = safeHttpUrl(bookmark.url || '')
           const inCabinet = !!editorPath(bookmark)
@@ -103,9 +109,9 @@ export function CommandMenu(props: CommandMenuProps) {
           </CommandItem>
         })}
       </CommandGroup></>}
-      {searching && !waiting && !query.isError && items.length === 0 && folders.length === 0 && tags.length === 0 && groups.every(([, actions]) => actions.length === 0) && <p role="status" className="px-3 py-4 text-sm text-muted-foreground">No matching results.</p>}
+      {searching && !waiting && !query.isError && items.length === 0 && folders.length === 0 && tags.length === 0 && (props.searchOnly || groups.every(([, actions]) => actions.length === 0)) && <p role="status" className="px-3 py-4 text-sm text-muted-foreground">No matching results.</p>}
       {searching && !waiting && query.hasNextPage && <Button variant="ghost" className="w-full" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{query.isFetchingNextPage ? 'Loading more…' : query.isFetchNextPageError ? 'Retry more results' : 'More results'}</Button>}
     </CommandList>
-    <p className="border-t px-3 py-2 text-xs text-muted-foreground">{searching ? 'Your saved links and notes, including Archive. Trash is excluded.' : 'Type to search beyond this view. / focuses library search.'}</p>
+    <p className="border-t px-3 py-2 text-xs text-muted-foreground">{props.searchOnly ? 'Search saved items, including Archive. Trash is excluded.' : searching ? 'Your saved links and notes, including Archive. Trash is excluded.' : 'Type to search beyond this view. / focuses library search.'}</p>
   </CommandDialog>
 }

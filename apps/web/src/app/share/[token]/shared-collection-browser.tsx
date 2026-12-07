@@ -8,6 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "@/components/ui/empty"
 import { Masonry, MasonryItem } from "@/components/ui/masonry"
 import { Spinner } from "@/components/ui/spinner"
+import { WebsiteThumbnailFallback } from "@/components/website-thumbnail-fallback"
 import { cn } from "@/lib/utils"
 import type { SharedCollectionItem, SharedLinkRole } from "@/lib/shared-collection"
 import { useProxiedImageUrl } from "@/lib/signed-proxy"
@@ -57,7 +58,7 @@ export function SharedCollectionAccount({ token }: { token: string }) {
 }
 
 function SharedBookmarkLink({ item, view, token }: { item: SharedCollectionItem; view: "grid" | "list"; token: string }) {
-  const [imageFailed, setImageFailed] = React.useState(false)
+  const [failedPreview, setFailedPreview] = React.useState("")
   const preview = useProxiedImageUrl(view === "grid" ? item.preview : null, { shareToken: token })
   return (
     <a href={item.href} target="_blank" rel="noopener noreferrer"
@@ -66,10 +67,14 @@ function SharedBookmarkLink({ item, view, token }: { item: SharedCollectionItem;
         view === "grid" ? "flex-col overflow-hidden rounded-lg border" : "items-start gap-4 py-4 sm:items-center",
       )}
     >
-      {preview && !imageFailed && (
+      {view === "grid" && (
         <div className="overflow-hidden border-b border-border bg-muted/40">
-          <img src={preview} alt="" loading="lazy" decoding="async" onError={() => setImageFailed(true)}
-            className="block max-h-80 w-full object-cover" />
+          {preview && preview !== failedPreview ? (
+            <img key={preview} src={preview} alt="" loading="lazy" decoding="async" onError={() => setFailedPreview(preview)}
+              className="block max-h-80 w-full object-cover" />
+          ) : (
+            <WebsiteThumbnailFallback label={item.hostname} />
+          )}
         </div>
       )}
       <div className={cn("flex min-w-0 flex-1 flex-col gap-2", view === "grid" && "p-4")}>

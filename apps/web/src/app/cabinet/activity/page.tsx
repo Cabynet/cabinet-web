@@ -46,7 +46,7 @@ export default function ActivityPage() {
   const tasks = activity.data?.tasks ?? []
   const metadata = activity.data?.metadata ?? []
   return <PageShell>
-    <PageHeader title="Activity" description="Your imports, link checks, and link previews." actions={<Button variant="outline" onClick={() => void activity.refetch()} disabled={activity.isFetching}><ArrowClockwise data-icon="inline-start" />Refresh</Button>} />
+    <PageHeader backHref="/cabinet/more" backLabel="Back to More" title="Activity" description="Your imports, link checks, and link previews." actions={<Button variant="outline" onClick={() => void activity.refetch()} disabled={activity.isFetching}><ArrowClockwise data-icon="inline-start" />Refresh</Button>} />
     {activity.isPending && <Skeleton className="h-32 w-full" aria-label="Loading activity" />}
     {activity.isError && <Alert><AlertTitle>Activity could not be loaded</AlertTitle><AlertDescription><Button variant="outline" size="sm" onClick={() => void activity.refetch()}>Try again</Button></AlertDescription></Alert>}
     {retry.isError && <Alert><AlertTitle>Could not retry this preview</AlertTitle><AlertDescription>Refresh and try again.</AlertDescription></Alert>}

@@ -1,5 +1,5 @@
 import "./globals.css"
-import React from "react"
+import React, { ViewTransition } from "react"
 import type { Metadata } from "next"
 import localFont from "next/font/local"
 import { cn } from "@/lib/utils"
@@ -54,7 +54,9 @@ export default function RootLayout({
         )}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
+          <ViewTransition default="none" update={{ "cabinet-page": "none", default: "page-fade" }}>
+            <div>{children}</div>
+          </ViewTransition>
           <Toaster />
         </ThemeProvider>
       </body>

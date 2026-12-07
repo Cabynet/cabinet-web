@@ -1,7 +1,7 @@
 "use client"
 
 import { useInvalidate } from "./hooks/use-invalidate"
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useState, ViewTransition } from "react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import {
@@ -39,7 +39,7 @@ import { editorPath, itemAccess } from "@/lib/bookmark-kind"
 import { useBookmarkEnrichment } from "./hooks/use-bookmark-enrichment"
 import { BookmarkList } from "./components/bookmark-list"
 import { Sortable } from "@/components/ui/sortable"
-import { bookmarkCollisionDetection, masonrySortingStrategy, reorderOnMove } from "@/lib/bookmark-sortable"
+import { bookmarkCollisionDetection, bookmarkTouchDragActivation, masonrySortingStrategy, reorderOnMove } from "@/lib/bookmark-sortable"
 import { Archive, Trash, ArrowCounterClockwise, Hash as TagIcon } from "@phosphor-icons/react"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
@@ -121,7 +121,7 @@ function CabinetWorkspace() {
   const { data: tagsData } = useTagsControllerFindAll({
     query: { enabled: !isMeLoading && !!user },
   })
-  const tags = tagsData || []
+  const tags = React.useMemo(() => tagsData || [], [tagsData])
 
   // Modular filters & preferences
   const {
@@ -185,6 +185,11 @@ function CabinetWorkspace() {
   const [isMobileAddOpen, setIsMobileAddOpen] = useState(false)
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false)
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false)
+  const [isSearchOnly, setIsSearchOnly] = useState(false)
+  const handleCommandMenuOpenChange = React.useCallback((nextOpen: boolean) => {
+    if (nextOpen) setIsSearchOnly(false)
+    setIsCommandMenuOpen(nextOpen)
+  }, [])
   const [isBulkSheetOpen, setIsBulkSheetOpen] = useState(false)
   const [previewBookmark, setPreviewBookmark] = useState<any | null>(null)
 
@@ -543,7 +548,6 @@ function CabinetWorkspace() {
   const handleSelectTag = React.useCallback((tag: string) => setSelectedTag(tag || undefined), [setSelectedTag])
 
   const listSelectionMode = selectedBookmarkIds.length > 0
-  const touchDragActivation = React.useMemo(() => viewMode === "moodboard" ? { distance: 8 } : undefined, [viewMode])
 
   const isAllSelected =
     !hasNextPage &&
@@ -600,7 +604,7 @@ function CabinetWorkspace() {
 
   // Phone screens: Folders and More are pages, and the views under them get a ← back to them.
   const folderRowActions: FolderRowActions = {
-    onOpenFolder: (id) => setSelectedFolderId(id),
+    onOpenFolder: (id) => showView({ folderId: id }),
     onEditFolder: handleEditFolder,
     onDeleteFolder: handleDeleteFolder,
     onCreateSubfolder: handleCreateSubfolder,
@@ -609,9 +613,9 @@ function CabinetWorkspace() {
   const subfolders = selectedFolderId ? folders.filter((folder: any) => folder.parentId === selectedFolderId) : []
   const parentFolder = selectedFolder?.parentId ? folders.find((folder: any) => folder.id === selectedFolder.parentId) : undefined
   const mobileBack = !isMobile ? undefined
-    : parentFolder ? { label: `Back to ${parentFolder.name}`, onClick: () => setSelectedFolderId(parentFolder.id) }
+    : parentFolder ? { label: `Back to ${parentFolder.name}`, onClick: () => showView({ folderId: parentFolder.id }) }
     : selectedFolderId || selectedTag ? { label: "Back to Folders", onClick: () => showView({ view: "folders" }) }
-    : filterUnsorted || filterArchived || filterTrash || filterBroken || filterDuplicates ? { label: "Back to More", onClick: () => showView({ view: "more" }) }
+    : filterFavorite || filterUnsorted || filterArchived || filterTrash || filterBroken || filterDuplicates ? { label: "Back to More", onClick: () => showView({ view: "more" }) }
     : undefined
 
   const handleOpenFromCommandMenu = (bookmark: any) => {
@@ -622,7 +626,7 @@ function CabinetWorkspace() {
 
   // Rendering Loader
   if (!mounted || isLoading || !user) {
-    return <CabinetSkeleton />
+    return <CabinetSkeleton viewMode={viewMode} />
   }
 
   return (
@@ -633,7 +637,7 @@ function CabinetWorkspace() {
       orientation="mixed"
       strategy={masonrySortingStrategy}
       collisionDetection={bookmarkCollisionDetection}
-      touchActivationConstraint={touchDragActivation}
+      touchActivationConstraint={bookmarkTouchDragActivation}
       onDragEnd={({ active, over }) => {
         const folderId = over?.data.current?.folderId
         if (!filterTrash && folderId) {
@@ -750,7 +754,7 @@ function CabinetWorkspace() {
               tags={tags}
               resetBookmarkForm={resetBookmarkForm}
               onCreateDrawing={handleCreateDrawing}
-              onOpenCommandMenu={() => setIsCommandMenuOpen(true)}
+              onOpenCommandMenu={() => { setIsSearchOnly(false); setIsCommandMenuOpen(true) }}
             />
           </WorkspaceHeader>
         </CabinetContainer>
@@ -758,6 +762,7 @@ function CabinetWorkspace() {
           <CabinetContainer className="md:h-full">
             <div className="flex min-w-0 md:h-full">
 
+            <ViewTransition default="none" update={{ "cabinet-page": "cabinet-tab", default: "none" }}>
             <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
               {/* Bookmarks Grid / List */}
               <SearchQueryContext.Provider value={searchDebounced}>
@@ -776,14 +781,17 @@ function CabinetWorkspace() {
               selectedFolderId && foldersData && !selectedFolder ? <RequestAccess folderId={selectedFolderId} /> : <BookmarkList
                 back={mobileBack}
                 intro={isMobile && subfolders.length > 0 && (
-                  <ul aria-label="Subfolders" className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
-                    <FolderRows folders={subfolders} all={folders} actions={folderRowActions} />
-                  </ul>
+                  <section key={selectedFolderId} aria-labelledby="subfolders-heading" className="flex min-w-0 flex-col gap-1">
+                    <h2 id="subfolders-heading" className="flex min-h-11 items-center px-1 text-sm font-medium text-muted-foreground">Subfolders</h2>
+                    <ul aria-labelledby="subfolders-heading" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 [&>li]:w-[min(10rem,45%)] [&>li]:shrink-0 [&>li]:snap-start">
+                      <FolderRows folders={subfolders} all={folders} actions={folderRowActions} tiles />
+                    </ul>
+                  </section>
                 )}
                 title={activeFilterLabel}
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery("")}
-                onOpenSearch={() => setIsCommandMenuOpen(true)}
+                onOpenSearch={() => { setIsSearchOnly(true); setIsCommandMenuOpen(true) }}
                 onOpenAdd={canAddHere ? () => setIsAddMenuOpen(true) : undefined}
                 onAddBookmark={canAddHere ? () => { resetBookmarkForm(); setIsBookmarkModalOpen(true) } : undefined}
                 viewControls={<BookmarkViewControls
@@ -877,6 +885,7 @@ function CabinetWorkspace() {
                 </div>
               )}
             </section>
+            </ViewTransition>
 
           </div>
         </CabinetContainer>
@@ -886,7 +895,8 @@ function CabinetWorkspace() {
       {/* Global Command Menu ⌘K */}
       <CommandMenu
         open={isCommandMenuOpen}
-        onOpenChange={setIsCommandMenuOpen}
+        onOpenChange={handleCommandMenuOpenChange}
+        searchOnly={isSearchOnly}
         folders={folders}
         tags={tags}
         bookmarks={filteredBookmarks}

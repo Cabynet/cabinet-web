@@ -41,7 +41,7 @@ function Fixture() {
   const [dataset, setDataset] = React.useState<Dataset>(datasetFromUrl)
   const [bookmarks, setBookmarks] = React.useState(() => datasets[datasetFromUrl()])
   const { sort, handleSortChange } = useCabinetFilters([])
-  const [columns, setColumns] = React.useState(3)
+  const [columns, setColumns] = React.useState(() => window.innerWidth <= 480 ? 2 : 3)
   const [trash, setTrash] = React.useState(false)
   const [list, setList] = React.useState(false)
   const [selected, setSelected] = React.useState<string[]>([])

@@ -1,4 +1,5 @@
 import React from "react"
+import dynamic from "next/dynamic"
 import { useQuery } from "@tanstack/react-query"
 import { getBookmark } from "@/lib/api-client"
 import { Badge } from "@/components/ui/badge"
@@ -11,19 +12,23 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty"
-import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, MagnifyingGlass, Plus } from "@phosphor-icons/react"
+import { BookmarkSimple, Trash, LinkSimple, FileText, Scribble, VideoCamera, X, FilePdf, CaretLeft, MagnifyingGlass } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { BookmarkFormatDrawer } from "./bookmark-format-drawer"
 import type { CabinetFormat } from "@/lib/cabinet-url"
 import { BookmarkListView } from "./bookmark-list-view"
 import { BookmarkMoodboardView, MoodboardCard } from "./bookmark-moodboard-view"
 import { BookmarkActionSheet } from "./bookmark-action-sheet"
-import { BookmarkWebview } from "./bookmark-webview"
 import { BookmarkInspector, type BookmarkInspectorHandle } from "./bookmark-inspector"
 import type { DisplayPreferences } from "./display-preferences"
 import { adjacentPreviewBookmark, moodboardColumnCount, moodboardGap } from "@/lib/bookmark-view"
 import { editorPath } from "@/lib/bookmark-kind"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+
+const BookmarkWebview = dynamic(() => import("./bookmark-webview").then((module) => module.BookmarkWebview), {
+  loading: () => <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-background/80">Loading preview…</div>,
+})
 
 // Module-level so memoized cards receive the same function on every render.
 const getHostname = (url: string) => {
@@ -197,9 +202,10 @@ export function BookmarkList({
     any | null
   >(null)
 
-  React.useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const container = containerRef.current
     if (!container) return
+    setContainerWidth(container.getBoundingClientRect().width)
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setContainerWidth(entry.contentRect.width)
     })
@@ -263,7 +269,7 @@ export function BookmarkList({
                   ? { title: "Archive is empty", description: "Archive items you want to keep but do not need every day." }
                   : selectedFolderId
                     ? {
-                        title: "This folder is empty",
+                        title: intro ? "No items in this folder" : "This folder is empty",
                         description: "Add a bookmark here, or drag items onto this folder in the sidebar.",
                         action: onAddBookmark && <Button onClick={onAddBookmark}><BookmarkSimple data-icon="inline-start" />Add bookmark</Button>,
                       }
@@ -294,7 +300,6 @@ export function BookmarkList({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {onOpenAdd && <Button type="button" variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenAdd} aria-label="Add to Cabinet"><Plus aria-hidden="true" /></Button>}
             {onOpenSearch && <Button type="button" variant="ghost" size="icon" className="size-11 md:hidden" onClick={onOpenSearch} aria-label="Search all bookmarks"><MagnifyingGlass aria-hidden="true" /></Button>}
             {isTrashView && bookmarks.length > 0 && onEmptyTrash && <Button variant="outline" size="sm" onClick={onEmptyTrash}><Trash data-icon="inline-start" />Empty Trash</Button>}
           </div>
@@ -401,6 +406,11 @@ export function BookmarkList({
       </div>
 
       {intro}
+      {intro && (
+        <h2 className="flex min-h-11 items-center border-t border-border px-1 text-sm font-medium text-muted-foreground">
+          Bookmarks
+        </h2>
+      )}
       {isBookmarksLoading ? (
         <div role="status" aria-label="Loading bookmarks">
           <span className="sr-only">Loading bookmarks...</span>

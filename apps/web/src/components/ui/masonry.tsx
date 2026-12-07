@@ -2,8 +2,9 @@
 
 import { Slot as SlotPrimitive } from "radix-ui";
 import { useLayoutEffect } from "radix-ui/internal";
-import { useComposedRefs } from "@/lib/compose-refs";
 import * as React from "react";
+import { flushSync } from "react-dom";
+import { useComposedRefs } from "@/lib/compose-refs";
 
 const NODE_COLOR = {
   RED: 0,
@@ -614,9 +615,9 @@ function usePositioner(
         maxColumnCount || Number.POSITIVE_INFINITY,
       ) ||
       1;
-    const computedColumnWidth = Math.floor(
+    const computedColumnWidth = Math.max(1, Math.floor(
       (width - columnGap * (computedColumnCount - 1)) / computedColumnCount,
-    );
+    ));
 
     const intervalTree = createIntervalTree();
     const columnHeights: number[] = new Array(computedColumnCount).fill(0);
@@ -796,12 +797,14 @@ function usePositioner(
     const prevPositioner = positionerRef.current;
     const positioner = initPositioner();
     const oldIndices = new Map(prevKeysRef.current.map((key, index) => [key, index]));
-    // Reuse measurements by key so sorting never hides/blurs the focused item.
-    for (let index = 0; index < itemKeys.length; index++) {
-      const oldIndex = oldIndices.get(itemKeys[index]!);
-      const pos = oldIndex === undefined ? undefined : prevPositioner.get(oldIndex);
-      if (!pos) break;
-      positioner.set(index, pos.height);
+    // Reuse measurements on reorder only while the cards have the same width.
+    if (positioner.columnWidth === prevPositioner.columnWidth) {
+      for (let index = 0; index < itemKeys.length; index++) {
+        const oldIndex = oldIndices.get(itemKeys[index]!);
+        const pos = oldIndex === undefined ? undefined : prevPositioner.get(oldIndex);
+        if (!pos) break;
+        positioner.set(index, pos.height);
+      }
     }
     prevKeysRef.current = itemKeys;
     prevOptsRef.current = opts;
@@ -816,6 +819,7 @@ interface DebouncedWindowSizeOptions {
   defaultWidth?: number;
   defaultHeight?: number;
   delayMs?: number;
+  virtualize: boolean;
 }
 
 function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
@@ -824,6 +828,7 @@ function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
     defaultWidth = 0,
     defaultHeight = 0,
     delayMs = DEBOUNCE_DELAY,
+    virtualize,
   } = options;
 
   const getDocumentSize = React.useCallback(() => {
@@ -836,8 +841,27 @@ function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
     };
   }, [defaultWidth, defaultHeight]);
 
-  const [size, setSize] = React.useState(getDocumentSize());
+  const [size, setSize] = React.useState(() =>
+    virtualize ? getDocumentSize() : { width: defaultWidth, height: defaultHeight },
+  );
   const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (virtualize || !container) return;
+
+    let width = container.offsetWidth;
+    setSize({ width, height: defaultHeight });
+    const observer = new ResizeObserver(() => {
+      const nextWidth = container.offsetWidth;
+      if (width === nextWidth) return;
+      width = nextWidth;
+      // Measured cards must use the current column width in the next paint.
+      flushSync(() => setSize({ width: nextWidth, height: defaultHeight }));
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [containerRef, defaultHeight, virtualize]);
 
   const setDebouncedSize = React.useCallback(
     (value: { width: number; height: number }) => {
@@ -853,6 +877,7 @@ function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
   );
 
   React.useEffect(() => {
+    if (!virtualize) return;
     function onResize() {
       if (containerRef.current) {
         setDebouncedSize({
@@ -877,7 +902,7 @@ function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
       window.visualViewport?.removeEventListener("resize", onResize);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
-  }, [setDebouncedSize, containerRef, getDocumentSize]);
+  }, [setDebouncedSize, containerRef, getDocumentSize, virtualize]);
 
   return size;
 }
@@ -912,7 +937,11 @@ function onRafSchedule<T extends unknown[]>(
   return onCallback;
 }
 
-function useResizeObserver(positioner: Positioner, itemMap: WeakMap<ItemElement, number>) {
+function useResizeObserver(
+  positioner: Positioner,
+  itemMap: WeakMap<ItemElement, number>,
+  virtualize: boolean,
+) {
   const [, setLayoutVersion] = React.useState(0);
 
   const createResizeObserver = React.useMemo(() => {
@@ -937,7 +966,7 @@ function useResizeObserver(positioner: Positioner, itemMap: WeakMap<ItemElement,
           updates.length = 0;
         });
 
-        function onItemResize(target: ItemElement) {
+        function measureItem(target: ItemElement) {
           const height = target.offsetHeight;
           if (height > 0) {
             const index = itemMap.get(target);
@@ -948,6 +977,10 @@ function useResizeObserver(positioner: Positioner, itemMap: WeakMap<ItemElement,
               }
             }
           }
+        }
+
+        function onItemResize(target: ItemElement) {
+          measureItem(target);
           update();
         }
 
@@ -956,6 +989,17 @@ function useResizeObserver(positioner: Positioner, itemMap: WeakMap<ItemElement,
           OnRafScheduleReturn<[ItemElement]>
         >();
         function onResizeObserver(entries: ResizeObserverEntry[]) {
+          if (!virtualize) {
+            for (const { target } of entries) measureItem(target as ItemElement);
+            if (updates.length > 0) {
+              // Reposition the cards before painting newly resized thumbnails.
+              positioner.update(updates);
+              updates.length = 0;
+              flushSync(onUpdate);
+            }
+            return;
+          }
+
           for (const entry of entries) {
             if (!entry) continue;
             const index = itemMap.get(entry.target as ItemElement);
@@ -983,7 +1027,7 @@ function useResizeObserver(positioner: Positioner, itemMap: WeakMap<ItemElement,
         return observer;
       },
     );
-  }, [itemMap]);
+  }, [itemMap, virtualize]);
 
   const onUpdate = React.useCallback(() => setLayoutVersion((prev) => prev + 1), []);
   const resizeObserver = React.useMemo(
@@ -999,9 +1043,11 @@ function useResizeObserver(positioner: Positioner, itemMap: WeakMap<ItemElement,
 function useScroller({
   offset = 0,
   fps = SCROLL_FPS,
+  enabled = true,
 }: {
   offset?: number;
   fps?: number;
+  enabled?: boolean;
 } = {}): { scrollTop: number; isScrolling: boolean } {
   const [scrollY, setScrollY] = useThrottle(
     typeof globalThis.window === "undefined"
@@ -1017,16 +1063,17 @@ function useScroller({
   }, [setScrollY]);
 
   React.useEffect(() => {
-    if (typeof globalThis.window === "undefined") return;
+    if (!enabled || typeof globalThis.window === "undefined") return;
     globalThis.window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => globalThis.window.removeEventListener("scroll", onScroll);
-  }, [onScroll]);
+  }, [enabled, onScroll]);
 
   const [isScrolling, setIsScrolling] = React.useState(false);
   const hasMountedRef = React.useRef(0);
 
   React.useEffect(() => {
+    if (!enabled) return;
     if (hasMountedRef.current === 1) setIsScrolling(true);
     let didUnsubscribe = false;
 
@@ -1056,7 +1103,7 @@ function useScroller({
       didUnsubscribe = true;
       cancelAnimationFrame(timeout.id);
     };
-  }, [fps]);
+  }, [enabled, fps]);
 
   return { scrollTop: Math.max(0, scrollY - offset), isScrolling };
 }
@@ -1217,6 +1264,7 @@ function Masonry(props: MasonryProps) {
     defaultWidth,
     defaultHeight,
     delayMs: DEBOUNCE_DELAY,
+    virtualize,
   });
 
   const [containerPosition, setContainerPosition] = React.useState<{
@@ -1225,7 +1273,7 @@ function Masonry(props: MasonryProps) {
   }>({ offset: 0, width: 0 });
 
   useLayoutEffect(() => {
-    if (!containerRef.current) return;
+    if (!virtualize || !containerRef.current) return;
 
     let offset = 0;
     let container = containerRef.current;
@@ -1244,14 +1292,14 @@ function Masonry(props: MasonryProps) {
         width: containerRef.current.offsetWidth,
       });
     }
-  }, [containerPosition, size]);
+  }, [containerPosition, size, virtualize]);
 
   // Heights belong to item identities, not stale indices after sort/filter/delete.
   const itemKeys = React.Children.toArray(children).map((child, index) =>
     React.isValidElement(child) ? child.key ?? index : index,
   );
   const positioner = usePositioner({
-    width: containerPosition.width || size.width,
+    width: virtualize ? containerPosition.width || size.width : size.width,
     columnWidth,
     columnGap,
     rowGap,
@@ -1260,10 +1308,11 @@ function Masonry(props: MasonryProps) {
     linear,
   }, itemKeys);
   const itemMap = React.useMemo(() => new WeakMap<ItemElement, number>(), [positioner]);
-  const resizeObserver = useResizeObserver(positioner, itemMap);
+  const resizeObserver = useResizeObserver(positioner, itemMap, virtualize);
   const { scrollTop, isScrolling } = useScroller({
     offset: containerPosition.offset,
     fps: scrollFps,
+    enabled: virtualize,
   });
 
   const onItemRegister = React.useMemo(() => {
@@ -1392,7 +1441,7 @@ function MasonryViewport(props: DivProps) {
     [context.columnWidth],
   );
 
-  context.positioner.range(rangeStart, rangeEnd, (index, left, top) => {
+  const renderPositioned = (index: number, left: number, top: number) => {
     const child = validChildren[index];
     if (!child) return;
 
@@ -1418,7 +1467,16 @@ function MasonryViewport(props: DivProps) {
       startIndex = Math.min(startIndex, index);
       stopIndex = Math.max(stopIndex, index);
     }
-  });
+  };
+
+  if (context.virtualize) {
+    context.positioner.range(rangeStart, rangeEnd, renderPositioned);
+  } else {
+    for (let index = 0; index < measuredCount; index++) {
+      const position = context.positioner.get(index);
+      if (position) renderPositioned(index, position.left, position.top);
+    }
+  }
 
   if (layoutOutdated && mounted) {
     const batchSize = Math.min(
@@ -1453,8 +1511,15 @@ function MasonryViewport(props: DivProps) {
     }
   }
 
+  useLayoutEffect(() => {
+    if (!context.virtualize && layoutOutdated && mounted && context.positioner.size() > measuredCount) {
+      // Item refs have measured the new batch in this commit.
+      setLayoutVersion((v) => v + 1);
+    }
+  }, [context.virtualize, context.positioner, layoutOutdated, mounted, measuredCount]);
+
   React.useEffect(() => {
-    if (layoutOutdated && mounted) {
+    if (context.virtualize && layoutOutdated && mounted) {
       if (rafId.current) {
         cancelAnimationFrame(rafId.current);
       }
@@ -1467,7 +1532,7 @@ function MasonryViewport(props: DivProps) {
         cancelAnimationFrame(rafId.current);
       }
     };
-  }, [layoutOutdated, mounted, layoutVersion]);
+  }, [context.virtualize, layoutOutdated, mounted, layoutVersion]);
 
   // ResizeObserver updates measured heights in place, even when the item count stays the same.
   const measuredHeight = context.positioner.estimateHeight(measuredCount, context.itemHeight);
@@ -1498,8 +1563,10 @@ function MasonryViewport(props: DivProps) {
   if (!mounted && !context.virtualize) {
     return <div style={{ display: "grid", gridTemplateColumns: `repeat(${context.positioner.columnCount}, minmax(0, 1fr))`, gap: context.gap }}>{validChildren}</div>;
   }
-  const order = new Map(validChildren.map((child, index) => [child.key, index]));
-  positionedChildren.sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
+  if (context.virtualize) {
+    const order = new Map(validChildren.map((child, index) => [child.key, index]));
+    positionedChildren.sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
+  }
 
   return (
     <div

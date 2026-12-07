@@ -2,6 +2,7 @@
 
 import React from "react"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
 import {
   Archive,
@@ -36,11 +37,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
 import { folderAccess } from "@/lib/folder-roles"
+import { cn } from "@/lib/utils"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 
 const roleLabel = { VIEWER: "Viewer", CONTRIBUTOR: "Contributor", EDITOR: "Editor" } as const
+const EMPTY_FOLDERS: any[] = []
+const Folder = dynamic(() => import("@/components/Folder") as Promise<{ default: React.ComponentType<any> }>, {
+  ssr: false,
+  loading: () => <span aria-hidden="true" className="block h-28 w-32 rounded-xl bg-muted" />,
+})
 
-function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+function Section({ title, action, tiles, children }: { title: string; action?: React.ReactNode; tiles?: boolean; children: React.ReactNode }) {
   const id = React.useId()
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
@@ -48,13 +63,16 @@ function Section({ title, action, children }: { title: string; action?: React.Re
         <h2 id={id} className="text-sm font-medium text-muted-foreground">{title}</h2>
         {action}
       </div>
-      <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">{children}</ul>
+      <ul className={cn(
+        "flex flex-col overflow-hidden rounded-lg border border-border bg-card",
+        tiles && "max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:overflow-visible max-md:border-0 max-md:bg-transparent min-[560px]:max-md:grid-cols-3",
+      )}>{children}</ul>
     </section>
   )
 }
 
 /** One tappable row: icon, title, optional detail, a trailing badge or chevron, and optional ⋯ actions. */
-function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, tone }: {
+function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, contextMenu, tone, artwork }: {
   icon: Icon
   title: string
   detail?: string
@@ -62,35 +80,67 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, ton
   onSelect?: () => void
   href?: string
   actions?: React.ReactNode
+  contextMenu?: React.ReactNode
   tone?: "destructive"
+  artwork?: React.ReactNode
 }) {
+  const suppressNextClick = React.useRef(false)
   const content = (
     <>
-      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground">
+      {artwork}
+      <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground", artwork && "max-md:hidden")}>
         <RowIcon className="size-5" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={tone === "destructive" ? "text-base font-medium text-destructive [overflow-wrap:anywhere]" : "text-base font-medium text-foreground [overflow-wrap:anywhere]"}>{title}</span>
-        {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+        <span className={cn(
+          "text-base font-medium [overflow-wrap:anywhere]",
+          tone === "destructive" ? "text-destructive" : "text-foreground",
+          artwork && "max-md:sr-only",
+        )}>{title}</span>
+        {detail && <span className={cn("truncate text-sm text-muted-foreground", artwork && "max-md:text-center max-md:text-xs max-md:whitespace-normal")}>{detail}</span>}
       </span>
-      {badge}
+      {artwork && badge ? <span className="max-md:absolute max-md:top-2 max-md:right-2">{badge}</span> : badge}
       {!actions && tone !== "destructive" && <CaretRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
     </>
   )
-  const className = "flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 px-3 py-2 text-left transition-colors active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+  const className = cn(
+    "flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 px-3 py-2 text-left transition-colors duration-[var(--motion-duration-state)] ease-[var(--motion-ease-out)] active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    artwork && "max-md:select-none max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:rounded-xl max-md:p-0",
+  )
+  const trigger = href ? <Link href={href} className={className}>{content}</Link> : <button type="button" onClick={(event) => {
+    if (suppressNextClick.current) {
+      event.preventDefault()
+      event.stopPropagation()
+      suppressNextClick.current = false
+      return
+    }
+    onSelect?.()
+  }} className={className}>{content}</button>
   return (
-    <li className="flex items-center border-b border-border last:border-b-0">
-      {href ? <Link href={href} className={className}>{content}</Link> : <button type="button" onClick={onSelect} className={className}>{content}</button>}
+    <li className={cn(
+      "flex items-center border-b border-border last:border-b-0",
+      artwork && "max-md:relative max-md:min-w-0 max-md:items-stretch max-md:rounded-xl max-md:border-0",
+    )}>
+      {contextMenu ? (
+        <ContextMenu modal={false} onOpenChange={(open) => {
+          suppressNextClick.current = open
+        }}>
+          <ContextMenuTrigger asChild>
+            {trigger}
+          </ContextMenuTrigger>
+          <ContextMenuContent className="w-52">{contextMenu}</ContextMenuContent>
+        </ContextMenu>
+      ) : trigger}
       {actions}
     </li>
   )
 }
 
-function RowMenu({ label, children }: { label: string; children: React.ReactNode }) {
+function RowMenu({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="mr-1 size-11 shrink-0 text-muted-foreground" aria-label={label}>
+        <Button variant="ghost" size="icon" className={cn("mr-1 size-11 shrink-0 text-muted-foreground", className)} aria-label={label}>
           <DotsThree className="size-5" weight="bold" />
         </Button>
       </DropdownMenuTrigger>
@@ -107,11 +157,68 @@ export interface FolderRowActions {
   onLeaveFolder: (folder: any) => void
 }
 
-/** Folder rows shared by the Folders screen and a folder's subfolders. */
-export function FolderRows({ folders, all, actions }: { folders: any[]; all: any[]; actions: FolderRowActions }) {
+/** React Bits folder animation; navigation and accessible name stay on the card. */
+function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { title: string; shared: boolean; theme: "light" | "dark"; subfolders: any[]; onOpenFolder: (id: string) => void }) {
+  const [open, setOpen] = React.useState(false)
+  const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
+  return (
+    <span className="flex flex-col items-center gap-1.5 md:hidden">
+      <span onClick={(event) => {
+        if (!subfolders.length || !(event.target instanceof Element) || !event.target.closest("[data-folder-item]")) return
+        event.preventDefault()
+        event.stopPropagation()
+        setOpen(true)
+      }}>
+      <Folder
+        items={papers}
+        openOn="click"
+        interactive={false}
+        draggable={false}
+        zoomOnClick={false}
+        intro={false}
+        peek
+        size={0.56}
+        color={shared ? "#7889b7" : "#3d8bff"}
+        paperColor="#ffffff"
+        theme={theme}
+      />
+      </span>
+      <span aria-hidden="true" dir="auto" className="line-clamp-2 w-full text-center text-sm font-medium leading-5 text-foreground [overflow-wrap:anywhere]">{title}</span>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent className="max-h-[90dvh] overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1rem)]" onClick={(event) => event.stopPropagation()}>
+          <DrawerHeader><DrawerTitle>{title}</DrawerTitle></DrawerHeader>
+          <div className="flex justify-center overflow-visible py-14">
+            <Folder items={papers} open onOpenChange={() => {}} onItemClick={(_item: unknown, index: number) => {
+              const selected = subfolders[index]
+              if (selected) { setOpen(false); onOpenFolder(selected.id) }
+            }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={shared ? "#7889b7" : "#3d8bff"} paperColor="#ffffff" theme={theme} />
+          </div>
+          <div className="flex flex-col px-4">
+            {subfolders.map((folder) => <Button key={folder.id} variant="ghost" className="min-h-11 justify-start" onClick={() => { setOpen(false); onOpenFolder(folder.id) }}>{folder.name}</Button>)}
+          </div>
+        </DrawerContent>
+      </Drawer>
+    </span>
+  )
+}
+
+/** Folder entries shared by the Folders screen and a folder's subfolders. */
+export function FolderRows({ folders, all, actions, tiles }: { folders: any[]; all: any[]; actions: FolderRowActions; tiles?: boolean }) {
+  const { resolvedTheme } = useTheme()
+  const childrenByParent = React.useMemo(() => {
+    const grouped = new Map<string, any[]>()
+    for (const folder of all) {
+      if (!folder.parentId) continue
+      const children = grouped.get(folder.parentId) ?? []
+      children.push(folder)
+      grouped.set(folder.parentId, children)
+    }
+    return grouped
+  }, [all])
   return folders.map((folder) => {
     const access = folderAccess(folder)
-    const children = all.filter((f) => f.parentId === folder.id).length
+    const subfolders = childrenByParent.get(folder.id) ?? EMPTY_FOLDERS
+    const children = subfolders.length
     const detail = access !== "OWNER"
       ? `Shared · ${roleLabel[access]}`
       : children ? `${children} ${children === 1 ? "subfolder" : "subfolders"}` : undefined
@@ -121,14 +228,27 @@ export function FolderRows({ folders, all, actions }: { folders: any[]; all: any
         icon={access === "OWNER" ? FolderSimple : UsersThree}
         title={folder.name}
         detail={detail}
+        artwork={tiles ? <FolderPreview title={folder.name} shared={access !== "OWNER"} theme={resolvedTheme === "dark" ? "dark" : "light"} subfolders={subfolders} onOpenFolder={actions.onOpenFolder} /> : undefined}
         onSelect={() => actions.onOpenFolder(folder.id)}
         badge={folder.pendingRequests > 0 && (
           <span title={`${folder.pendingRequests} access ${folder.pendingRequests === 1 ? "request" : "requests"}`} className="shrink-0 rounded-full bg-primary px-2 text-xs leading-5 font-semibold text-primary-foreground tabular-nums">
             {folder.pendingRequests}<span className="sr-only"> access requests</span>
           </span>
         )}
-        actions={
-          <RowMenu label={`Actions for ${folder.name}`}>
+        contextMenu={tiles ? (
+          access === "OWNER" ? (
+            <>
+              <ContextMenuItem onSelect={() => actions.onCreateSubfolder(folder.id)}><Plus />New subfolder</ContextMenuItem>
+              <ContextMenuItem onSelect={() => actions.onEditFolder(folder)}><PencilSimple />Rename or edit</ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem variant="destructive" onSelect={() => actions.onDeleteFolder(folder.id)}><Trash />Delete folder</ContextMenuItem>
+            </>
+          ) : (
+            <ContextMenuItem variant="destructive" onSelect={() => actions.onLeaveFolder(folder)}><SignOut />Leave folder</ContextMenuItem>
+          )
+        ) : undefined}
+        actions={(
+          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden" : undefined}>
             {access === "OWNER" ? (
               <>
                 <DropdownMenuGroup>
@@ -142,7 +262,7 @@ export function FolderRows({ folders, all, actions }: { folders: any[]; all: any
               <DropdownMenuItem variant="destructive" onSelect={() => actions.onLeaveFolder(folder)}><SignOut />Leave folder</DropdownMenuItem>
             )}
           </RowMenu>
-        }
+        )}
       />
     )
   })
@@ -166,12 +286,12 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
         <h1 className="text-xl font-semibold leading-7 tracking-tight sm:text-2xl">Folders</h1>
         <Button variant="outline" className="h-11" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
       </div>
-      <Section title="My folders">
-        {own.length ? <FolderRows folders={own} all={folders} actions={actions} /> : (
+      <Section title="My folders" tiles={own.length > 0}>
+        {own.length ? <FolderRows folders={own} all={folders} actions={actions} tiles /> : (
           <li className="px-4 py-6 text-center text-sm text-muted-foreground">No folders yet. Create one to group your links and notes.</li>
         )}
       </Section>
-      {shared.length > 0 && <Section title="Shared with me"><FolderRows folders={shared} all={folders} actions={actions} /></Section>}
+      {shared.length > 0 && <Section title="Shared with me" tiles><FolderRows folders={shared} all={folders} actions={actions} tiles /></Section>}
       {tags.length > 0 && (
         <Section title="Tags">
           {tags.map((tag) => (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { addTransitionType, startTransition, useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   defaultDisplayPreferences,
   loadDisplayPreferences,
@@ -9,6 +9,7 @@ import {
 import type { MobileTab } from "../components/mobile-bottom-nav"
 import { isBookmarkSort, type BookmarkSort } from "@/lib/bookmark-order"
 import { buildCabinetUrl, parseCabinetLocation, type CabinetFormat, type CabinetView } from "@/lib/cabinet-url"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
 function parseUrlFilters() {
   if (typeof window === "undefined") return {}
@@ -116,6 +117,8 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   // Single source of truth: URL is derived from state in one effect, so a click
   // that calls many setters (batched into one render) writes exactly one URL.
   const committedPath = useRef<string | null>(null)
+  const mobileScrollPositions = useRef(new Map<string, number>())
+  const pendingMobileScrollTarget = useRef<string | null>(null)
   useEffect(() => {
     const { path, url } = buildCabinetUrl({
       folderId: selectedFolderId,
@@ -133,6 +136,23 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
     // First render, popstate, and query-only refinements replace; navigation pushes.
     if (previousPath === null || previousPath === path) window.history.replaceState(window.history.state, "", url)
     else window.history.pushState(null, "", url)
+  }, [selectedFolderId, selectedTag, currentView, formatFilter, searchDebounced, sort, domain, addedAfter, addedBefore])
+
+  // Restore a screen's scroll position after its content has committed, before
+  // the browser paints the destination at the previous screen's scroll offset.
+  useIsomorphicLayoutEffect(() => {
+    const { url } = buildCabinetUrl({
+      folderId: selectedFolderId,
+      tag: selectedTag,
+      view: currentView,
+      format: formatFilter,
+      q: searchDebounced,
+      sort,
+      domain, addedAfter, addedBefore,
+    })
+    if (pendingMobileScrollTarget.current !== url) return
+    window.scrollTo(0, mobileScrollPositions.current.get(url) ?? 0)
+    pendingMobileScrollTarget.current = null
   }, [selectedFolderId, selectedTag, currentView, formatFilter, searchDebounced, sort, domain, addedAfter, addedBefore])
 
   const wasSearching = useRef(!!initialUrl.searchQuery)
@@ -198,18 +218,17 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   }, [])
 
   // Local storage preferences on mount
-  useEffect(() => {
-    const savedView = localStorage.getItem("cabinet_view_mode")
-    if (savedView === "list" || savedView === "moodboard") setPreferredViewMode(savedView)
-    const savedSort = localStorage.getItem("cabinet_sort")
-    if (isBookmarkSort(savedSort) && !initialUrl.sort && !initialUrl.searchQuery) {
-      setSortState(savedSort)
-    }
-
+  useIsomorphicLayoutEffect(() => {
     try {
+      const savedView = localStorage.getItem("cabinet_view_mode")
+      if (savedView === "list" || savedView === "moodboard") setPreferredViewMode(savedView)
+      const savedSort = localStorage.getItem("cabinet_sort")
+      if (isBookmarkSort(savedSort) && !initialUrl.sort && !initialUrl.searchQuery) {
+        setSortState(savedSort)
+      }
       setDisplayPreferences(loadDisplayPreferences(localStorage))
     } catch {
-      localStorage.removeItem("cabinet_display_preferences")
+      try { localStorage.removeItem("cabinet_display_preferences") } catch {}
       setDisplayPreferences(defaultDisplayPreferences)
     }
   }, [initialUrl.sort, initialUrl.searchQuery])
@@ -350,19 +369,34 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   /** Switches to one primary location and clears every filter that does not belong to it. */
   const showView = useCallback(
     (next: { folderId?: string; tag?: string; view?: CabinetView; format?: CabinetFormat } = {}) => {
-      setSelectedFolderIdState(next.folderId)
-      setSelectedTagState(next.tag)
-      setFilterFavoriteState(next.view === "favorites" ? true : undefined)
-      setFilterUnsorted(next.view === "unsorted")
-      setMobileScreen(next.view === "folders" || next.view === "more" ? next.view : null)
-      setFilterArchivedState(next.view === "archive" ? true : next.view === "trash" ? undefined : false)
-      setFilterBrokenState(next.view === "broken" ? true : undefined)
-      setFilterDuplicatesState(next.view === "duplicates" ? true : undefined)
-      setFilterTrashState(next.view === "trash" ? true : undefined)
-      setFilterTypeState(next.format === "notes" ? "NOTE" : next.format === "drawings" ? "DRAWING" : next.format === "links" ? "BOOKMARK" : undefined)
-      setFilterContentTypeState(next.format === "media" ? "VIDEO" : next.format === "documents" ? "PDF" : undefined)
+      const currentUrl = `${window.location.pathname}${window.location.search}`
+      mobileScrollPositions.current.set(currentUrl, window.scrollY)
+      const target = buildCabinetUrl({
+        folderId: next.folderId,
+        tag: next.tag,
+        view: next.view,
+        format: next.format,
+        q: searchDebounced,
+        sort,
+        domain, addedAfter, addedBefore,
+      }).url
+      pendingMobileScrollTarget.current = target === currentUrl ? null : target
+      startTransition(() => {
+        addTransitionType("cabinet-page")
+        setSelectedFolderIdState(next.folderId)
+        setSelectedTagState(next.tag)
+        setFilterFavoriteState(next.view === "favorites" ? true : undefined)
+        setFilterUnsorted(next.view === "unsorted")
+        setMobileScreen(next.view === "folders" || next.view === "more" ? next.view : null)
+        setFilterArchivedState(next.view === "archive" ? true : next.view === "trash" ? undefined : false)
+        setFilterBrokenState(next.view === "broken" ? true : undefined)
+        setFilterDuplicatesState(next.view === "duplicates" ? true : undefined)
+        setFilterTrashState(next.view === "trash" ? true : undefined)
+        setFilterTypeState(next.format === "notes" ? "NOTE" : next.format === "drawings" ? "DRAWING" : next.format === "links" ? "BOOKMARK" : undefined)
+        setFilterContentTypeState(next.format === "media" ? "VIDEO" : next.format === "documents" ? "PDF" : undefined)
+      })
     },
-    []
+    [searchDebounced, sort, domain, addedAfter, addedBefore]
   )
 
   const handleSelectMobileTab = useCallback(

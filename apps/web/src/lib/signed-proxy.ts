@@ -77,23 +77,30 @@ export function signProxyUrl(url: string, options: Options = {}): Promise<string
   return promise
 }
 
-function useSignedUrl(url: string | null | undefined, enabled: boolean, options: Options): string {
+function useSignedUrl(url: string | null | undefined, enabled: boolean, options: Options): string | null {
   const [signed, setSigned] = useState<{ url: string; src: string } | null>(null)
   const { shareToken, kind } = options
   useEffect(() => {
     if (!enabled || !url) return
     let active = true
-    signProxyUrl(url, { shareToken, kind }).then((src) => active && setSigned({ url, src }), () => {})
+    const settle = (src: string) => { if (active) setSigned({ url, src }) }
+    signProxyUrl(url, { shareToken, kind }).then(settle, () => settle(""))
     return () => { active = false }
   }, [enabled, url, shareToken, kind])
-  return signed && signed.url === url ? signed.src : ""
+  if (!enabled || !url) return ""
+  return signed?.url === url ? signed.src : null
 }
 
-/** Direct URL, signed proxy URL, or "" while signing or when it cannot be signed (never a broken link). */
-export function useProxiedImageUrl(imageUrl?: string | null, options: Options = {}): string {
+/** A usable URL, null while signing, or "" if no image is available. */
+export function useProxiedImageSource(imageUrl?: string | null, options: Options = {}): string | null {
   const direct = directImageUrl(imageUrl)
   const signed = useSignedUrl(imageUrl, direct === null, { ...options, kind: "image" })
   return direct ?? signed
+}
+
+/** Direct or signed proxy URL, or "" if neither is available yet. */
+export function useProxiedImageUrl(imageUrl?: string | null, options: Options = {}): string {
+  return useProxiedImageSource(imageUrl, options) ?? ""
 }
 
 /** Signed URL that serves a page the browser refuses to frame, or "" until signed. Pass null to skip. */

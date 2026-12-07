@@ -1,6 +1,8 @@
 import { closestCenter, pointerWithin, type CollisionDetection } from "@dnd-kit/core"
 import { arrayMove, type SortingStrategy } from "@dnd-kit/sortable"
 
+export const bookmarkTouchDragActivation = { delay: 1000, tolerance: 5 }
+
 // Masonry owns variable-height positioning; grid slot transforms would overlap cards.
 export const masonrySortingStrategy: SortingStrategy = () => null
 

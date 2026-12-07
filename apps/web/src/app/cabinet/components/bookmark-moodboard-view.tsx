@@ -3,7 +3,7 @@
 import React from "react"
 import { useDndContext } from "@dnd-kit/core"
 import { Masonry, MasonryItem } from "@/components/ui/masonry"
-import { bookmarkCollisionDetection, masonrySortingStrategy } from "@/lib/bookmark-sortable"
+import { bookmarkCollisionDetection, bookmarkTouchDragActivation, masonrySortingStrategy } from "@/lib/bookmark-sortable"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { type DisplayPreferences } from "./display-preferences"
@@ -60,7 +60,6 @@ interface BookmarkMoodboardViewProps {
 }
 
 const NO_SELECTION: string[] = []
-const TOUCH_DRAG_ACTIVATION = { distance: 8 }
 
 type GridCardProps = Omit<MoodboardCardProps, "onToggleSelect"> & { onToggleSelect: (id: string) => void }
 
@@ -175,7 +174,7 @@ export function BookmarkMoodboardView({
       orientation="mixed"
       strategy={masonrySortingStrategy}
       collisionDetection={bookmarkCollisionDetection}
-      touchActivationConstraint={TOUCH_DRAG_ACTIVATION}
+      touchActivationConstraint={bookmarkTouchDragActivation}
     >
       {content}
     </Sortable>

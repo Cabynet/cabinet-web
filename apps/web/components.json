@@ -23,6 +23,7 @@
   },
   "registries": {
     "@diceui": "https://diceui.com/r/radix-lyra/{name}.json",
-    "@editorcn": "https://editorcn.vercel.app/r/{name}.json"
+    "@editorcn": "https://editorcn.vercel.app/r/{name}.json",
+    "@react-bits": "https://reactbits.dev/r/{name}.json"
   }
 }

@@ -14,10 +14,11 @@ import { Star, PushPin, Archive, Trash, ArrowSquareOut, Copy, DotsThreeVertical,
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { toast } from "@/components/ui/sonner"
+import { WebsiteThumbnailFallback } from "@/components/website-thumbnail-fallback"
 import { highlightQuote, isDrawingBookmark, isImageBookmark, isNoteBookmark, isVideoBookmark, isPdfBookmark, itemAccess } from "@/lib/bookmark-kind"
 import { safeHttpUrl } from "@/lib/shared-collection"
 import { activateBookmark, bookmarkOriginalHref } from "@/lib/bookmark-click"
-import { useProxiedImageUrl } from "@/lib/signed-proxy"
+import { useProxiedImageSource } from "@/lib/signed-proxy"
 import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPreferences } from "./display-preferences"
 import { NoteContentPreview } from "./moodboard-note-preview"
 import { PdfPagePreview } from "./moodboard-pdf-preview"
@@ -195,12 +196,13 @@ export function MoodboardCard({
     return cleanHost || rawTitle || bookmark.url || "Untitled link"
   }, [titleDuplicatesHost, rawTitle, bookmark.url, cleanHost])
 
-  const faviconUrl = safeHttpUrl(bookmark.faviconUrl || "")?.href ||
-    (safeHttpUrl(bookmark.url || "") ? new URL("/favicon.ico", bookmark.url).href : "")
-  const faviconSrc = useProxiedImageUrl(preferences.showImage ? faviconUrl : null)
-  const fallbackIcon = preferences.showImage && faviconSrc ? (
-    <img key={faviconUrl} src={faviconSrc} alt="" width={24} height={24} loading="lazy" decoding="async" draggable={false}
-      className="size-6 shrink-0 object-contain" onError={(event) => { event.currentTarget.hidden = true }} />
+  const website = !inCabinet && bookmark.type !== "FILE" && !isPdf && !isImage && originalHref
+  const websiteFallback = (className?: string) => website && preferences.showImage ? (
+    <WebsiteThumbnailFallback
+      label={showWebsite ? siteLabel : undefined}
+      faviconUrl={safeHttpUrl(bookmark.faviconUrl || "")?.href ?? new URL("/favicon.ico", originalHref).href}
+      className={className}
+    />
   ) : null
 
   const rawImageUrl = bookmark.imageUrl || (bookmark.type === "FILE" && isImage ? bookmark.url : "") || ""
@@ -209,14 +211,16 @@ export function MoodboardCard({
     (bookmark.metadataStatus === "PENDING" ||
       bookmark.metadataStatus === "PROCESSING")
 
-  const proxiedImageUrl = useProxiedImageUrl(rawImageUrl)
+  const imageSource = useProxiedImageSource(rawImageUrl)
+  const isSigningImage = imageSource === null
+  const proxiedImageUrl = imageSource ?? ""
   const cachedImageSrc = queryClient.getQueryData<string>(["bookmark-image", rawImageUrl])
   const imageRef = React.useRef<HTMLImageElement>(null)
   const [imageRequested, setImageRequested] = React.useState(!!cachedImageSrc)
   const [currentSrc, setCurrentSrc] = React.useState<string>(cachedImageSrc || proxiedImageUrl)
   const [imageStatus, setImageStatus] = React.useState<
     "loading" | "ready" | "error"
-  >(cachedImageSrc ? "ready" : rawImageUrl || isPendingEnrichment ? "loading" : "error")
+  >(cachedImageSrc ? "ready" : proxiedImageUrl || isSigningImage || isPendingEnrichment ? "loading" : "error")
   const [pdfAspectRatio, setPdfAspectRatio] = React.useState(16 / 10)
   const showMetaHost = showWebsite && !!hostname && (imageStatus !== "error" || !preferences.showImage)
   const showMetaDate = preferences.showDate && !!bookmark.createdAt
@@ -229,8 +233,8 @@ export function MoodboardCard({
     const image = imageRef.current
     const ready = !!cached || (image?.getAttribute("src") === nextSrc && image.complete && image.naturalWidth > 0)
     setImageRequested(ready)
-    setImageStatus(ready ? "ready" : rawImageUrl || isPendingEnrichment ? "loading" : "error")
-  }, [rawImageUrl, proxiedImageUrl, isPendingEnrichment, queryClient])
+    setImageStatus(ready ? "ready" : nextSrc || isSigningImage || isPendingEnrichment ? "loading" : "error")
+  }, [rawImageUrl, proxiedImageUrl, isSigningImage, isPendingEnrichment, queryClient])
 
   React.useEffect(() => {
     const image = imageRef.current
@@ -637,11 +641,8 @@ export function MoodboardCard({
                     </span>
                   )}
                 </>
-              ) : (
-                <span className="flex min-h-44 flex-col justify-between gap-3 p-6">
-                  {fallbackIcon}
-                  {showWebsite && (!titleDuplicatesHost || typeOnlyHeadline !== siteLabel) && <span className="truncate font-serif text-base text-muted-foreground">{siteLabel}</span>}
-                </span>
+              ) : websiteFallback() ?? (
+                <span className="block min-h-44" />
               )}
             </a>
           )}
@@ -729,7 +730,7 @@ export function MoodboardCard({
             <>
               {imageStatus === "loading" && <ThumbnailSkeleton pending={isPendingEnrichment} className="aspect-[16/10]" />}
 
-              {currentSrc && (
+              {currentSrc && imageStatus !== "error" && (
                 <img
                   ref={imageRef}
                   draggable={false}
@@ -747,12 +748,7 @@ export function MoodboardCard({
                 />
               )}
 
-              {imageStatus === "error" && (
-                <div className={cn("flex min-h-12 w-full items-center gap-2 bg-muted/50 px-4 py-2", mobileActions && "max-md:pr-12")}>
-                  {fallbackIcon}
-                  {showWebsite && <span className="truncate text-sm text-muted-foreground">{cleanHost}</span>}
-                </div>
-              )}
+              {imageStatus === "error" && websiteFallback("aspect-[16/10]")}
             </>
           </a>
         ) : null}
