@@ -1,5 +1,6 @@
 "use client"
 
+import { flushSync } from "react-dom"
 import React from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -162,8 +163,8 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
   const [drawer, setDrawer] = React.useState<"open" | "closed" | "navigating">("closed")
   const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
   const openSubfolder = (id: string) => {
-    // Remove the drawer immediately when leaving this screen, including its exit overlay.
-    setDrawer("navigating")
+    // Commit the dismissal before switching views so Back cannot restore an open drawer.
+    flushSync(() => setDrawer("navigating"))
     onOpenFolder(id)
   }
   return (
@@ -191,7 +192,9 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
       <span aria-hidden="true" dir="auto" className="line-clamp-2 w-full text-center text-sm font-medium leading-5 text-foreground [overflow-wrap:anywhere]">{title}</span>
       {/* Portal clicks still bubble through React to the folder button. */}
       <span className="contents" onClick={(event) => event.stopPropagation()}>
-        {drawer !== "navigating" && <Drawer open={drawer === "open"} onOpenChange={(open) => setDrawer(open ? "open" : "closed")}>
+        {drawer !== "navigating" && <Drawer open={drawer === "open"} onOpenChange={(open) => {
+          if (!open) setDrawer((current) => current === "open" ? "closed" : current)
+        }}>
           <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             <DrawerHeader className="shrink-0">
               <DrawerTitle>{title}</DrawerTitle>
