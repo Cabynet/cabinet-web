@@ -1,3 +1,6 @@
+import type { CabinetFolder } from "@/lib/api-model"
+import type { TagDto } from "@cabinet/api-client"
+import type { UserSession } from "@/lib/auth-client"
 import React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -51,7 +54,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 interface SidebarFiltersProps {
-  user?: any
+  user?: UserSession["user"] | null
   onLogout?: () => void
   selectedFolderId?: string
   onSelectFolder: (id: string | undefined) => void
@@ -63,12 +66,12 @@ interface SidebarFiltersProps {
   onSelectUnsorted?: (unsorted: boolean) => void
   filterArchived?: boolean
   onSelectArchived: (arch: boolean | undefined) => void
-  folders: any[]
-  tags: any[]
+  folders: CabinetFolder[]
+  tags: TagDto[]
   onDeleteTag: (id: string) => void
   onCreateTag?: (name: string) => Promise<void>
   setIsFolderModalOpen: (open: boolean) => void
-  onEditFolder: (folder: any) => void
+  onEditFolder: (folder: CabinetFolder) => void
   onDeleteFolder: (id: string) => void
   onCreateSubfolder?: (parentId: string) => void
   filterBroken?: boolean
@@ -79,11 +82,11 @@ interface SidebarFiltersProps {
   onSelectTrash?: (trash: boolean | undefined) => void
   onSelectType?: (type: "BOOKMARK" | "NOTE" | "DRAWING" | undefined) => void
   onSelectContentType?: (type: string | undefined) => void
-  healthSummary?: any
+  healthSummary?: { trash?: number }
   resetFolderForm: () => void
   onItemSelect?: () => void
   onDropBookmarkToFolder?: (folderId: string, bookmarkIds: string[]) => void
-  onLeaveFolder?: (folder: any) => void
+  onLeaveFolder?: (folder: CabinetFolder) => void
 }
 
 function WorkspaceSidebarGroup({ title, action, children, menu = false }: { title: string; action?: React.ReactNode; children: React.ReactNode; menu?: boolean }) {

@@ -181,7 +181,7 @@ export function useBookmarksControllerGetDuplicates(options?: Parameters<typeof 
 export type BookmarkQuery = {
   limit?: number; folderId?: string; tag?: string; domain?: string; isArchived?: boolean; isFavorite?: boolean
   cursor?: string; search?: string; type?: string; trash?: boolean; isTrash?: boolean; status?: string
-  contentType?: string; sort?: string; addedAfter?: string; addedBefore?: string; summary?: boolean
+  unsorted?: boolean; contentType?: string; sort?: string; addedAfter?: string; addedBefore?: string; summary?: boolean
 }
 
 export function useBookmarksControllerFindAll(params?: BookmarkQuery, options?: { query?: Partial<UseQueryOptions<BookmarkListResponse>> }) {
@@ -197,6 +197,7 @@ function mapBookmarkParams(params?: BookmarkQuery): ListBookmarksParams | undefi
   return {
     limit: params.limit,
     folderId: params.folderId,
+    unsorted: params.unsorted,
     tag: params.tag,
     domain: params.domain,
     isArchived: params.isArchived,

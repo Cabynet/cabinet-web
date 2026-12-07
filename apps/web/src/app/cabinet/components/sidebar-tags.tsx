@@ -1,5 +1,6 @@
 "use client"
 
+import type { TagDto } from "@cabinet/api-client"
 import React from "react"
 import Link from "next/link"
 import { Gear, MagnifyingGlass, PencilSimple, Plus, Hash as TagIcon, Trash } from "@phosphor-icons/react"
@@ -20,7 +21,7 @@ import { SidebarItemActionsButton } from "./sidebar-item-actions"
 import { SIDEBAR_TAG_LIMIT, visibleSidebarTags } from "@/lib/tag-list"
 
 interface SidebarTagsProps {
-  tags: any[]
+  tags: TagDto[]
   selectedTag?: string
   onSelectTag: (tag: string | undefined) => void
   onCreateTag: () => void
@@ -31,7 +32,7 @@ interface SidebarTagsProps {
 export function SidebarTags({ tags, selectedTag, onSelectTag, onCreateTag, onDeleteTag, onItemSelect }: SidebarTagsProps) {
   const confirm = useConfirm()
   const { isMobile } = useSidebar()
-  const [tagToRename, setTagToRename] = React.useState<any | null>(null)
+  const [tagToRename, setTagToRename] = React.useState<TagDto | null>(null)
   const [allOpen, setAllOpen] = React.useState(false)
 
   const select = (name: string) => {
@@ -39,7 +40,7 @@ export function SidebarTags({ tags, selectedTag, onSelectTag, onCreateTag, onDel
     onItemSelect?.()
   }
 
-  const confirmDelete = async (tag: any) => {
+  const confirmDelete = async (tag: TagDto) => {
     const count = tag.bookmarkCount ?? 0
     const confirmed = await confirm({
       title: `Delete #${tag.name}?`,
@@ -66,7 +67,7 @@ export function SidebarTags({ tags, selectedTag, onSelectTag, onCreateTag, onDel
           {tags.length === 0 ? (
             <span className="px-2 text-xs text-muted-foreground">No tags yet</span>
           ) : (
-            visible.map((tag: any) => {
+            visible.map((tag: TagDto) => {
               const isSelected = selectedTag === tag.name
               return (
                 <SidebarMenuItem key={tag.id}>
@@ -121,7 +122,7 @@ export function SidebarTags({ tags, selectedTag, onSelectTag, onCreateTag, onDel
                     <CommandInput placeholder="Search tags…" aria-label="Search tags" />
                     <CommandList className="max-h-72">
                       <CommandEmpty>No matching tags.</CommandEmpty>
-                      {tags.map((tag: any) => (
+                      {tags.map((tag: TagDto) => (
                         <CommandItem
                           key={tag.id}
                           value={tag.name}

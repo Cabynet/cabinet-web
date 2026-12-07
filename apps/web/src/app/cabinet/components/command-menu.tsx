@@ -1,5 +1,7 @@
 "use client"
 
+import type { Bookmark, CabinetFolder } from "@/lib/api-model"
+import type { TagDto } from "@cabinet/api-client"
 import * as React from "react"
 import { MagnifyingGlass, FolderSimple, Hash as Tag, Plus, Scribble, Star, Archive, Trash, VideoCamera, FileText, ArrowsClockwise, SidebarSimple } from "@phosphor-icons/react"
 import { CommandDialog, CommandInput, CommandList, CommandGroup, CommandItem, CommandShortcut, CommandSeparator } from "@/components/ui/command"
@@ -13,9 +15,9 @@ interface CommandMenuProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   searchOnly?: boolean
-  folders: any[]
-  tags: any[]
-  bookmarks: any[]
+  folders: CabinetFolder[]
+  tags: TagDto[]
+  bookmarks: Bookmark[]
   onSelectFolder: (id: string | undefined) => void
   onSelectTag: (name: string | undefined) => void
   onFilterFavorite: () => void
@@ -25,7 +27,7 @@ interface CommandMenuProps {
   onFilterNotes: () => void
   onShowAll: () => void
   /** Opens a saved item the same way clicking its card does. */
-  onOpenBookmark: (bookmark: any) => void
+  onOpenBookmark: (bookmark: Bookmark) => void
   onOpenAddBookmark: () => void
   onOpenAddFolder: () => void
   onScanHealth: () => void

@@ -69,7 +69,7 @@ import { useCabinetShortcuts } from "./hooks/use-cabinet-shortcuts"
 
 export const dynamic = "force-dynamic"
 
-import { bookmarkFromApi } from "@/lib/api-model"
+import { bookmarkFromApi, type Bookmark } from "@/lib/api-model"
 function normalizeBookmark(item: Parameters<typeof bookmarkFromApi>[0]) {
   return { ...bookmarkFromApi(item), isSummary: true }
 }
@@ -169,14 +169,14 @@ function CabinetWorkspace() {
   } = useCabinetFilters(folders)
 
   const bookmarkTagFilter = selectedTag
-    ? tags.find((tag: any) => tag.name === selectedTag || tag.slug === selectedTag)?.id ?? selectedTag
+    ? tags.find((tag) => tag.name === selectedTag || tag.slug === selectedTag)?.id ?? selectedTag
     : undefined
 
   const selectedFolder = folders.find(
-    (folder: any) => folder.id === selectedFolderId
+    (folder) => folder.id === selectedFolderId
   )
   // Folders shared as view only cannot receive new or moved items.
-  const writableFolders = folders.filter((folder: any) => canAddToFolder(folder))
+  const writableFolders = folders.filter((folder) => canAddToFolder(folder))
   const canAddHere = canAddToFolder(selectedFolder)
   const addTargetFolderId = canAddHere ? selectedFolderId : undefined
 
@@ -193,7 +193,7 @@ function CabinetWorkspace() {
     setIsCommandMenuOpen(nextOpen)
   }, [])
   const [isBulkSheetOpen, setIsBulkSheetOpen] = useState(false)
-  const [previewBookmark, setPreviewBookmark] = useState<any | null>(null)
+  const [previewBookmark, setPreviewBookmark] = useState<Bookmark | null>(null)
 
   // Mutations
   const createFolderMutation = useFoldersControllerCreate()
@@ -290,7 +290,7 @@ function CabinetWorkspace() {
       isTrash: filterTrash,
       tag: filterTrash ? undefined : bookmarkTagFilter,
       type: filterTrash ? undefined : filterType,
-      contentType: filterTrash ? undefined : (filterContentType as any),
+      contentType: filterTrash ? undefined : filterContentType,
       search: searchDebounced || undefined,
       domain: domain || undefined,
       addedAfter: addedAfter || undefined,
@@ -299,7 +299,7 @@ function CabinetWorkspace() {
       summary: true,
       sort,
       status: filterBroken ? "BROKEN" : undefined,
-    } as any,
+    },
     {
       query: {
         enabled: !isMeLoading && !!user,
@@ -307,7 +307,7 @@ function CabinetWorkspace() {
         // Enrichment uses the lightweight previews endpoint instead of refetching every page.
         refetchInterval: () =>
           selectedFolderId && !filterTrash && !reorderMutation.isPending && !isRateLimited() ? 15000 : false,
-        getNextPageParam: (lastPage: any) =>
+        getNextPageParam: (lastPage) =>
           lastPage?.nextCursor ?? undefined,
       },
     }
@@ -347,11 +347,11 @@ function CabinetWorkspace() {
 
   const bookmarks = React.useMemo(() => {
     const folderById = new Map(folders.map((folder) => [folder.id, folder]))
-    const unique = new Map<string, any>()
+    const unique = new Map<string, Bookmark>()
     for (const page of bookmarksInfiniteData?.pages ?? []) {
-      for (const item of (page as any)?.items ?? []) unique.set(item.id, normalizeBookmark(item))
+      for (const item of page?.items ?? []) unique.set(item.id, normalizeBookmark(item))
     }
-    return Array.from(unique.values(), (item) => ({ ...item, folder: folderById.get(item.folderId) ?? null }))
+    return Array.from(unique.values(), (item) => ({ ...item, folder: (item.folderId ? folderById.get(item.folderId) : undefined) ?? null }))
   }, [bookmarksInfiniteData, folders])
 
   const [optimisticOrder, setOptimisticOrder] = React.useState<string[] | null>(
@@ -366,7 +366,7 @@ function CabinetWorkspace() {
   }, [bookmarksInfiniteData])
 
   const handleReorder = React.useCallback(
-    (newOrder: any[]) => {
+    (newOrder: Bookmark[]) => {
       if (sort !== "custom" || filterTrash) return
       const newIds = newOrder.filter((b) => !b.isPinned).map((b) => b.id)
       setOptimisticOrder(newOrder.map((b) => b.id))
@@ -391,11 +391,12 @@ function CabinetWorkspace() {
 
   const filteredBookmarks = React.useMemo(() => {
     if (sort !== "custom" || !optimisticOrder || optimisticOrder.length === 0) return bookmarks
-    const itemMap = new Map(bookmarks.map((b: any) => [b.id, b]))
-    const ordered: any[] = []
+    const itemMap = new Map(bookmarks.map((b) => [b.id, b]))
+    const ordered: Bookmark[] = []
     optimisticOrder.forEach((id) => {
-      if (itemMap.has(id)) {
-        ordered.push(itemMap.get(id))
+      const item = itemMap.get(id)
+      if (item) {
+        ordered.push(item)
         itemMap.delete(id)
       }
     })
@@ -474,8 +475,8 @@ function CabinetWorkspace() {
     selectedBookmarkIds,
     setSelectedBookmarkIds,
     getBookmark: (id) =>
-      bookmarks.find((item: any) => item.id === id) ??
-      duplicateGroups.flatMap((group: any) => group.bookmarks).find((item: any) => item.id === id),
+      bookmarks.find((item) => item.id === id) ??
+      duplicateGroups.flatMap((group: { bookmarks: Bookmark[] }) => group.bookmarks).find((item: Bookmark) => item.id === id),
   })
 
   const addTagsToSelection = async (names: string[]) => {
@@ -523,7 +524,7 @@ function CabinetWorkspace() {
 
   const handleDeleteTag = async (id: string) => {
     try {
-      const tagToDelete = tags.find((t: any) => t.id === id)
+      const tagToDelete = tags.find((t) => t.id === id)
       await removeTagMutation.mutateAsync({ id })
       await Promise.all([invalidateTags(), invalidateBookmarks()])
       toast.success(tagToDelete ? `Deleted #${tagToDelete.name}` : "Tag deleted")
@@ -564,7 +565,7 @@ function CabinetWorkspace() {
   const isAllSelected =
     !hasNextPage &&
     filteredBookmarks.length > 0 &&
-    filteredBookmarks.every((b: any) => b.canEdit === false || selectedBookmarkIds.includes(b.id))
+    filteredBookmarks.every((b) => b.canEdit === false || selectedBookmarkIds.includes(b.id))
 
   const handleSelectAll = async () => {
     if (isAllSelected) {
@@ -585,10 +586,10 @@ function CabinetWorkspace() {
         const loadedBookmarks = Array.from(
           new Map(
             allPages
-              .flatMap((page: any) => {
+              .flatMap((page) => {
                 return (page?.items ?? []).map(normalizeBookmark)
               })
-              .map((b: any) => [b.id, b])
+              .map((b) => [b.id, b])
           ).values()
         )
         currentBookmarks = loadedBookmarks
@@ -598,12 +599,12 @@ function CabinetWorkspace() {
       }
     }
 
-    const allIds = currentBookmarks.filter((b: any) => b.canEdit !== false).map((b: any) => b.id)
+    const allIds = currentBookmarks.filter((b) => b.canEdit !== false).map((b) => b.id)
     setSelectedBookmarkIds(allIds)
   }
 
   const handleDropBookmarkToFolder = (folderId: string, bookmarkIds: string[]) => {
-    const targetFolder = folders.find((f: any) => f.id === folderId)
+    const targetFolder = folders.find((f) => f.id === folderId)
     if (!canAddToFolder(targetFolder)) {
       toast.error(`You can only view "${targetFolder?.name ?? "this folder"}"`)
       return
@@ -612,7 +613,7 @@ function CabinetWorkspace() {
   }
 
   // Cards can always be dragged onto a folder; reordering needs the custom, unfiltered order.
-  const canReorder = sort === "custom" && !searchDebounced && !domain && !addedAfter && !addedBefore && !filterTrash && !bookmarks.some((item: any) => item.canEdit === false)
+  const canReorder = sort === "custom" && !searchDebounced && !domain && !addedAfter && !addedBefore && !filterTrash && !bookmarks.some((item) => item.canEdit === false)
 
   // Phone screens: Folders and More are pages, and the views under them get a ← back to them.
   const folderRowActions: FolderRowActions = {
@@ -622,15 +623,15 @@ function CabinetWorkspace() {
     onCreateSubfolder: handleCreateSubfolder,
     onLeaveFolder: handleLeaveFolder,
   }
-  const subfolders = selectedFolderId ? folders.filter((folder: any) => folder.parentId === selectedFolderId) : []
-  const parentFolder = selectedFolder?.parentId ? folders.find((folder: any) => folder.id === selectedFolder.parentId) : undefined
+  const subfolders = selectedFolderId ? folders.filter((folder) => folder.parentId === selectedFolderId) : []
+  const parentFolder = selectedFolder?.parentId ? folders.find((folder) => folder.id === selectedFolder.parentId) : undefined
   const mobileBack = !isMobile ? undefined
     : parentFolder ? { label: `Back to ${parentFolder.name}`, onClick: () => showView({ folderId: parentFolder.id }) }
     : selectedFolderId || selectedTag ? { label: "Back to Folders", onClick: () => showView({ view: "folders" }) }
     : filterFavorite || filterUnsorted || filterArchived || filterTrash || filterBroken || filterDuplicates ? { label: "Back to More", onClick: () => showView({ view: "more" }) }
     : undefined
 
-  const handleOpenFromCommandMenu = (bookmark: any) => {
+  const handleOpenFromCommandMenu = (bookmark: Bookmark) => {
     const path = editorPath(bookmark)
     if (path) router.push(path)
     else if (bookmark.url) setPreviewBookmark(bookmark)
@@ -840,7 +841,7 @@ function CabinetWorkspace() {
                   void (filterDuplicates ? refetchDuplicates() : refetchBookmarks())
                 }}
                 totalBookmarks={
-                  (bookmarksInfiniteData as any)?.pages?.[0]?.totalCount
+                  bookmarksInfiniteData?.pages?.[0]?.totalCount
                 }
                 selectedFolderId={selectedFolderId}
                 selectedTag={selectedTag}

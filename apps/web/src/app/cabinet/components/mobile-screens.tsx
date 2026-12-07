@@ -1,6 +1,8 @@
 "use client"
 
+import type { CabinetFolder } from "@/lib/api-model"
 import { flushSync } from "react-dom"
+import type { TagDto } from "@cabinet/api-client"
 import React from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -50,8 +52,9 @@ import { cn } from "@/lib/utils"
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 
 const roleLabel = { VIEWER: "Viewer", CONTRIBUTOR: "Contributor", EDITOR: "Editor" } as const
-const EMPTY_FOLDERS: any[] = []
-const Folder = dynamic(() => import("@/components/Folder") as Promise<{ default: React.ComponentType<any> }>, {
+const EMPTY_FOLDERS: CabinetFolder[] = []
+type FolderProps = Partial<React.ComponentProps<typeof import("@/components/Folder").default>>
+const Folder = dynamic<FolderProps>(() => import("@/components/Folder").then(({ default: Component }) => Component as React.ComponentType<FolderProps>), {
   ssr: false,
   loading: () => <span aria-hidden="true" className="block h-28 w-32 rounded-xl bg-muted" />,
 })
@@ -152,14 +155,14 @@ function RowMenu({ label, children, className }: { label: string; children: Reac
 
 export interface FolderRowActions {
   onOpenFolder: (id: string) => void
-  onEditFolder: (folder: any) => void
+  onEditFolder: (folder: CabinetFolder) => void
   onDeleteFolder: (id: string) => void
   onCreateSubfolder: (parentId: string) => void
-  onLeaveFolder: (folder: any) => void
+  onLeaveFolder: (folder: CabinetFolder) => void
 }
 
 /** React Bits folder animation; navigation and accessible name stay on the card. */
-function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { title: string; shared: boolean; theme: "light" | "dark"; subfolders: any[]; onOpenFolder: (id: string) => void }) {
+function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { title: string; shared: boolean; theme: "light" | "dark"; subfolders: CabinetFolder[]; onOpenFolder: (id: string) => void }) {
   const [drawer, setDrawer] = React.useState<"open" | "closed" | "navigating">("closed")
   const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
   const openSubfolder = (id: string) => {
@@ -219,10 +222,10 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
 }
 
 /** Folder entries shared by the Folders screen and a folder's subfolders. */
-export function FolderRows({ folders, all, actions, tiles }: { folders: any[]; all: any[]; actions: FolderRowActions; tiles?: boolean }) {
+export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetFolder[]; all: CabinetFolder[]; actions: FolderRowActions; tiles?: boolean }) {
   const { resolvedTheme } = useTheme()
   const childrenByParent = React.useMemo(() => {
-    const grouped = new Map<string, any[]>()
+    const grouped = new Map<string, CabinetFolder[]>()
     for (const folder of all) {
       if (!folder.parentId) continue
       const children = grouped.get(folder.parentId) ?? []
@@ -246,7 +249,7 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: any[]; a
         detail={detail}
         artwork={tiles ? <FolderPreview title={folder.name} shared={access !== "OWNER"} theme={resolvedTheme === "dark" ? "dark" : "light"} subfolders={subfolders} onOpenFolder={actions.onOpenFolder} /> : undefined}
         onSelect={() => actions.onOpenFolder(folder.id)}
-        badge={folder.pendingRequests > 0 && (
+        badge={(folder.pendingRequests ?? 0) > 0 && (
           <span title={`${folder.pendingRequests} access ${folder.pendingRequests === 1 ? "request" : "requests"}`} className="shrink-0 rounded-full bg-primary px-2 text-xs leading-5 font-semibold text-primary-foreground tabular-nums">
             {folder.pendingRequests}<span className="sr-only"> access requests</span>
           </span>
@@ -286,14 +289,14 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: any[]; a
 
 /** The phone's Folders tab: a full screen like Google Drive's Files, not a side sheet. */
 export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTag, onDeleteTag }: {
-  folders: any[]
-  tags: any[]
+  folders: CabinetFolder[]
+  tags: TagDto[]
   actions: FolderRowActions
   onCreateFolder: () => void
   onOpenTag: (name: string) => void
   onDeleteTag: (id: string) => void
 }) {
-  const [tagToRename, setTagToRename] = React.useState<any | null>(null)
+  const [tagToRename, setTagToRename] = React.useState<TagDto | null>(null)
   const own = folders.filter((f) => folderAccess(f) === "OWNER" && !f.parentId)
   const shared = folders.filter((f) => folderAccess(f) !== "OWNER")
   return (

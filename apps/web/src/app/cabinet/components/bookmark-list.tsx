@@ -1,4 +1,4 @@
-import type { Bookmark } from "@/lib/api-model"
+import type { Bookmark, CabinetFolder } from "@/lib/api-model"
 import React from "react"
 import dynamic from "next/dynamic"
 import { useQuery } from "@tanstack/react-query"
@@ -62,7 +62,7 @@ interface BookmarkListProps {
   selectedTag?: string
   filterFavorite?: boolean
   filterArchived?: boolean
-  folders: any[]
+  folders: CabinetFolder[]
   viewMode: "list" | "moodboard"
   listSelectionMode?: boolean
   selectedBookmarkIds: string[]
@@ -88,7 +88,7 @@ interface BookmarkListProps {
   onFormatFilterChange?: (format: CabinetFormat) => void
   isBrokenView?: boolean
   /** Lets the page open a preview from outside the list, such as the command menu. */
-  previewBookmark?: any | null
+  previewBookmark?: Bookmark | null
   onPreviewBookmarkChange?: React.Dispatch<React.SetStateAction<Bookmark | null>>
 }
 
@@ -153,7 +153,10 @@ export function BookmarkList({
     queryKey: ["bookmark-details", previewBookmark?.id],
     enabled: !!previewBookmark?.isSummary && !!onUpdateBookmark && (showPreviewDetails || isMobilePreview),
     gcTime: 0,
-    queryFn: ({ signal }) => getBookmark(previewBookmark.id, signal),
+    queryFn: ({ signal }) => {
+      if (!previewBookmark) throw new Error("No bookmark selected")
+      return getBookmark(previewBookmark.id, signal)
+    },
   })
   const livePreview = bookmarks.find((item) => item.id === previewBookmark?.id) || previewBookmark
   const fullPreview = previewBookmark?.isSummary ? previewDetails.data : previewBookmark
@@ -223,7 +226,7 @@ export function BookmarkList({
     }
     if (selectedFolderId) {
       const folderName = folders.find(
-        (f: any) => f.id === selectedFolderId
+        (f) => f.id === selectedFolderId
       )?.name
       return folderName || "Loading..."
     }
@@ -619,10 +622,10 @@ export function BookmarkList({
         </div>
       )}
 
-      {previewBookmark && (
+      {previewBookmark?.url && (
         <BookmarkWebview
           key={previewBookmark.id}
-          bookmark={bookmarks.find((item) => item.id === previewBookmark.id) || previewBookmark}
+          bookmark={{ ...previewBookmark, ...livePreview, url: livePreview?.url ?? previewBookmark.url }}
           onClose={() => void navigatePreview(null)}
           showDetails={showPreviewDetails}
           onToggleDetails={() => { if (showPreviewDetails) void closeDetails(); else setShowPreviewDetails(true) }}

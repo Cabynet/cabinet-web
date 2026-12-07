@@ -1,5 +1,8 @@
 "use client"
 
+import type { Bookmark, CabinetFolder } from "@/lib/api-model"
+import type { TagDto } from "@cabinet/api-client"
+import type { useCabinetForms } from "../hooks/use-cabinet-forms"
 import React, { useState } from "react"
 import {
   Dialog,
@@ -28,10 +31,10 @@ import { itemAccess } from "@/lib/bookmark-kind"
 interface BookmarkDialogProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  bookmarkToEdit: any | null
-  bookmarkForm: any
-  folders: any[]
-  tags?: any[]
+  bookmarkToEdit: Bookmark | null
+  bookmarkForm: ReturnType<typeof useCabinetForms>["bookmarkForm"]
+  folders: CabinetFolder[]
+  tags?: TagDto[]
   onClose: () => void
 }
 
@@ -114,77 +117,69 @@ export function BookmarkDialog({
           className="flex flex-col gap-4"
         >
           <FieldGroup>
-            <bookmarkForm.Subscribe
-              selector={(state: any) => state.values.type}
-              children={(currentType: string) => {
-                if (currentType === "NOTE") return null
+            <bookmarkForm.Field
+              name="url"
+              children={(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid
                 return (
-                  <bookmarkForm.Field
-                    name="url"
-                    children={(field: any) => {
-                      const isInvalid =
-                        field.state.meta.isTouched && !field.state.meta.isValid
-                      return (
-                        <Field data-invalid={isInvalid}>
-                          <FieldLabel htmlFor={field.name}>URL</FieldLabel>
-                          <div className="flex flex-col gap-2 sm:flex-row">
-                            <Input
-                              id={field.name}
-                              name={field.name}
-                              value={field.state.value}
-                              onBlur={field.handleBlur}
-                              onChange={(e) => field.handleChange(e.target.value)}
-                              aria-invalid={isInvalid}
-                              placeholder="Paste a link"
-                              type="url"
-                              className="flex-1"
-                            />
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handlePasteFromClipboard}
-                                className="flex h-11 flex-1 items-center justify-center gap-1 rounded-md border border-border px-2.5 text-sm font-medium hover:bg-muted sm:h-9 sm:flex-initial"
-                                title="Paste from clipboard and auto-fill"
-                              >
-                                <ClipboardText className="size-3.5" />
-                                Paste
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={!field.state.value || isScraping}
-                                title={field.state.value ? "Fetch the title and description now" : "Enter a link first"}
-                                onClick={() => { setDetailsOpen(true); void handleScrape(field.state.value) }}
-                                className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted sm:h-9 sm:flex-initial"
-                              >
-                                {isScraping ? (
-                                  <>
-                                    <Spinner className="size-3.5" />
-                                    Fetching…
-                                  </>
-                                ) : (
-                                  <>
-                                    <Sparkle className="size-3.5" />
-                                    Auto-fill
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-                          </div>
-                          {!bookmarkToEdit && <FieldDescription>Details are fetched automatically when you save. Use Auto-fill to review them first.</FieldDescription>}
-                          <DuplicateBookmarkNotice url={field.state.value} excludeId={bookmarkToEdit?.id} />
-                          {isInvalid && (
-                            <FieldError
-                              errors={field.state.meta.errors.map((err: any) =>
-                                typeof err === "string" ? { message: err } : err
-                              )}
-                            />
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>URL</FieldLabel>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        id={field.name}
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                        placeholder="Paste a link"
+                        type="url"
+                        className="flex-1"
+                      />
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handlePasteFromClipboard}
+                          className="flex h-11 flex-1 items-center justify-center gap-1 rounded-md border border-border px-2.5 text-sm font-medium hover:bg-muted sm:h-9 sm:flex-initial"
+                          title="Paste from clipboard and auto-fill"
+                        >
+                          <ClipboardText className="size-3.5" />
+                          Paste
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={!field.state.value || isScraping}
+                          title={field.state.value ? "Fetch the title and description now" : "Enter a link first"}
+                          onClick={() => { setDetailsOpen(true); void handleScrape(field.state.value) }}
+                          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted sm:h-9 sm:flex-initial"
+                        >
+                          {isScraping ? (
+                            <>
+                              <Spinner className="size-3.5" />
+                              Fetching…
+                            </>
+                          ) : (
+                            <>
+                              <Sparkle className="size-3.5" />
+                              Auto-fill
+                            </>
                           )}
-                        </Field>
-                      )
-                    }}
-                  />
+                        </Button>
+                      </div>
+                    </div>
+                    {!bookmarkToEdit && <FieldDescription>Details are fetched automatically when you save. Use Auto-fill to review them first.</FieldDescription>}
+                    <DuplicateBookmarkNotice url={field.state.value} excludeId={bookmarkToEdit?.id} />
+                    {isInvalid && (
+                      <FieldError
+                        errors={field.state.meta.errors.map((err) =>
+                          typeof err === "string" ? { message: err } : err
+                        )}
+                      />
+                    )}
+                  </Field>
                 )
               }}
             />
@@ -192,7 +187,7 @@ export function BookmarkDialog({
             {!limited && folders.length > 0 && (
               <bookmarkForm.Field
                 name="folderId"
-                children={(field: any) => {
+                children={(field) => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid
                   return (
@@ -201,7 +196,7 @@ export function BookmarkDialog({
                       <FolderPicker id={field.name} folders={folders} value={field.state.value || ""} onChange={field.handleChange} invalid={isInvalid} />
                       {isInvalid && (
                         <FieldError
-                          errors={field.state.meta.errors.map((err: any) =>
+                          errors={field.state.meta.errors.map((err) =>
                             typeof err === "string" ? { message: err } : err
                           )}
                         />
@@ -212,13 +207,13 @@ export function BookmarkDialog({
               />
             )}
 
-            <bookmarkForm.Subscribe
-              selector={(state: any) => !!(state.values.title || state.values.description || state.values.tags?.length)}
+            <bookmarkForm.Subscribe<boolean>
+              selector={(state) => !!(state.values.title || state.values.description || state.values.tags?.length)}
               children={(hasDetails: boolean) => (bookmarkToEdit || detailsOpen || hasDetails) ? (
                 <div className="flex flex-col gap-4">
                   <bookmarkForm.Field
                     name="title"
-                    children={(field: any) => {
+                    children={(field) => {
                       const isInvalid =
                         field.state.meta.isTouched && !field.state.meta.isValid
                       return (
@@ -235,7 +230,7 @@ export function BookmarkDialog({
                           />
                           {isInvalid && (
                             <FieldError
-                              errors={field.state.meta.errors.map((err: any) =>
+                              errors={field.state.meta.errors.map((err) =>
                                 typeof err === "string" ? { message: err } : err
                               )}
                             />
@@ -247,7 +242,7 @@ export function BookmarkDialog({
 
                   <bookmarkForm.Field
                     name="description"
-                    children={(field: any) => {
+                    children={(field) => {
                       const isInvalid =
                         field.state.meta.isTouched && !field.state.meta.isValid
                       return (
@@ -264,7 +259,7 @@ export function BookmarkDialog({
                           />
                           {isInvalid && (
                             <FieldError
-                              errors={field.state.meta.errors.map((err: any) =>
+                              errors={field.state.meta.errors.map((err) =>
                                 typeof err === "string" ? { message: err } : err
                               )}
                             />
@@ -277,7 +272,7 @@ export function BookmarkDialog({
                   {!limited && (
                     <bookmarkForm.Field
                       name="tags"
-                      children={(field: any) => {
+                      children={(field) => {
                         const isInvalid =
                           field.state.meta.isTouched && !field.state.meta.isValid
                         return (
@@ -286,7 +281,7 @@ export function BookmarkDialog({
                             <TagPicker value={field.state.value || []} tags={tags} onChange={field.handleChange} onBlur={field.handleBlur} invalid={isInvalid} labelId={`${field.name}-label`} />
                             {isInvalid && (
                               <FieldError
-                                errors={field.state.meta.errors.map((err: any) =>
+                                errors={field.state.meta.errors.map((err) =>
                                   typeof err === "string" ? { message: err } : err
                                 )}
                               />
@@ -314,8 +309,8 @@ export function BookmarkDialog({
             >
               Cancel
             </Button>
-            <bookmarkForm.Subscribe
-              selector={(state: any) => state.isSubmitting}
+            <bookmarkForm.Subscribe<boolean>
+              selector={(state) => state.isSubmitting}
               children={(isSubmitting: boolean) => (
                 <Button
                   type="submit"

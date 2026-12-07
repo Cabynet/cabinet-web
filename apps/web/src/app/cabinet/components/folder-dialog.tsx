@@ -1,5 +1,7 @@
 "use client"
 
+import type { CabinetFolder } from "@/lib/api-model"
+import type { useCabinetForms } from "../hooks/use-cabinet-forms"
 import {
   Dialog,
   DialogContent,
@@ -23,9 +25,9 @@ import { useIsMobile } from "@/hooks/use-mobile"
 interface FolderDialogProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  folderToEdit: any | null
-  folderForm: any
-  folders: any[]
+  folderToEdit: CabinetFolder | null
+  folderForm: ReturnType<typeof useCabinetForms>["folderForm"]
+  folders: CabinetFolder[]
   onClose: () => void
 }
 
@@ -74,7 +76,7 @@ export function FolderDialog({
             <FieldGroup>
               <folderForm.Field
                 name="name"
-                children={(field: any) => {
+                children={(field) => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid
                   return (
@@ -91,7 +93,7 @@ export function FolderDialog({
                       />
                       {isInvalid && (
                         <FieldError
-                          errors={field.state.meta.errors.map((err: any) =>
+                          errors={field.state.meta.errors.map((err) =>
                             typeof err === "string" ? { message: err } : err
                           )}
                         />
@@ -103,7 +105,7 @@ export function FolderDialog({
 
               <folderForm.Field
                 name="description"
-                children={(field: any) => {
+                children={(field) => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid
                   return (
@@ -122,7 +124,7 @@ export function FolderDialog({
                       />
                       {isInvalid && (
                         <FieldError
-                          errors={field.state.meta.errors.map((err: any) =>
+                          errors={field.state.meta.errors.map((err) =>
                             typeof err === "string" ? { message: err } : err
                           )}
                         />
@@ -134,7 +136,7 @@ export function FolderDialog({
 
               {folders.length > 0 && <folderForm.Field
                 name="parentId"
-                children={(field: any) => {
+                children={(field) => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid
                   return (
@@ -153,7 +155,7 @@ export function FolderDialog({
                       />
                       {isInvalid && (
                         <FieldError
-                          errors={field.state.meta.errors.map((err: any) =>
+                          errors={field.state.meta.errors.map((err) =>
                             typeof err === "string" ? { message: err } : err
                           )}
                         />
@@ -174,11 +176,11 @@ export function FolderDialog({
                 Cancel
               </Button>
               <folderForm.Subscribe
-                selector={(state: any) => [
+                selector={(state) => [
                   state.canSubmit,
                   state.isSubmitting,
                 ]}
-                children={([canSubmit, isSubmitting]: any) => (
+                children={([canSubmit, isSubmitting]) => (
                   <Button
                     type="submit"
                     disabled={!canSubmit || isSubmitting}
