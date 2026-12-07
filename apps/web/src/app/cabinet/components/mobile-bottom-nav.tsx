@@ -86,7 +86,7 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 bg-background pt-4 pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] min-[360px]:pr-[max(1rem,env(safe-area-inset-right,0px))] min-[360px]:pl-[max(1rem,env(safe-area-inset-left,0px))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 pt-4 pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] min-[360px]:pr-[max(1rem,env(safe-area-inset-right,0px))] min-[360px]:pl-[max(1rem,env(safe-area-inset-left,0px))] md:hidden"
       >
         <div className="mx-auto flex max-w-lg items-center gap-3 min-[360px]:gap-4">
           <div className="flex min-w-0 flex-1 items-center rounded-full bg-card p-1 shadow-[0_4px_16px_rgb(0_0_0/0.05)]">
