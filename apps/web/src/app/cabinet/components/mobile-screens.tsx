@@ -122,7 +122,7 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   )
   const className = cn(
     "flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 px-3 py-2 text-left transition-colors duration-[var(--motion-duration-state)] ease-[var(--motion-ease-out)] active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-    artwork && "select-none flex-col items-stretch gap-2 rounded-md p-1",
+    artwork && "select-none flex-col items-stretch gap-2 rounded-md p-1 active:bg-transparent",
   )
   const trigger = href ? <Link href={href} className={className}>{content}</Link> : <button type="button" aria-haspopup={isMobile && artwork ? "dialog" : undefined}
     aria-expanded={isMobile && artwork ? drawerOpen : undefined}
@@ -148,7 +148,7 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   return (
     <li className={cn(
       "flex items-center border-b border-border last:border-b-0",
-      artwork && "group/folder-tile relative min-w-0 items-stretch rounded-lg border border-border/70 bg-card/30 p-2 transition-colors hover:border-foreground/20 hover:bg-card",
+      artwork && "group/folder-tile relative min-w-0 items-stretch border-0 bg-transparent p-2",
     )}>
       {contextMenu && !isMobile ? (
         <ContextMenu modal={false} onOpenChange={(open) => {
@@ -345,7 +345,7 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
           )
         ) : undefined}
         actions={(
-          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden md:absolute md:top-1 md:right-1 md:size-8 md:rounded-md md:bg-card md:opacity-0 md:group-hover/folder-tile:opacity-100 md:group-focus-within/folder-tile:opacity-100 md:data-[state=open]:opacity-100" : undefined}>
+          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden md:absolute md:top-1 md:right-1 md:size-8 md:rounded-md md:opacity-0 md:group-hover/folder-tile:opacity-100 md:group-focus-within/folder-tile:opacity-100 md:data-[state=open]:opacity-100" : undefined}>
             {access === "OWNER" ? (
               <>
                 <DropdownMenuGroup>
