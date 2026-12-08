@@ -478,14 +478,12 @@ export function MoodboardCard({
       startBookmarkDrag(e, ids, bookmark.title || hostname || "Bookmark")
     },
     onClickCapture: (event: React.MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       if (holdGesture.consumeSuppressedClick()) {
         event.preventDefault()
         event.stopPropagation()
       }
     },
     onClick: (event: React.MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       activate(event)
     },
   }

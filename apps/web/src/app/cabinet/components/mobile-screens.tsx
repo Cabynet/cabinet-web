@@ -136,7 +136,6 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
       if (event.button === 2 && hold.lastPointerTypeRef.current !== "touch") setDrawerOpen(true)
     } : undefined}
     onClick={(event) => {
-    if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
     if (hold.consumeSuppressedClick() || suppressNextClick.current) {
       event.preventDefault()
       event.stopPropagation()
@@ -389,8 +388,7 @@ function TagChip({ tag, onOpen, onRename, onDelete }: {
           event.preventDefault()
           setOpen(true)
         }}
-        onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
+        onClick={() => {
           if (!open && !hold.consumeSuppressedClick()) onOpen()
         }}
       >

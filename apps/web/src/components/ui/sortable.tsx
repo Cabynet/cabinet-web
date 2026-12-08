@@ -42,7 +42,6 @@ import * as React from "react";
 import * as ReactDOM from "react-dom";
 import { useComposedRefs } from "@/lib/compose-refs";
 import { cn } from "@/lib/utils";
-import { triggerHapticFeedback } from "@/lib/haptics";
 
 const orientationConfig = {
   vertical: {
@@ -171,12 +170,6 @@ function Sortable<T>(props: SortableProps<T>) {
   const onDragStart = React.useCallback(
     (event: DragStartEvent) => {
       sortableProps.onDragStart?.(event);
-
-      const activationEvent = event.activatorEvent;
-      if (
-        activationEvent.type === "touchstart" ||
-        (typeof PointerEvent !== "undefined" && activationEvent instanceof PointerEvent && activationEvent.pointerType === "touch")
-      ) triggerHapticFeedback();
 
       setActiveId(event.active.id);
     },

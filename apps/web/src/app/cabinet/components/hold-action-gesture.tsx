@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { bookmarkTouchDragActivation } from "@/lib/bookmark-sortable"
-import { prepareIOSHapticTrigger, triggerHapticFeedback } from "@/lib/haptics"
 import { cn } from "@/lib/utils"
 
 const HOLD_FEEDBACK_DELAY = 600
@@ -15,25 +14,14 @@ export function useHoldActionGesture({ enabled, onHold }: {
   const cleanupRef = React.useRef<(() => void) | null>(null)
   const suppressClickRef = React.useRef(false)
   const lastPointerTypeRef = React.useRef<React.PointerEvent["pointerType"]>("mouse")
-  const holdFeedbackTriggeredRef = React.useRef(false)
-  const feedbackTargetRef = React.useRef<HTMLElement | null>(null)
-  const hapticCleanupRef = React.useRef<(() => void) | null>(null)
-
-  const triggerHoldFeedback = () => {
-    if (holdFeedbackTriggeredRef.current) return
-    holdFeedbackTriggeredRef.current = true
-    if (!triggerHapticFeedback()) feedbackTargetRef.current?.setAttribute("data-hold-ready", "")
-  }
 
   React.useEffect(() => () => {
     cleanupRef.current?.()
-    hapticCleanupRef.current?.()
   }, [])
 
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     lastPointerTypeRef.current = event.pointerType
     if (!enabled || event.pointerType !== "touch" || event.button !== 0) return
-    holdFeedbackTriggeredRef.current = false
 
     const target = event.target
     if (target instanceof Element && target.closest(
@@ -43,29 +31,19 @@ export function useHoldActionGesture({ enabled, onHold }: {
     cleanupRef.current?.()
     const pointerId = event.pointerId
     const feedbackTarget = event.currentTarget
-    feedbackTargetRef.current = feedbackTarget
     feedbackTarget.setAttribute("data-hold-pressing", "")
-    feedbackTarget.removeAttribute("data-hold-ready")
-    hapticCleanupRef.current?.()
-    hapticCleanupRef.current = prepareIOSHapticTrigger(feedbackTarget)
     const startX = event.clientX
     const startY = event.clientY
     let timer: number | null = null
     let holdReady = false
 
-    const cleanup = (preserveTrustedClick = false) => {
+    const cleanup = () => {
       if (timer !== null) window.clearTimeout(timer)
       feedbackTarget.removeAttribute("data-hold-pressing")
-      feedbackTarget.removeAttribute("data-hold-ready")
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onEnd)
       window.removeEventListener("pointercancel", onEnd)
       if (cleanupRef.current === cleanup) cleanupRef.current = null
-      if (feedbackTargetRef.current === feedbackTarget) feedbackTargetRef.current = null
-      const removeHapticTrigger = hapticCleanupRef.current
-      hapticCleanupRef.current = null
-      if (preserveTrustedClick) window.setTimeout(() => removeHapticTrigger?.(), 0)
-      else removeHapticTrigger?.()
     }
     const onMove = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== pointerId) return
@@ -75,7 +53,7 @@ export function useHoldActionGesture({ enabled, onHold }: {
     }
     const onEnd = (endEvent: PointerEvent) => {
       if (endEvent.pointerId !== pointerId) return
-      cleanup(endEvent.type === "pointerup" && holdReady)
+      cleanup()
       if (holdReady) window.setTimeout(() => { suppressClickRef.current = false }, 0)
     }
 
@@ -86,7 +64,6 @@ export function useHoldActionGesture({ enabled, onHold }: {
       holdReady = true
       feedbackTarget.removeAttribute("data-hold-pressing")
       suppressClickRef.current = true
-      triggerHoldFeedback()
       onHold(feedbackTarget, startX, startY)
     }, HOLD_FEEDBACK_DELAY)
     cleanupRef.current = cleanup
@@ -124,7 +101,6 @@ export function HoldActionSurface({
     onPointerDown={gesture.onPointerDown}
     onContextMenu={gesture.onContextMenu}
     onClickCapture={(event) => {
-      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       if (gesture.consumeSuppressedClick()) {
         event.preventDefault()
         event.stopPropagation()
@@ -132,7 +108,6 @@ export function HoldActionSurface({
       }
     }}
     onClick={(event) => {
-      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       onClick(event)
     }}
   >{children}</div>
