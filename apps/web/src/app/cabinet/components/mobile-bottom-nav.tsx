@@ -41,11 +41,11 @@ function NavTab({ label, icon: TabIcon, active, onClick }: { label: string; icon
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
-        "flex min-h-12 min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-0 rounded-full text-[0.6875rem]/4 font-medium transition-[background-color,scale] duration-150 ease-out active:scale-95 active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring min-[360px]:text-xs motion-reduce:transition-none",
+        "flex min-h-10 min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-0 rounded-full text-[0.6875rem]/4 font-medium transition-[background-color,scale] duration-150 ease-out active:scale-95 active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring min-[360px]:text-xs motion-reduce:transition-none",
         active ? "bg-muted text-foreground" : "text-foreground/85",
       )}
     >
-      <TabIcon aria-hidden="true" className="size-[1.125rem]" weight={active ? "fill" : "regular"} />
+      <TabIcon aria-hidden="true" className="size-4" weight={active ? "fill" : "regular"} />
       <span>{label}</span>
     </button>
   )
@@ -87,9 +87,9 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 pt-4 pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] min-[360px]:pr-[max(1rem,env(safe-area-inset-right,0px))] min-[360px]:pl-[max(1rem,env(safe-area-inset-left,0px))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 pt-2 pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] min-[360px]:pr-[max(1rem,env(safe-area-inset-right,0px))] min-[360px]:pl-[max(1rem,env(safe-area-inset-left,0px))] md:hidden"
       >
-        <div className="mx-auto flex max-w-lg items-center gap-3 min-[360px]:gap-4">
+        <div className="mx-auto flex max-w-lg items-center gap-3">
           <div className="flex min-w-0 flex-1 items-center rounded-full bg-card p-1 shadow-[0_4px_16px_rgb(0_0_0/0.05)]">
             <NavTab label="All" icon={SquaresFour} active={activeTab === "all"} onClick={() => onSelectTab("all")} />
             <NavTab label="Folders" icon={Folder} active={activeTab === "folders"} onClick={() => onSelectTab("folders")} />
@@ -101,7 +101,7 @@ export function MobileBottomNav({
             aria-haspopup="dialog"
             aria-expanded={addOpen}
             onClick={() => onAddOpenChange(true)}
-            className="flex size-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_16px_rgb(0_0_0/0.10)] transition-transform duration-150 ease-out active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring min-[360px]:size-14 motion-reduce:transition-none"
+            className="flex size-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_16px_rgb(0_0_0/0.10)] transition-transform duration-150 ease-out active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
           >
             <Plus aria-hidden="true" className="size-6" weight="bold" />
           </button>

@@ -795,7 +795,7 @@ function CabinetWorkspace() {
 
             {/* Keep mobile navigation tappable by fading the live content instead of a snapshot. */}
             <ViewTransition default="none" update={{ "cabinet-page": isMobile ? "none" : "cabinet-tab", default: "none" }}>
-            <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
+            <section ref={bookmarkScrollRef} className="min-w-0 flex-1 space-y-5 pr-0 pb-[calc(env(safe-area-inset-bottom)+5rem)] sm:pr-1 md:h-full md:overflow-y-auto md:overscroll-contain md:pb-8">
               {/* Bookmarks Grid / List */}
               <SearchQueryContext.Provider value={searchDebounced}>
               {mobileScreen === "folders" ? (
@@ -975,7 +975,7 @@ function CabinetWorkspace() {
       <ActionBar
         open={selectedBookmarkIds.length > 0}
         align="center"
-        className="bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] max-w-[calc(100vw-1.5rem)] gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-sm md:bottom-6"
+        className="bottom-[calc(env(safe-area-inset-bottom)+5rem)] max-w-[calc(100vw-1.5rem)] gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-sm md:bottom-6"
       >
         <ActionBarSelection
           role="status"
