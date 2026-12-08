@@ -23,7 +23,7 @@ import { useProxiedImageSource } from "@/lib/signed-proxy"
 import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPreferences } from "./display-preferences"
 import { NoteContentPreview } from "./moodboard-note-preview"
 import { PdfPagePreview } from "./moodboard-pdf-preview"
-import { useHoldActionGesture } from "./hold-action-gesture"
+import { openHoldContextMenu, useHoldActionGesture } from "./hold-action-gesture"
 
 export interface MoodboardCardProps {
   showActions?: boolean
@@ -122,8 +122,9 @@ export function MoodboardCard({
   const originalHref = bookmarkOriginalHref(bookmark)
   const holdGesture = useHoldActionGesture({
     enabled: canOpenMobileActions,
-    onHold: () => onOpenActionSheet?.(bookmark),
+    onHold: openHoldContextMenu,
   })
+  const [contextMenuOpen, setContextMenuOpen] = React.useState(false)
 
   const activate = (event: React.MouseEvent) =>
     activateBookmark(event, {
@@ -302,9 +303,11 @@ export function MoodboardCard({
   }
 
   // Right-click opens a context menu on desktop. On touch, a deliberate hold opens
-  // the action drawer below; scrolling cancels the hold before it can fire.
+  // the same context menu; scrolling cancels the hold before it can fire.
   const withContextMenu = (card: React.ReactElement) => (
-    <ContextMenu modal={false} onOpenChange={(open) => {
+    <ContextMenu modal={false} open={contextMenuOpen} onOpenChange={(open) => {
+      if (open && holdGesture.lastPointerTypeRef.current === "touch") return
+      setContextMenuOpen(open)
       holdGesture.suppressClickRef.current = open
       if (!open) holdGesture.lastPointerTypeRef.current = "mouse"
     }}>
@@ -473,12 +476,14 @@ export function MoodboardCard({
       startBookmarkDrag(e, ids, bookmark.title || hostname || "Bookmark")
     },
     onClickCapture: (event: React.MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       if (holdGesture.consumeSuppressedClick()) {
         event.preventDefault()
         event.stopPropagation()
       }
     },
     onClick: (event: React.MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       activate(event)
     },
   }
@@ -526,7 +531,7 @@ export function MoodboardCard({
     return withContextMenu(
       <Card
         {...cardBehavior}
-        className="group/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden flex h-auto min-h-52 max-sm:min-h-40 w-full cursor-pointer flex-col gap-2.5 overflow-visible border-0 bg-transparent text-card-foreground shadow-none"
+        className="group/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden data-[hold-ready]:scale-[0.99] data-[hold-ready]:ring-2 data-[hold-ready]:ring-primary/40 transition-transform duration-150 flex h-auto min-h-52 max-sm:min-h-40 w-full cursor-pointer flex-col gap-2.5 overflow-visible border-0 bg-transparent text-card-foreground shadow-none"
       >
         <div
           className={cn(
@@ -631,7 +636,7 @@ export function MoodboardCard({
     <Card
       {...cardBehavior}
       className={cn(
-        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-colors hover:border-foreground/25",
+        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden data-[hold-ready]:scale-[0.99] data-[hold-ready]:ring-2 data-[hold-ready]:ring-primary/40 flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-[color,border-color,transform] duration-150 hover:border-foreground/25",
         inCabinet ? "md:min-h-52" : (isPdf || (preferences.showImage && imageStatus !== "error")) && "min-h-52",
         isSelected
           ? "border-library-olive ring-1 ring-library-olive/30"

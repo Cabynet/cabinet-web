@@ -282,6 +282,9 @@ importers:
       emojibase-data:
         specifier: ^18.0.0
         version: 18.0.0(emojibase@18.0.0)
+      ios-haptics:
+        specifier: ^3.3.0
+        version: 3.3.0
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -4309,6 +4312,9 @@ packages:
   internmap@2.0.3:
     resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
     engines: {node: '>=12'}
+
+  ios-haptics@3.3.0:
+    resolution: {integrity: sha512-iaRiaiLml/l3TvuTzGRPHVEo5gj2xV+CdTLs61cxAa/CCtRumALebwTMgUTloO4Xz/SHsZFSzOYZG2sbQzyQlg==}
 
   ip-address@10.7.5:
     resolution: {integrity: sha512-t2v0rkILYv9WXmSL7TpAaU3HXgaFYOPUcH3QHgwQ++gpJuH3bqyMy4Fvt/DJCTKwzH3Cf+bAp5W/mFL39KPLzA==}
@@ -9954,6 +9960,8 @@ snapshots:
   internmap@1.0.1: {}
 
   internmap@2.0.3: {}
+
+  ios-haptics@3.3.0: {}
 
   ip-address@10.7.5: {}
 

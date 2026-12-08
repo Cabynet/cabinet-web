@@ -16,6 +16,7 @@ import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPre
 import { verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { Sortable, SortableContent, SortableItem, SortableOverlay } from "@/components/ui/sortable"
 import { MoodboardDragPreview } from "./bookmark-moodboard-view"
+import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu"
 import { HoldActionSurface } from "./hold-action-gesture"
 
 interface BookmarkListViewProps {
@@ -84,6 +85,18 @@ export function BookmarkListView({
               openDirectly: preferences.openLinksDirectly,
             })
           const date = bookmark.createdAt ? new Date(bookmark.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""
+          const renderActions = (Item: typeof DropdownMenuItem, Separator: typeof DropdownMenuSeparator) => <>
+                          {!inCabinet && originalHref && <Item asChild><a href={originalHref} target="_blank" rel="noopener noreferrer"><ArrowSquareOut />Open original</a></Item>}
+                          <Item onClick={() => (onInspectBookmark ?? onEditBookmark)(bookmark)}><Eye />View details</Item>
+                          {!inCabinet && bookmark.url && <Item onClick={(event) => handleCopyUrl(bookmark.url ?? "", event)}><LinkSimple />Copy link</Item>}
+                          {own && <Item onSelect={() => onToggleSelect(bookmark.id)}><CheckSquare />{isSelected ? "Deselect" : "Select"}</Item>}
+                          {own && onTogglePin && <Item onSelect={() => onTogglePin(bookmark)}><PushPin />{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</Item>}
+                          {!isDrawing && <Item onClick={() => onDuplicateBookmark(bookmark)}><Copy />Duplicate</Item>}
+                          {own && <Item onClick={() => onToggleArchive(bookmark)}><Archive />{bookmark.isArchived ? "Unarchive" : "Archive"}</Item>}
+                          <Separator />
+                          <Item variant="destructive" onClick={() => onDeleteBookmark(bookmark.id)}><Trash />Move to Trash</Item>
+          </>
+
           return (
             <SortableItem key={bookmark.id} value={bookmark.id}
               asHandle={canDragBookmark(bookmark)}
@@ -104,7 +117,9 @@ export function BookmarkListView({
             >
               <HoldActionSurface
                 enabled={!!onOpenActionSheet}
-                onHold={() => onOpenActionSheet?.(bookmark)}
+                menu={<ContextMenuContent onClick={(event) => event.stopPropagation()}>
+                  {renderActions(ContextMenuItem, ContextMenuSeparator)}
+                </ContextMenuContent>}
                 onClick={activate}
                 className="flex w-full min-w-0 items-center justify-between gap-3"
               >
@@ -142,15 +157,7 @@ export function BookmarkListView({
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="More actions" className="max-md:size-11"><DotsThreeVertical /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48"><DropdownMenuGroup>
-                          {!inCabinet && originalHref && <DropdownMenuItem asChild><a href={originalHref} target="_blank" rel="noopener noreferrer"><ArrowSquareOut />Open original</a></DropdownMenuItem>}
-                          <DropdownMenuItem onClick={() => (onInspectBookmark ?? onEditBookmark)(bookmark)}><Eye />View details</DropdownMenuItem>
-                          {!inCabinet && bookmark.url && <DropdownMenuItem onClick={(event) => handleCopyUrl(bookmark.url ?? "", event)}><LinkSimple />Copy link</DropdownMenuItem>}
-                          {own && <DropdownMenuItem onSelect={() => onToggleSelect(bookmark.id)}><CheckSquare />{isSelected ? "Deselect" : "Select"}</DropdownMenuItem>}
-                          {own && onTogglePin && <DropdownMenuItem onSelect={() => onTogglePin(bookmark)}><PushPin />{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</DropdownMenuItem>}
-                          {!isDrawing && <DropdownMenuItem onClick={() => onDuplicateBookmark(bookmark)}><Copy />Duplicate</DropdownMenuItem>}
-                          {own && <DropdownMenuItem onClick={() => onToggleArchive(bookmark)}><Archive />{bookmark.isArchived ? "Unarchive" : "Archive"}</DropdownMenuItem>}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onClick={() => onDeleteBookmark(bookmark.id)}><Trash />Move to Trash</DropdownMenuItem>
+                          {renderActions(DropdownMenuItem, DropdownMenuSeparator)}
                         </DropdownMenuGroup></DropdownMenuContent>
                       </DropdownMenu>
                     </div>

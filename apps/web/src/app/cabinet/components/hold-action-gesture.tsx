@@ -2,7 +2,9 @@
 
 import * as React from "react"
 import { bookmarkTouchDragActivation } from "@/lib/bookmark-sortable"
-import { triggerHapticFeedback } from "@/lib/haptics"
+import { prepareIOSHapticTrigger, triggerHapticFeedback } from "@/lib/haptics"
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu"
+import { cn } from "@/lib/utils"
 
 const HOLD_FEEDBACK_DELAY = 600
 const MOVEMENT_TOLERANCE = bookmarkTouchDragActivation.tolerance
@@ -10,17 +12,30 @@ const ACTION_HOLD_MAX = bookmarkTouchDragActivation.delay - 50
 
 export function useHoldActionGesture({ enabled, onHold }: {
   enabled: boolean
-  onHold: () => void
+  onHold: (target: HTMLElement, x: number, y: number) => void
 }) {
   const cleanupRef = React.useRef<(() => void) | null>(null)
   const suppressClickRef = React.useRef(false)
   const lastPointerTypeRef = React.useRef<React.PointerEvent["pointerType"]>("mouse")
+  const holdFeedbackTriggeredRef = React.useRef(false)
+  const feedbackTargetRef = React.useRef<HTMLElement | null>(null)
+  const hapticCleanupRef = React.useRef<(() => void) | null>(null)
 
-  React.useEffect(() => () => cleanupRef.current?.(), [])
+  const triggerHoldFeedback = () => {
+    if (holdFeedbackTriggeredRef.current) return
+    holdFeedbackTriggeredRef.current = true
+    if (!triggerHapticFeedback()) feedbackTargetRef.current?.setAttribute("data-hold-ready", "")
+  }
+
+  React.useEffect(() => () => {
+    cleanupRef.current?.()
+    hapticCleanupRef.current?.()
+  }, [])
 
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     lastPointerTypeRef.current = event.pointerType
     if (!enabled || event.pointerType !== "touch" || event.button !== 0) return
+    holdFeedbackTriggeredRef.current = false
 
     const target = event.target
     if (target instanceof Element && target.closest(
@@ -29,6 +44,11 @@ export function useHoldActionGesture({ enabled, onHold }: {
 
     cleanupRef.current?.()
     const pointerId = event.pointerId
+    const feedbackTarget = event.currentTarget
+    feedbackTargetRef.current = feedbackTarget
+    feedbackTarget.removeAttribute("data-hold-ready")
+    hapticCleanupRef.current?.()
+    hapticCleanupRef.current = prepareIOSHapticTrigger(feedbackTarget)
     const startX = event.clientX
     const startY = event.clientY
     const startedAt = performance.now()
@@ -36,12 +56,18 @@ export function useHoldActionGesture({ enabled, onHold }: {
     let holdReady = false
     let cancelled = false
 
-    const cleanup = () => {
+    const cleanup = (preserveTrustedClick = false) => {
       if (timer !== null) window.clearTimeout(timer)
+      feedbackTarget.removeAttribute("data-hold-ready")
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onEnd)
       window.removeEventListener("pointercancel", onEnd)
       if (cleanupRef.current === cleanup) cleanupRef.current = null
+      if (feedbackTargetRef.current === feedbackTarget) feedbackTargetRef.current = null
+      const removeHapticTrigger = hapticCleanupRef.current
+      hapticCleanupRef.current = null
+      if (preserveTrustedClick) window.setTimeout(() => removeHapticTrigger?.(), 0)
+      else removeHapticTrigger?.()
     }
     const onMove = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== pointerId) return
@@ -54,12 +80,12 @@ export function useHoldActionGesture({ enabled, onHold }: {
       if (endEvent.pointerId !== pointerId) return
       const isRelease = endEvent.type === "pointerup"
       const heldFor = performance.now() - startedAt
-      const openActions = isRelease && holdReady && !cancelled && heldFor < ACTION_HOLD_MAX
-      cleanup()
+      const openActions = isRelease && holdReady && !cancelled && !suppressClickRef.current && heldFor < ACTION_HOLD_MAX
+      cleanup(openActions)
       if (!openActions) return
 
       suppressClickRef.current = true
-      onHold()
+      window.setTimeout(() => onHold(feedbackTarget, startX, startY), 0)
       window.setTimeout(() => { suppressClickRef.current = false }, 700)
     }
 
@@ -68,13 +94,14 @@ export function useHoldActionGesture({ enabled, onHold }: {
     window.addEventListener("pointercancel", onEnd)
     timer = window.setTimeout(() => {
       holdReady = true
-      triggerHapticFeedback()
+      triggerHoldFeedback()
     }, HOLD_FEEDBACK_DELAY)
     cleanupRef.current = cleanup
   }
 
   const onContextMenu = (event: React.MouseEvent<HTMLElement>) => {
-    if (lastPointerTypeRef.current === "touch") event.preventDefault()
+    if (!event.isTrusted) lastPointerTypeRef.current = "mouse"
+    else if (lastPointerTypeRef.current === "touch") event.preventDefault()
   }
 
   const consumeSuppressedClick = () => {
@@ -86,30 +113,44 @@ export function useHoldActionGesture({ enabled, onHold }: {
   return { onPointerDown, onContextMenu, lastPointerTypeRef, suppressClickRef, consumeSuppressedClick }
 }
 
+export function openHoldContextMenu(target: HTMLElement, x: number, y: number) {
+  target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
+}
+
 export function HoldActionSurface({
   enabled,
-  onHold,
+  menu,
   onClick,
   className,
   children,
 }: React.PropsWithChildren<{
   enabled: boolean
-  onHold: () => void
+  menu: React.ReactNode
   onClick: React.MouseEventHandler<HTMLDivElement>
   className?: string
 }>) {
-  const gesture = useHoldActionGesture({ enabled, onHold })
-  return <div
-    className={className}
+  const gesture = useHoldActionGesture({ enabled, onHold: openHoldContextMenu })
+  const [open, setOpen] = React.useState(false)
+  return <ContextMenu modal={false} open={open} onOpenChange={(nextOpen) => {
+    if (!nextOpen || gesture.lastPointerTypeRef.current !== "touch") setOpen(nextOpen)
+  }}>
+    <ContextMenuTrigger asChild disabled={!enabled}><div
+    className={cn("transition-[transform,box-shadow] duration-150 data-[hold-ready]:scale-[0.99] data-[hold-ready]:ring-2 data-[hold-ready]:ring-primary/40", className)}
     onPointerDown={gesture.onPointerDown}
     onContextMenu={gesture.onContextMenu}
     onClickCapture={(event) => {
+      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
       if (gesture.consumeSuppressedClick()) {
         event.preventDefault()
         event.stopPropagation()
         return
       }
     }}
-    onClick={onClick}
-  >{children}</div>
+    onClick={(event) => {
+      if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
+      onClick(event)
+    }}
+  >{children}</div></ContextMenuTrigger>
+    {menu}
+  </ContextMenu>
 }
