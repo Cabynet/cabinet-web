@@ -71,7 +71,7 @@ export function buildCabinetUrl({ folderId, tag, view, format, q, sort, domain, 
   if (queryTag) params.set("tag", queryTag)
   if (format && format !== "all") params.set("format", format)
   if (q?.trim()) params.set("q", q.trim())
-  if (sort && sort !== (q?.trim() ? "relevance" : "newest")) params.set("sort", sort)
+  if (sort && (q?.trim() || sort !== "newest")) params.set("sort", sort)
   if (domain?.trim()) params.set("domain", domain.trim())
   if (addedAfter) params.set("after", addedAfter)
   if (addedBefore) params.set("before", addedBefore)

@@ -446,7 +446,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
       </Section>
       {shared.length > 0 && <Section title="Shared with me" tiles><FolderRows folders={shared} all={folders} actions={actions} tiles /></Section>}
       {tags.length > 0 && (
-        <Section title="Tags" listClassName="flex-row flex-wrap gap-2 overflow-visible rounded-none border-0 bg-transparent">
+        <Section title="Tags" listClassName="flex-row flex-wrap gap-2 overflow-visible border-0 bg-transparent">
           {tags.map((tag) => (
             <TagChip key={tag.id} tag={tag}
               onOpen={() => onOpenTag(tag.name)}

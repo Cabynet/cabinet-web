@@ -18,7 +18,8 @@ test("refinements stay in the query", () => {
     buildCabinetUrl({ view: "trash", tag: "x", format: "notes", q: " hi ", sort: "newest" }).url,
     "/cabinet/trash?tag=x&format=notes&q=hi&sort=newest"
   )
-  assert.equal(buildCabinetUrl({ format: "all", sort: "custom" }).url, "/cabinet")
+  assert.equal(buildCabinetUrl({ format: "all", sort: "newest" }).url, "/cabinet")
+  assert.equal(buildCabinetUrl({ format: "all", sort: "custom" }).url, "/cabinet?sort=custom")
 })
 
 test("parse round-trips build and accepts legacy query URLs", () => {
