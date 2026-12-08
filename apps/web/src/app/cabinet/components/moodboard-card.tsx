@@ -532,7 +532,7 @@ export function MoodboardCard({
     return withContextMenu(
       <Card
         {...cardBehavior}
-        className="group/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40 transition-[scale] duration-150 flex h-auto min-h-52 max-sm:min-h-40 w-full cursor-pointer flex-col gap-2.5 overflow-visible border-0 bg-transparent text-card-foreground shadow-none"
+        className="group/card max-md:select-none max-md:[-webkit-touch-callout:none] [&[data-readonly=true]_[data-bookmark-actions]]:hidden motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40 transition-[scale] duration-150 flex h-auto min-h-52 max-sm:min-h-40 w-full cursor-pointer flex-col gap-2.5 overflow-visible border-0 bg-transparent text-card-foreground shadow-none"
       >
         <div
           className={cn(
@@ -637,7 +637,7 @@ export function MoodboardCard({
     <Card
       {...cardBehavior}
       className={cn(
-        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40 flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-[color,border-color,scale] duration-150 hover:border-foreground/25",
+        "group/card @container/card max-md:select-none max-md:[-webkit-touch-callout:none] [&[data-readonly=true]_[data-bookmark-actions]]:hidden motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40 flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-[color,border-color,scale] duration-150 hover:border-foreground/25",
         inCabinet ? "md:min-h-52" : (isPdf || (preferences.showImage && imageStatus !== "error")) && "min-h-52",
         isSelected
           ? "border-library-olive ring-1 ring-library-olive/30"

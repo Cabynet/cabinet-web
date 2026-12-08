@@ -120,7 +120,7 @@ export function HoldActionSurface({
 }>) {
   const gesture = useHoldActionGesture({ enabled, onHold })
   return <div
-    className={cn("transition-[scale,box-shadow] duration-150 motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40", className)}
+    className={cn("max-md:select-none max-md:[-webkit-touch-callout:none] transition-[scale,box-shadow] duration-150 motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40", className)}
     onPointerDown={gesture.onPointerDown}
     onContextMenu={gesture.onContextMenu}
     onClickCapture={(event) => {
