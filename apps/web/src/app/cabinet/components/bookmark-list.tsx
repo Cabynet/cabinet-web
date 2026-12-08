@@ -247,6 +247,8 @@ export function BookmarkList({
   const activeColumnCount = moodboardColumnCount(containerWidth, displayPreferences?.density)
   const activeGap = moodboardGap(containerWidth, displayPreferences?.density)
 
+  const showTagFilter = !!selectedTag && title !== `#${selectedTag}`
+
   const getHeaderTitle = () => {
     if (isTrashView) {
       return "Trash"
@@ -313,7 +315,7 @@ export function BookmarkList({
   return (
     <div ref={containerRef} className="@container/collection flex min-w-0 flex-col gap-2 md:gap-4">
       <div className="contents">
-        <div className="sticky top-0 z-30 -mx-4 isolate flex flex-wrap items-center justify-between gap-3 bg-background px-4 md:static md:mx-0 md:bg-transparent md:px-0">
+        <div className="sticky top-0 z-30 -mx-4 isolate flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background px-4 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             {back && (
               <button type="button" onClick={back.onClick} aria-label={back.label} title={back.label}
@@ -321,11 +323,11 @@ export function BookmarkList({
                 <CaretLeft className="size-5" />
               </button>
             )}
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h1 className="min-w-0 [overflow-wrap:anywhere] text-xl font-semibold leading-7 tracking-tight text-foreground sm:text-2xl">
+            <div className="flex min-w-0 flex-col gap-0.5 md:flex-row md:flex-wrap md:items-baseline md:gap-x-2.5 md:gap-y-1">
+              <h1 className="min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold leading-tight tracking-tight text-foreground">
                 {isDuplicatesView ? "Duplicate Groups" : title || getHeaderTitle()}
               </h1>
-              <p className="break-words text-xs tabular-nums text-muted-foreground sm:text-sm" aria-live="polite">
+              <p className="break-words text-sm leading-5 tabular-nums text-muted-foreground" aria-live="polite">
                 {isBookmarksLoading ? "Loading your collection…" : isBookmarksError ? "Collection unavailable" : isDuplicatesView
                   ? `${duplicateGroups?.length || 0} duplicate URL groups`
                   : `${(totalBookmarks ?? bookmarks.length).toLocaleString()} ${(totalBookmarks ?? bookmarks.length) === 1 ? "item" : "items"}${searchQuery ? ` matching “${searchQuery}”` : ""}`}
@@ -409,10 +411,10 @@ export function BookmarkList({
 
         {accessDescription && <p className="min-w-0 [overflow-wrap:anywhere] text-xs leading-relaxed text-muted-foreground">{accessDescription}</p>}
 
-        {(selectedTag || searchQuery) && (
+        {(showTagFilter || searchQuery) && (
           <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Active filters">
             <span className="text-xs text-muted-foreground">Filtered by:</span>
-            {selectedTag && (
+            {showTagFilter && (
               <Badge
                 variant="outline"
                 className="flex items-center gap-1.5 rounded-md border-library-olive/30 bg-library-highlight px-2 py-0.5 text-xs text-library-olive"

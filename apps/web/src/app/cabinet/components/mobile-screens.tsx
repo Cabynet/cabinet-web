@@ -48,6 +48,12 @@ import {
 } from "@/components/ui/context-menu"
 import { folderAccess } from "@/lib/folder-roles"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { useHoldActionGesture } from "./hold-action-gesture"
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, useDrawerCloseAction } from "@/components/ui/drawer"
 
 const roleLabel = { VIEWER: "Viewer", CONTRIBUTOR: "Contributor", EDITOR: "Editor" } as const
@@ -58,7 +64,7 @@ const Folder = dynamic<FolderProps>(() => import("@/components/Folder").then(({ 
   loading: () => <span aria-hidden="true" className="block h-28 w-32 rounded-xl bg-muted" />,
 })
 
-function Section({ title, action, tiles, children }: { title: string; action?: React.ReactNode; tiles?: boolean; children: React.ReactNode }) {
+function Section({ title, action, tiles, listClassName, children }: { title: string; action?: React.ReactNode; tiles?: boolean; listClassName?: string; children: React.ReactNode }) {
   const id = React.useId()
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
@@ -69,6 +75,7 @@ function Section({ title, action, tiles, children }: { title: string; action?: R
       <ul className={cn(
         "flex flex-col overflow-hidden rounded-lg border border-border bg-card",
         tiles && "max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:overflow-visible max-md:border-0 max-md:bg-transparent min-[560px]:max-md:grid-cols-3",
+        listClassName,
       )}>{children}</ul>
     </section>
   )
@@ -85,12 +92,18 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   actions?: React.ReactNode
   contextMenu?: React.ReactNode
   tone?: "destructive"
-  artwork?: React.ReactNode
+  artwork?: (open: boolean, setOpen: (open: boolean) => void) => React.ReactNode
 }) {
   const suppressNextClick = React.useRef(false)
+  const isMobile = useIsMobile()
+  const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const hold = useHoldActionGesture({
+    enabled: isMobile && !!artwork,
+    onHold: () => setDrawerOpen(true),
+  })
   const content = (
     <>
-      {artwork}
+      {artwork?.(drawerOpen, setDrawerOpen)}
       <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground", artwork && "max-md:hidden")}>
         <RowIcon className="size-5" />
       </span>
@@ -110,8 +123,21 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
     "flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 px-3 py-2 text-left transition-colors duration-[var(--motion-duration-state)] ease-[var(--motion-ease-out)] active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     artwork && "max-md:select-none max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:rounded-xl max-md:p-0",
   )
-  const trigger = href ? <Link href={href} className={className}>{content}</Link> : <button type="button" onClick={(event) => {
-    if (suppressNextClick.current) {
+  const trigger = href ? <Link href={href} className={className}>{content}</Link> : <button type="button" aria-haspopup={isMobile && artwork ? "dialog" : undefined}
+    aria-expanded={isMobile && artwork ? drawerOpen : undefined}
+    onKeyDown={(event) => {
+      if (!isMobile || !artwork || (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10"))) return
+      event.preventDefault()
+      setDrawerOpen(true)
+    }}
+    onPointerDown={hold.onPointerDown}
+    onContextMenu={isMobile && artwork ? (event) => {
+      event.preventDefault()
+      if (event.button === 2 && hold.lastPointerTypeRef.current !== "touch") setDrawerOpen(true)
+    } : undefined}
+    onClick={(event) => {
+    if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
+    if (hold.consumeSuppressedClick() || suppressNextClick.current) {
       event.preventDefault()
       event.stopPropagation()
       suppressNextClick.current = false
@@ -124,7 +150,7 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
       "flex items-center border-b border-border last:border-b-0",
       artwork && "max-md:relative max-md:min-w-0 max-md:items-stretch max-md:rounded-xl max-md:border-0",
     )}>
-      {contextMenu ? (
+      {contextMenu && !isMobile ? (
         <ContextMenu modal={false} onOpenChange={(open) => {
           suppressNextClick.current = open
         }}>
@@ -161,11 +187,31 @@ export interface FolderRowActions {
 }
 
 /** React Bits folder animation; navigation and accessible name stay on the card. */
-function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { title: string; shared: boolean; theme: "light" | "dark"; subfolders: CabinetFolder[]; onOpenFolder: (id: string) => void }) {
-  const [drawerOpen, setDrawerOpen] = React.useState(false)
+function FolderPreview({ title, shared, theme, subfolders, onOpenFolder, drawerOpen, setDrawerOpen, drawerActions }: {
+  title: string
+  shared: boolean
+  theme: "light" | "dark"
+  subfolders: CabinetFolder[]
+  onOpenFolder: (id: string) => void
+  drawerOpen: boolean
+  setDrawerOpen: (open: boolean) => void
+  drawerActions: { label: string; icon: Icon; onSelect: () => void; destructive?: boolean }[]
+}) {
   const { closeThen, runAfterClose } = useDrawerCloseAction(() => setDrawerOpen(false))
   const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
   const openSubfolder = (id: string) => closeThen(() => onOpenFolder(id))
+  const primaryActions = drawerActions.filter((action) => !action.destructive)
+  const destructiveActions = drawerActions.filter((action) => action.destructive)
+  const renderDrawerAction = ({ label, icon: ActionIcon, onSelect, destructive }: (typeof drawerActions)[number]) => (
+    <Button key={label} type="button" variant={destructive ? "ghost" : "secondary"}
+      className={cn("h-auto min-h-11 gap-2 whitespace-normal py-2", destructive && "justify-start text-destructive hover:text-destructive")}
+      onClick={() => closeThen(onSelect)}
+    >
+      <ActionIcon aria-hidden="true" className="size-4" />
+      {label}
+    </Button>
+  )
+
   return (
     <span className="flex flex-col items-center gap-1.5 md:hidden">
       <span onClick={(event) => {
@@ -195,16 +241,21 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
           <DrawerContent onCloseAutoFocus={runAfterClose} className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
             <DrawerHeader className="shrink-0">
               <DrawerTitle>{title}</DrawerTitle>
-              <DrawerDescription className="sr-only">Choose a subfolder to open.</DrawerDescription>
+              <DrawerDescription className="sr-only">Manage this folder or open a subfolder.</DrawerDescription>
             </DrawerHeader>
             <DrawerBody>
-              <div className="flex justify-center overflow-visible py-14">
+              <div className={cn("flex justify-center overflow-visible", subfolders.length ? "py-14" : "py-4")}>
                 <Folder items={papers} open onOpenChange={() => {}} onItemClick={(_item: unknown, index: number) => {
                   const selected = subfolders[index]
                   if (selected) openSubfolder(selected.id)
                 }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={shared ? "#7889b7" : "#3d8bff"} paperColor="#ffffff" theme={theme} />
               </div>
-              <ul aria-label="Subfolders" className="mx-4 divide-y divide-border rounded-xl border border-border bg-card p-1">
+              {primaryActions.length > 0 && (
+                <div className="mx-4 mb-4 grid grid-cols-2 gap-2" aria-label="Folder actions" role="group">
+                  {primaryActions.map(renderDrawerAction)}
+                </div>
+              )}
+              {subfolders.length > 0 && <ul aria-label="Subfolders" className="mx-4 divide-y divide-border rounded-xl border border-border bg-card p-1">
                 {subfolders.map((folder) => (
                   <li key={folder.id}>
                     <Button
@@ -219,7 +270,12 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder }: { tit
                     </Button>
                   </li>
                 ))}
-              </ul>
+              </ul>}
+              {destructiveActions.length > 0 && (
+                <div className="mx-4 mt-4 flex flex-col border-t border-border pt-2">
+                  {destructiveActions.map(renderDrawerAction)}
+                </div>
+              )}
             </DrawerBody>
           </DrawerContent>
         </Drawer>
@@ -254,7 +310,20 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
         icon={access === "OWNER" ? FolderSimple : UsersThree}
         title={folder.name}
         detail={detail}
-        artwork={tiles ? <FolderPreview title={folder.name} shared={access !== "OWNER"} theme={resolvedTheme === "dark" ? "dark" : "light"} subfolders={subfolders} onOpenFolder={actions.onOpenFolder} /> : undefined}
+        artwork={tiles ? (drawerOpen, setDrawerOpen) => (
+          <FolderPreview title={folder.name} shared={access !== "OWNER"}
+            theme={resolvedTheme === "dark" ? "dark" : "light"}
+            subfolders={subfolders} onOpenFolder={actions.onOpenFolder}
+            drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}
+            drawerActions={access === "OWNER" ? [
+              { label: "New subfolder", icon: Plus, onSelect: () => actions.onCreateSubfolder(folder.id) },
+              { label: "Rename or edit", icon: PencilSimple, onSelect: () => actions.onEditFolder(folder) },
+              { label: "Delete folder", icon: Trash, destructive: true, onSelect: () => actions.onDeleteFolder(folder.id) },
+            ] : [
+              { label: "Leave folder", icon: SignOut, destructive: true, onSelect: () => actions.onLeaveFolder(folder) },
+            ]}
+          />
+        ) : undefined}
         onSelect={() => actions.onOpenFolder(folder.id)}
         badge={(folder.pendingRequests ?? 0) > 0 && (
           <span title={`${folder.pendingRequests} access ${folder.pendingRequests === 1 ? "request" : "requests"}`} className="shrink-0 rounded-full bg-primary px-2 text-xs leading-5 font-semibold text-primary-foreground tabular-nums">
@@ -295,6 +364,64 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
 }
 
 /** The phone's Folders tab: a full screen like Google Drive's Files, not a side sheet. */
+function TagChip({ tag, onOpen, onRename, onDelete }: {
+  tag: TagDto
+  onOpen: () => void
+  onRename: () => void
+  onDelete: () => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const { closeThen, runAfterClose } = useDrawerCloseAction(() => setOpen(false))
+  const hold = useHoldActionGesture({ enabled: !open, onHold: () => setOpen(true) })
+
+  return (
+    <li className="min-w-0 max-w-full">
+      <button type="button" title={tag.name} aria-haspopup="dialog" aria-expanded={open}
+        className="flex min-h-11 max-w-full touch-manipulation select-none items-center gap-2 rounded-full bg-secondary px-3 py-1 text-left text-sm font-medium text-secondary-foreground transition-[background-color,scale] duration-150 hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none"
+        style={{ WebkitTouchCallout: "none" }}
+        onPointerDown={hold.onPointerDown}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          if (hold.lastPointerTypeRef.current !== "touch") setOpen(true)
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return
+          event.preventDefault()
+          setOpen(true)
+        }}
+        onClick={(event) => {
+          if (event.target instanceof Element && event.target.closest("[data-haptic-trigger]")) return
+          if (!open && !hold.consumeSuppressedClick()) onOpen()
+        }}
+      >
+        <Hash aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <span dir="auto" className="min-w-0 truncate">{tag.name}</span>
+        {(tag.bookmarkCount ?? 0) > 0 && (
+          <span className="shrink-0 rounded-full bg-background/70 px-1.5 text-xs tabular-nums text-muted-foreground">
+            {tag.bookmarkCount}<span className="sr-only"> items</span>
+          </span>
+        )}
+      </button>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent onCloseAutoFocus={runAfterClose} className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+          <DrawerHeader>
+            <DrawerTitle className="text-left [overflow-wrap:anywhere]">#{tag.name}</DrawerTitle>
+            <DrawerDescription className="sr-only">Manage this tag.</DrawerDescription>
+          </DrawerHeader>
+          <DrawerBody className="flex flex-col gap-1 px-3">
+            <Button variant="ghost" className="min-h-11 justify-start gap-3" onClick={() => closeThen(onRename)}>
+              <PencilSimple aria-hidden="true" />Rename
+            </Button>
+            <Button variant="ghost" className="min-h-11 justify-start gap-3 text-destructive hover:text-destructive" onClick={() => closeThen(onDelete)}>
+              <Trash aria-hidden="true" />Delete tag
+            </Button>
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>
+    </li>
+  )
+}
+
 export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTag, onDeleteTag }: {
   folders: CabinetFolder[]
   tags: TagDto[]
@@ -319,21 +446,12 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
       </Section>
       {shared.length > 0 && <Section title="Shared with me" tiles><FolderRows folders={shared} all={folders} actions={actions} tiles /></Section>}
       {tags.length > 0 && (
-        <Section title="Tags">
+        <Section title="Tags" listClassName="flex-row flex-wrap gap-2 overflow-visible rounded-none border-0 bg-transparent">
           {tags.map((tag) => (
-            <Row
-              key={tag.id}
-              icon={Hash}
-              title={tag.name}
-              onSelect={() => onOpenTag(tag.name)}
-              badge={(tag.bookmarkCount ?? 0) > 0 && <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{tag.bookmarkCount}</span>}
-              actions={
-                <RowMenu label={`Actions for #${tag.name}`}>
-                  <DropdownMenuItem onSelect={() => setTagToRename(tag)}><PencilSimple />Rename</DropdownMenuItem>
-                  <DropdownMenuSeparator className="mx-1 my-1" />
-                  <DropdownMenuItem variant="destructive" onSelect={() => onDeleteTag(tag.id)}><Trash />Delete tag</DropdownMenuItem>
-                </RowMenu>
-              }
+            <TagChip key={tag.id} tag={tag}
+              onOpen={() => onOpenTag(tag.name)}
+              onRename={() => setTagToRename(tag)}
+              onDelete={() => onDeleteTag(tag.id)}
             />
           ))}
         </Section>
@@ -353,38 +471,99 @@ export function MoreScreen({ user, trashCount, onOpenView, onLogout }: {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
+  const activeTheme = mounted && (theme === "light" || theme === "dark") ? theme : "system"
+  const themeOffset = { light: "0%", dark: "100%", system: "200%" }[activeTheme]
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 pb-2">
       <h1 className="text-xl font-semibold leading-7 tracking-tight sm:text-2xl">More</h1>
-      <Section title="Library">
-        <Row icon={Star} title="Favorites" onSelect={() => onOpenView("favorites")} />
-        <Row icon={Tray} title="Unsorted" detail="Items not in a folder" onSelect={() => onOpenView("unsorted")} />
-        <Row icon={Archive} title="Archive" onSelect={() => onOpenView("archive")} />
-        <Row icon={Trash} title="Trash" onSelect={() => onOpenView("trash")}
-          badge={!!trashCount && <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{trashCount}</span>} />
-      </Section>
-      <Section title="Account">
-        {user && (
-          <li className="flex min-h-14 flex-col justify-center border-b border-border px-4 py-2">
-            <span className="text-base font-medium [overflow-wrap:anywhere]">{user.name || "Your account"}</span>
-            {user.email && <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{user.email}</span>}
+      <Section title="Library" listClassName="grid grid-cols-2 gap-2 overflow-visible border-0 bg-transparent">
+        {([
+          { view: "favorites", title: "Favorites", icon: Star },
+          { view: "unsorted", title: "Unsorted", icon: Tray },
+          { view: "archive", title: "Archive", icon: Archive },
+          { view: "trash", title: "Trash", icon: Trash },
+        ] as const).map(({ view, title, icon: ShortcutIcon }) => (
+          <li key={view} className="min-w-0">
+            <button type="button" onClick={() => onOpenView(view)}
+              className="flex min-h-20 w-full flex-col items-start justify-between gap-2 rounded-xl border border-border bg-card p-3 text-left text-sm font-medium transition-colors hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span className="flex w-full items-center justify-between gap-1">
+                <ShortcutIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+                {view === "trash" && !!trashCount && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                    {trashCount}<span className="sr-only"> items</span>
+                  </span>
+                )}
+              </span>
+              <span>{title}</span>
+            </button>
           </li>
-        )}
+        ))}
+      </Section>
+      {user && (
+        <Section title="Account">
+          <li className="flex min-h-16 items-center gap-3 px-3 py-2">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold">
+              {Array.from(user.name?.trim() || user.email?.trim() || "?")[0]?.toLocaleUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="font-medium [overflow-wrap:anywhere]">{user.name || "Your account"}</p>
+              {user.email && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{user.email}</p>}
+            </div>
+          </li>
+        </Section>
+      )}
+      <Section title="Preferences">
         <Row icon={Gear} title="Settings" href="/cabinet/settings" />
         <Row icon={PlugsConnected} title="Integrations & import" href="/cabinet/integrations" />
         <Row icon={ClockCounterClockwise} title="Activity" href="/cabinet/activity" />
       </Section>
       <div className="flex flex-col gap-2 px-1">
         <p id="more-theme" className="text-sm font-medium text-muted-foreground">Theme</p>
-        <ToggleGroup type="single" variant="outline" aria-labelledby="more-theme" value={mounted ? theme || "system" : "system"} onValueChange={(value) => { if (value) setTheme(value) }} className="w-full">
+        <ToggleGroup
+          type="single"
+          aria-labelledby="more-theme"
+          value={activeTheme}
+          onValueChange={(value) => { if (value) setTheme(value) }}
+          className="relative isolate grid w-full grid-cols-3 gap-0 rounded-full bg-muted p-1"
+        >
+          <span className="pointer-events-none absolute inset-1 grid grid-cols-3" aria-hidden="true">
+            <span
+              className="rounded-full bg-card shadow-xs transition-transform duration-200 ease-[var(--motion-ease-out)] motion-reduce:transition-none"
+              style={{ transform: `translateX(${themeOffset})` }}
+            />
+          </span>
           {([["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Desktop]] as const).map(([value, label, ThemeIcon]) => (
-            <ToggleGroupItem key={value} value={value} className="min-h-11 flex-1 gap-2"><ThemeIcon />{label}</ToggleGroupItem>
+            <ToggleGroupItem key={value} value={value}
+              className="relative min-h-11 min-w-0 gap-1.5 rounded-full px-1.5 text-muted-foreground data-[state=on]:bg-transparent data-[state=on]:text-foreground"
+            >
+              <ThemeIcon aria-hidden="true" />{label}
+            </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
-      <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
-        <Row icon={SignOut} title="Sign out" onSelect={onLogout} tone="destructive" />
-      </ul>
+      <div className="border-t border-border pt-2">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button type="button" variant="ghost"
+              className="min-h-11 justify-start gap-2 text-destructive hover:text-destructive"
+            >
+              <SignOut aria-hidden="true" /> Sign out
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sign out of Cabinet?</AlertDialogTitle>
+              <AlertDialogDescription>You’ll need to sign in again to access your library.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={onLogout}>Sign out</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   )
 }

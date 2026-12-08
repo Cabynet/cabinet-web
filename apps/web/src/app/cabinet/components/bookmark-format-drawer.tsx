@@ -1,17 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import { CaretDown, Check, FunnelSimple } from "@phosphor-icons/react"
+import { CaretDown, Check, FunnelSimple, SquaresFour, LinkSimple, FileText, Scribble, VideoCamera, FilePdf, type Icon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, useDrawerCloseAction } from "@/components/ui/drawer"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { CabinetFormat } from "@/lib/cabinet-url"
 import { cn } from "@/lib/utils"
 
-const formatOptions: { value: CabinetFormat; label: string }[] = [
-  { value: "all", label: "All" }, { value: "links", label: "Links" },
-  { value: "notes", label: "Notes" }, { value: "drawings", label: "Drawings" },
-  { value: "media", label: "Media" }, { value: "documents", label: "PDFs" },
+const formatOptions: { value: CabinetFormat; label: string; icon: Icon }[] = [
+  { value: "all", label: "All", icon: SquaresFour },
+  { value: "links", label: "Links", icon: LinkSimple },
+  { value: "notes", label: "Notes", icon: FileText },
+  { value: "drawings", label: "Drawings", icon: Scribble },
+  { value: "media", label: "Media", icon: VideoCamera },
+  { value: "documents", label: "PDFs", icon: FilePdf },
 ]
 
 export function BookmarkFormatDrawer({ value, onChange, className }: {
@@ -38,9 +41,13 @@ export function BookmarkFormatDrawer({ value, onChange, className }: {
             const option = formatOptions.find((option) => option.value === value)
             if (option) closeThen(() => onChange(option.value))
           }}>
-            {formatOptions.map((option) => <ToggleGroupItem key={option.value} value={option.value} onClick={() => setFormatOpen(false)} className="min-h-12 justify-between px-3 text-base">
-              {option.label}{value === option.value && <Check aria-hidden="true" className="size-5" />}
-            </ToggleGroupItem>)}
+            {formatOptions.map(({ value: format, label, icon: FormatIcon }) => (
+              <ToggleGroupItem key={format} value={format} onClick={() => setFormatOpen(false)} className="min-h-12 justify-start gap-3 px-3 text-base">
+                <FormatIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+                <span className="flex-1 text-left">{label}</span>
+                {value === format && <Check aria-hidden="true" className="size-5" />}
+              </ToggleGroupItem>
+            ))}
           </ToggleGroup>
         </DrawerBody>
       </DrawerContent>

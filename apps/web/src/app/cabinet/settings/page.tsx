@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useQueryClient } from "@tanstack/react-query"
-import { PaintBrush, User, Database, Wrench, Keyboard, Sun, Moon, Desktop, DownloadSimple, UploadSimple, SignOut, Trash, ArrowCounterClockwise, Hash as Tag } from "@phosphor-icons/react"
+import { PaintBrush, User, Database, Wrench, Keyboard, Sun, Moon, Desktop, DownloadSimple, UploadSimple, SignOut, Trash, ArrowCounterClockwise, ListBullets, SquaresFour, Rows, List, ImageSquare, Hash as Tag } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
@@ -26,10 +26,16 @@ import { readBookmarkImport } from "@/lib/import-bookmarks"
 const settingsTabs = ["appearance", "account", "data", "tags", "maintenance", "shortcuts"] as const
 type SettingsTab = (typeof settingsTabs)[number]
 
+const densityIcons = { comfortable: Rows, compact: List, visual: ImageSquare }
+
+const settingChoices = "w-full flex-wrap justify-start gap-2 sm:w-fit"
+const settingChoice = "h-auto min-h-11 min-w-0 flex-auto gap-2 rounded-full px-3 py-2 sm:flex-none"
+const settingAction = "min-h-11 w-full rounded-full sm:w-fit"
+
 function SettingsSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  return <section className="grid items-start gap-5 border-b border-border/70 pb-8 last:border-0 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10">
+  return <section className="grid min-w-0 items-start gap-3 border-b border-border/70 pb-6 last:border-0 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10 md:pb-8">
     <div className="flex flex-col gap-2 md:pt-5"><h2 className="text-base font-medium text-foreground">{title}</h2><p className="text-sm leading-6 text-muted-foreground">{description}</p></div>
-    <Card><CardContent className="flex flex-col gap-5 p-5 sm:p-6">{children}</CardContent></Card>
+    <Card><CardContent className="flex min-w-0 flex-col gap-4 p-4 sm:gap-5 sm:p-6">{children}</CardContent></Card>
   </section>
 }
 
@@ -171,40 +177,43 @@ export default function SettingsPage() {
     <PageShell wide>
       <PageHeader backHref="/cabinet/more" backLabel="Back to More" title="Settings" description="Make Cabinet feel like your own library." actions={<p role="status" className="text-xs text-muted-foreground">{preferenceStatus}</p>} />
       <Tabs value={tab} onValueChange={changeTab} className="flex flex-col gap-8">
-        <TabsList variant="line" className="flex w-full min-w-0 justify-start gap-2 overflow-x-auto overflow-y-hidden border-b border-border/60 pb-[5px] [scrollbar-width:none] group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden sm:gap-4">
-          {([ ["appearance", "Appearance", PaintBrush], ["account", "Account", User], ["data", "Data & Export", Database], ["tags", "Tags", Tag], ["maintenance", "Maintenance", Wrench], ["shortcuts", "Shortcuts", Keyboard] ] as const).map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="min-h-11 flex-none gap-2 text-sm sm:flex-1"><Icon />{label}</TabsTrigger>)}
+        <TabsList className="flex w-full min-w-0 snap-x scroll-px-2 justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-full bg-muted px-2 py-1 [scrollbar-width:none] group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden">
+          {([ ["appearance", "Appearance", PaintBrush], ["account", "Account", User], ["data", "Data & Export", Database], ["tags", "Tags", Tag], ["maintenance", "Maintenance", Wrench], ["shortcuts", "Shortcuts", Keyboard] ] as const).map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="min-h-11 flex-none snap-start gap-2 rounded-full px-3 text-sm data-active:border-transparent data-active:bg-card data-active:shadow-xs dark:data-active:border-transparent dark:data-active:bg-card sm:flex-1"><Icon aria-hidden="true" />{label}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="appearance" className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="flex min-w-0 flex-col gap-8">
           <SettingsSection title="Theme" description="Choose a light or dark library, or follow your device. Changes apply immediately.">
-            <ToggleGroup type="single" variant="outline" value={mounted ? theme || "system" : "system"} onValueChange={(value) => { if (value) setTheme(value) }} aria-label="Theme">
-              {([ ["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Desktop] ] as const).map(([value, label, Icon]) => <ToggleGroupItem key={value} value={value} className="min-h-11 gap-2"><Icon />{label}</ToggleGroupItem>)}
+            <ToggleGroup type="single" variant="outline" className={settingChoices} value={mounted ? theme || "system" : "system"} onValueChange={(value) => { if (value) setTheme(value) }} aria-label="Theme">
+              {([ ["light", "Light", Sun], ["dark", "Dark", Moon], ["system", "System", Desktop] ] as const).map(([value, label, Icon]) => <ToggleGroupItem key={value} value={value} className={settingChoice}><Icon aria-hidden="true" />{label}</ToggleGroupItem>)}
             </ToggleGroup>
           </SettingsSection>
           <SettingsSection title="Layout" description="Choose how to browse your collection. This preference is saved in this browser.">
-            <ToggleGroup type="single" variant="outline" value={mounted ? viewMode : "moodboard"} onValueChange={(value) => {
+            <ToggleGroup type="single" variant="outline" className={settingChoices} value={mounted ? viewMode : "moodboard"} onValueChange={(value) => {
               if (value === "list" || value === "moodboard") {
                 setViewMode(value)
                 savePreference("cabinet_view_mode", value)
               }
             }} aria-label="Layout">
-              <ToggleGroupItem value="list" className="min-h-11">List</ToggleGroupItem>
-              <ToggleGroupItem value="moodboard" className="min-h-11">Grid</ToggleGroupItem>
+              <ToggleGroupItem value="list" className={settingChoice}><ListBullets aria-hidden="true" />List</ToggleGroupItem>
+              <ToggleGroupItem value="moodboard" className={settingChoice}><SquaresFour aria-hidden="true" />Grid</ToggleGroupItem>
             </ToggleGroup>
           </SettingsSection>
           {mounted && viewMode !== "list" && <SettingsSection title="Density" description="Choose how much of your collection fits on screen.">
             <div className="flex flex-col gap-2"><p className="text-sm font-medium">Density</p>
-              <ToggleGroup type="single" variant="outline" value={displayPrefs.density} onValueChange={(value) => { if (isDensity(value)) handlePrefToggle("density", value) }} aria-label="Density">
-                {densityOptions.map((option) => <ToggleGroupItem key={option.value} value={option.value} className="min-h-11">{option.label}</ToggleGroupItem>)}
+              <ToggleGroup type="single" variant="outline" className={settingChoices} value={displayPrefs.density} onValueChange={(value) => { if (isDensity(value)) handlePrefToggle("density", value) }} aria-label="Density">
+                {densityOptions.map(({ value, label }) => {
+                  const DensityIcon = densityIcons[value]
+                  return <ToggleGroupItem key={value} value={value} className={settingChoice}><DensityIcon aria-hidden="true" />{label}</ToggleGroupItem>
+                })}
               </ToggleGroup>
               <p className="text-xs text-muted-foreground">Visual shows previews edge to edge with just the title, like a gallery.</p>
             </div>
           </SettingsSection>}
           <SettingsSection title="Opening items" description="What a click on a card does. Notes and drawings always open in Cabinet; ⌘/Ctrl-click always opens the original.">
             <div className="flex flex-col gap-2"><p className="text-sm font-medium">Click a link card to</p>
-              <ToggleGroup type="single" variant="outline" value={displayPrefs.openLinksDirectly ? "link" : "preview"} onValueChange={(value) => { if (value) handlePrefToggle("openLinksDirectly", value === "link") }} aria-label="Click a link card to">
-                <ToggleGroupItem value="preview" className="min-h-11">Open preview</ToggleGroupItem>
-                <ToggleGroupItem value="link" className="min-h-11">Open link</ToggleGroupItem>
+              <ToggleGroup type="single" variant="outline" className={settingChoices} value={displayPrefs.openLinksDirectly ? "link" : "preview"} onValueChange={(value) => { if (value) handlePrefToggle("openLinksDirectly", value === "link") }} aria-label="Click a link card to">
+                <ToggleGroupItem value="preview" className={settingChoice}>Open preview</ToggleGroupItem>
+                <ToggleGroupItem value="link" className={settingChoice}>Open link</ToggleGroupItem>
               </ToggleGroup>
               <p className="text-xs text-muted-foreground">{displayPrefs.openLinksDirectly ? "The original page opens in a new tab." : "The bookmark opens in Cabinet with its preview and details."}</p>
             </div>
@@ -221,7 +230,7 @@ export default function SettingsPage() {
         <TabsContent value="account" className="flex flex-col gap-8">
           <SettingsSection title="Your account" description="The account connected to this Cabinet library.">
             <div className="flex items-start gap-3">
-              <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-lg">{initial?.toUpperCase() || "C"}</span>
+              <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-lg">{initial?.toUpperCase() || "C"}</span>
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-base font-medium">{user?.name?.trim() || "Cabinet User"}</p>
                 <p className="text-sm text-muted-foreground">{user?.email || "No email available"}</p>
@@ -229,15 +238,15 @@ export default function SettingsPage() {
             </div>
             {user?.id && <p className="text-xs text-muted-foreground">Account ID: <code>{user.id.slice(0, 8)}</code></p>}
           </SettingsSection>
-          <SettingsSection title="Session" description="Sign out of Cabinet on this browser. Your saved library stays in your account."><Button variant="outline" className="w-fit" onClick={handleLogout}><SignOut data-icon="inline-start" />Sign Out</Button></SettingsSection>
+          <SettingsSection title="Session" description="Sign out of Cabinet on this browser. Your saved library stays in your account."><Button variant="outline" className={settingAction} onClick={handleLogout}><SignOut data-icon="inline-start" />Sign Out</Button></SettingsSection>
           <SettingsSection title="Delete account" description="Close your Cabinet account and erase your library.">
             <DeleteAccount />
           </SettingsSection>
         </TabsContent>
         <TabsContent value="data" className="flex flex-col gap-8">
-          <SettingsSection title="Export your bookmarks" description="Download a standard HTML bookmarks file to keep a backup or move to another browser."><Button className="w-fit" disabled={isExporting} onClick={handleExport}>{isExporting ? <Spinner /> : <DownloadSimple data-icon="inline-start" />}{isExporting ? "Generating export…" : "Download HTML export"}</Button><p className="text-xs text-muted-foreground">Compatible with Chrome, Safari, Firefox, Arc, Brave, and Raindrop.io.</p></SettingsSection>
+          <SettingsSection title="Export your bookmarks" description="Download a standard HTML bookmarks file to keep a backup or move to another browser."><Button className={settingAction} disabled={isExporting} onClick={handleExport}>{isExporting ? <Spinner /> : <DownloadSimple data-icon="inline-start" />}{isExporting ? "Generating export…" : "Download HTML export"}</Button><p className="text-xs text-muted-foreground">Compatible with Chrome, Safari, Firefox, Arc, Brave, and Raindrop.io.</p></SettingsSection>
           <SettingsSection title="Import bookmarks" description="Bring an HTML bookmarks export into Cabinet. Folders are preserved and previews are fetched in the background.">
-            <label className="relative w-fit rounded-full has-focus-visible:outline-2 has-focus-visible:outline-ring"><span className="flex min-h-11 items-center gap-2 rounded-full border border-input px-4 text-sm">{isImporting ? <Spinner /> : <UploadSimple />}{isImporting ? "Queuing import…" : "Choose HTML file"}</span><input type="file" accept=".html" aria-label="Choose HTML file to import" onChange={handleImportFile} disabled={isImporting} className="absolute inset-0 size-full cursor-pointer opacity-0" /></label>
+            <label className="relative w-full rounded-full sm:w-fit has-focus-visible:outline-2 has-focus-visible:outline-ring"><span className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-input px-4 text-sm">{isImporting ? <Spinner /> : <UploadSimple />}{isImporting ? "Queuing import…" : "Choose HTML file"}</span><input type="file" accept=".html" aria-label="Choose HTML file to import" onChange={handleImportFile} disabled={isImporting} className="absolute inset-0 size-full cursor-pointer opacity-0" /></label>
             <p className="text-xs text-muted-foreground">
               Need step-by-step export instructions for Chrome, Safari, or Raindrop?{" "}
               <Link href="/cabinet/integrations" className="text-foreground underline underline-offset-4 hover:text-primary">
@@ -255,18 +264,18 @@ export default function SettingsPage() {
           <SettingsSection title="Link health" description="Check whether your saved links are still available. Scans run in the background.">
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">{([ ["Total links", health?.total || 0], ["Healthy", health?.ok || 0], ["Redirected", health?.redirected || 0], ["Broken", health?.broken || 0] ] as const).map(([label, value]) => <div key={label}><p className="text-2xl tabular-nums">{value.toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground">{label}</p></div>)}</div>
             <div className="flex flex-wrap gap-3">
-              <Button variant="outline" className="w-fit" onClick={handleScanLinks} disabled={isScanning}>{isScanning ? <Spinner /> : <ArrowCounterClockwise data-icon="inline-start" />}{isScanning ? "Scanning…" : "Run Health Scan"}</Button>
-              {(health?.broken || 0) > 0 && <Button variant="outline" asChild className="w-fit"><Link href="/cabinet/broken">View Broken Links ({health.broken})</Link></Button>}
+              <Button variant="outline" className={settingAction} onClick={handleScanLinks} disabled={isScanning}>{isScanning ? <Spinner /> : <ArrowCounterClockwise data-icon="inline-start" />}{isScanning ? "Scanning…" : "Run Health Scan"}</Button>
+              {(health?.broken || 0) > 0 && <Button variant="outline" asChild className={settingAction}><Link href="/cabinet/broken">View Broken Links ({health.broken})</Link></Button>}
             </div>
           </SettingsSection>
           <SettingsSection title="Duplicate URLs" description="Keep the oldest bookmark for each URL and remove its extra copies.">
             <p className="text-sm tabular-nums">{duplicates.length} duplicate groups</p>
             <div className="flex flex-wrap gap-3">
-              <Button variant="outline" className="w-fit" onClick={handleCleanDuplicates} disabled={duplicates.length === 0 || cleanDuplicatesMutation.isPending}>Clean Duplicates</Button>
-              {duplicates.length > 0 && <Button variant="outline" asChild className="w-fit"><Link href="/cabinet/duplicates">View Duplicate Links</Link></Button>}
+              <Button variant="outline" className={settingAction} onClick={handleCleanDuplicates} disabled={duplicates.length === 0 || cleanDuplicatesMutation.isPending}>Clean Duplicates</Button>
+              {duplicates.length > 0 && <Button variant="outline" asChild className={settingAction}><Link href="/cabinet/duplicates">View Duplicate Links</Link></Button>}
             </div>
           </SettingsSection>
-          <SettingsSection title="Empty trash" description="Permanently delete everything in the trash. This cannot be undone."><p className="text-sm tabular-nums">{health?.trash || 0} bookmarks in the trash</p><Button variant="outline" className="w-fit" onClick={handleEmptyTrash} disabled={(health?.trash || 0) === 0 || isEmptyingTrash}>{isEmptyingTrash ? <Spinner /> : <Trash data-icon="inline-start" />}Empty Trash</Button></SettingsSection>
+          <SettingsSection title="Empty trash" description="Permanently delete everything in the trash. This cannot be undone."><p className="text-sm tabular-nums">{health?.trash || 0} bookmarks in the trash</p><Button variant="destructive" className={settingAction} onClick={handleEmptyTrash} disabled={(health?.trash || 0) === 0 || isEmptyingTrash}>{isEmptyingTrash ? <Spinner /> : <Trash data-icon="inline-start" />}Empty Trash</Button></SettingsSection>
         </TabsContent>
         <TabsContent value="shortcuts" className="flex flex-col gap-8">
           <SettingsSection title="Keyboard shortcuts" description="Move through your library without leaving the keyboard.">
