@@ -494,7 +494,7 @@ export function MoodboardCard({
       type="button"
       variant="ghost"
       size="icon"
-      className="size-11 shrink-0 text-muted-foreground md:hidden"
+      className="ml-auto size-9 shrink-0 text-muted-foreground md:hidden"
       aria-label={`Actions for ${bookmark.title || hostname || "bookmark"}`}
       aria-haspopup="dialog"
       onClick={(event) => {
@@ -614,8 +614,8 @@ export function MoodboardCard({
           )}
         </div>
 
-        {(caption || linkStatus || bookmark.isPinned) && (
-          <div className="flex items-center gap-1 px-1">
+        {(caption || linkStatus || bookmark.isPinned || mobileTitleActions) && (
+          <div className="flex w-full items-center gap-1 pl-1">
             <CaptionTag
               {...(inCabinet ? { type: "button" as const, onClick: activate } : {})}
               className={cn("line-clamp-2 min-w-0 flex-1 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]", mobileActions ? "text-left md:text-center" : "text-center")}
@@ -624,7 +624,7 @@ export function MoodboardCard({
               {linkStatus && <span className={cn("mr-1.5", linkStatus === "Broken" && "text-destructive")}>{linkStatus}{caption && " ·"}</span>}
               {caption}
             </CaptionTag>
-            {caption && mobileTitleActions}
+            {mobileTitleActions}
           </div>
         )}
       </Card>
@@ -764,6 +764,7 @@ export function MoodboardCard({
               {mobileTitleActions}
             </div>
           )}
+          {!preferences.showTitle && mobileTitleActions && <div className="flex justify-end md:hidden">{mobileTitleActions}</div>}
           {!inCabinet &&
             (bookmark.status === "BROKEN" ||
               bookmark.status === "REDIRECTED") && (

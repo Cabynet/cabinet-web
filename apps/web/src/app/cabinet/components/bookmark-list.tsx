@@ -363,9 +363,8 @@ export function BookmarkList({
                 onValueChange={(val) => {
                   if (isCabinetFormat(val)) onFormatFilterChange(val)
                 }}
-                spacing={0}
-                variant="outline"
-                className="hidden w-max overflow-hidden rounded-md border border-border bg-card [&_[data-state=on]]:bg-library-highlight [&_[data-state=on]]:text-library-olive [&_[data-state=on]]:hover:bg-library-highlight md:@min-[42rem]/collection:flex"
+                spacing={1}
+                className="hidden w-max rounded-full bg-secondary p-1 [&_[data-slot=toggle-group-item]]:rounded-full [&_[data-slot=toggle-group-item]]:sm:h-7 [&_[data-state=on]]:bg-background [&_[data-state=on]]:text-foreground [&_[data-state=on]]:hover:bg-background md:@min-[42rem]/collection:flex"
                 aria-label="Filter by format"
               >
                 <ToggleGroupItem value="all" className="h-11 px-3 text-sm font-medium sm:h-8 sm:px-2.5 sm:text-xs" aria-label="All formats">

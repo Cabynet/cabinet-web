@@ -156,7 +156,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
 
   return (
     <div className="flex w-full min-w-0 items-center justify-between gap-3">
-      <InputGroup className="hidden h-11 min-w-0 flex-1 rounded-md bg-card shadow-none md:flex md:h-9 md:max-w-xl">
+      <InputGroup className="hidden h-11 min-w-0 flex-1 rounded-full border-transparent bg-secondary shadow-none md:flex md:h-9 md:max-w-xl dark:bg-secondary">
         <InputGroupInput id="cabinet-search-input" type="search" aria-label="Search bookmarks" placeholder="Search your library…" value={searchQuery} onChange={(event) => onSearchChange(event.target.value)} className="text-base md:text-sm [&::-webkit-search-cancel-button]:appearance-none" />
         <InputGroupAddon align="inline-start"><MagnifyingGlass /></InputGroupAddon>
         <InputGroupAddon align="inline-end">
@@ -165,7 +165,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
       </InputGroup>
       <div className="hidden shrink-0 items-center gap-3 sm:flex">
         {onOpenCommandMenu && (
-          <Button variant="ghost" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="hidden gap-2 px-2.5 text-muted-foreground hover:text-foreground md:inline-flex">
+          <Button variant="secondary" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="hidden gap-2 px-2.5 md:inline-flex">
             <span className="hidden lg:inline">Commands</span>
             <kbd className="rounded-sm border bg-background px-1.5 font-sans text-xs text-muted-foreground">{isMac ? "⌘K" : "Ctrl K"}</kbd>
           </Button>
