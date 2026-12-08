@@ -75,7 +75,7 @@ function Section({ title, action, tiles, listClassName, children }: { title: str
       </div>
       <ul className={cn(
         "flex flex-col overflow-hidden rounded-lg border border-border bg-card",
-        tiles && "grid grid-cols-2 gap-3 overflow-visible border-0 bg-transparent min-[560px]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+        tiles && "grid grid-cols-2 gap-3 overflow-visible border-0 bg-transparent min-[560px]:grid-cols-3 md:grid-cols-[repeat(auto-fill,minmax(11rem,14rem))]",
         listClassName,
       )}>{children}</ul>
     </section>
@@ -116,13 +116,13 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
         )}>{title}</span>
         {detail && <span className={cn("truncate text-sm text-muted-foreground", artwork && "text-center text-xs whitespace-normal")}>{detail}</span>}
       </span>
-      {artwork && badge ? <span className="absolute top-2 right-2">{badge}</span> : badge}
+      {artwork && badge ? <span className="absolute top-2 left-2">{badge}</span> : badge}
       {!actions && tone !== "destructive" && <CaretRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
     </>
   )
   const className = cn(
     "flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 px-3 py-2 text-left transition-colors duration-[var(--motion-duration-state)] ease-[var(--motion-ease-out)] active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-    artwork && "select-none flex-col items-stretch gap-2 rounded-xl p-0",
+    artwork && "select-none flex-col items-stretch gap-2 rounded-md p-1",
   )
   const trigger = href ? <Link href={href} className={className}>{content}</Link> : <button type="button" aria-haspopup={isMobile && artwork ? "dialog" : undefined}
     aria-expanded={isMobile && artwork ? drawerOpen : undefined}
@@ -148,7 +148,7 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   return (
     <li className={cn(
       "flex items-center border-b border-border last:border-b-0",
-      artwork && "relative min-w-0 items-stretch rounded-xl border-0",
+      artwork && "group/folder-tile relative min-w-0 items-stretch rounded-lg border border-border/70 bg-card/30 p-2 transition-colors hover:border-foreground/20 hover:bg-card",
     )}>
       {contextMenu && !isMobile ? (
         <ContextMenu modal={false} onOpenChange={(open) => {
@@ -345,7 +345,7 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
           )
         ) : undefined}
         actions={(
-          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden md:absolute md:top-0 md:right-0" : undefined}>
+          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden md:absolute md:top-1 md:right-1 md:size-8 md:rounded-md md:bg-card md:opacity-0 md:group-hover/folder-tile:opacity-100 md:group-focus-within/folder-tile:opacity-100 md:data-[state=open]:opacity-100" : undefined}>
             {access === "OWNER" ? (
               <>
                 <DropdownMenuGroup>
@@ -379,7 +379,7 @@ function TagChip({ tag, onOpen, onRename, onDelete }: {
   return (
     <li className="min-w-0 max-w-full">
       <button type="button" title={tag.name} aria-haspopup="dialog" aria-expanded={open}
-        className="flex min-h-11 max-w-full touch-manipulation select-none items-center gap-2 rounded-full bg-secondary px-3 py-1 text-left text-sm font-medium text-secondary-foreground transition-[background-color,scale] duration-150 hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none"
+        className="flex min-h-11 max-w-full touch-manipulation select-none items-center gap-2 rounded-full bg-secondary px-3 py-1 text-left text-sm font-medium text-secondary-foreground transition-[background-color,scale] duration-150 hover:bg-muted active:bg-muted focus-visible:outline-2 focus-visible:outline-ring md:min-h-9 md:gap-1.5 md:px-2 motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none"
         style={{ WebkitTouchCallout: "none" }}
         onPointerDown={hold.onPointerDown}
         onContextMenu={(event) => {
@@ -395,10 +395,10 @@ function TagChip({ tag, onOpen, onRename, onDelete }: {
           if (!open && !hold.consumeSuppressedClick()) onOpen()
         }}
       >
-        <Hash aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <Hash aria-hidden="true" className="size-4 shrink-0 text-muted-foreground md:size-3.5" />
         <span dir="auto" className="min-w-0 truncate">{tag.name}</span>
         {(tag.bookmarkCount ?? 0) > 0 && (
-          <span className="shrink-0 rounded-full bg-background/70 px-1.5 text-xs tabular-nums text-muted-foreground">
+          <span className="shrink-0 rounded-full bg-background/70 px-1.5 text-xs tabular-nums text-muted-foreground md:px-1">
             {tag.bookmarkCount}<span className="sr-only"> items</span>
           </span>
         )}
@@ -436,10 +436,10 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
   const own = folders.filter((f) => folderAccess(f) === "OWNER" && !f.parentId)
   const shared = folders.filter((f) => folderAccess(f) !== "OWNER")
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold leading-7 tracking-tight sm:text-2xl">Folders</h1>
-        <Button variant="secondary" className="h-11 rounded-full" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
+        <Button variant="secondary" className="h-11 rounded-full md:h-9" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
       </div>
       <Section title="My folders" tiles={own.length > 0}>
         {own.length ? <FolderRows folders={own} all={folders} actions={actions} tiles /> : (
@@ -447,7 +447,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
         )}
       </Section>
       {shared.length > 0 && <Section title="Shared with me" tiles><FolderRows folders={shared} all={folders} actions={actions} tiles /></Section>}
-      <Section title="Tags" action={<Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Create tag" onClick={openTagDialog}><Plus /></Button>} listClassName="flex-row flex-wrap gap-2 overflow-visible border-0 bg-transparent">
+      <Section title="Tags" action={<Button type="button" variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Create tag" onClick={openTagDialog}><Plus /></Button>} listClassName="flex-row flex-wrap gap-2 overflow-visible border-0 bg-transparent md:gap-1.5">
         {tags.map((tag) => (
           <TagChip key={tag.id} tag={tag}
             onOpen={() => onOpenTag(tag.name)}
