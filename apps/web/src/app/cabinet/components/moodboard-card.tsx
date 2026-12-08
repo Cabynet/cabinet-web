@@ -488,28 +488,10 @@ export function MoodboardCard({
     },
   }
   const mobileActions = canOpenMobileActions
-  const mobilePreviewActions = mobileActions && (
-    <Button
-      data-bookmark-actions
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="absolute top-1 right-1 z-20 size-11 hover:bg-transparent dark:hover:bg-transparent md:hidden"
-      aria-label="Bookmark actions"
-      onClick={(event) => {
-        event.stopPropagation()
-        onOpenActionSheet(bookmark)
-      }}
-    >
-      <span aria-hidden="true" className="grid size-7 place-items-center rounded-md border border-border bg-card">
-        <DotsThreeVertical />
-      </span>
-    </Button>
-  )
   const title = isNote ? bookmark.title?.trim() || "Untitled note" : bookmark.title
   const notePreviewTitle = preferences.showTitle ? title : undefined
   const noteTitleRowClassName = mobileActions && notePreviewTitle ? cn(
-    "max-md:min-h-7 max-md:pr-9",
+    "max-md:min-h-7",
     own && (isSelected || hasSelectedItems ? "max-md:pl-8" : "sm:max-md:pl-8")
   ) : undefined
 
@@ -540,15 +522,14 @@ export function MoodboardCard({
           )}
         >
           {overlays}
-          {mobilePreviewActions}
           {quote ? (
-            <figure onClick={activate} className={cn("flex min-h-44 flex-col items-center justify-center gap-2 px-8 py-7 text-center font-serif text-foreground", mobileActions && "max-md:pt-12")}>
+            <figure onClick={activate} className="flex min-h-44 flex-col items-center justify-center gap-2 px-8 py-7 text-center font-serif text-foreground">
               <span aria-hidden="true" className="text-2xl leading-none text-muted-foreground">“</span>
               <blockquote className="line-clamp-[10] text-lg leading-relaxed whitespace-pre-line"><SearchHighlight text={quote} /></blockquote>
               <span aria-hidden="true" className="text-2xl leading-none text-muted-foreground">”</span>
             </figure>
           ) : isNote ? (
-            <div onClick={activate} className={cn("flex min-h-44 flex-col p-3 text-foreground md:p-6", mobileActions && !notePreviewTitle && "max-md:pt-12", showActions && "md:pt-11")}>
+            <div onClick={activate} className={cn("flex min-h-44 flex-col p-3 text-foreground md:p-6", showActions && "md:pt-11")}>
               <NoteContentPreview bookmark={bookmark} title={notePreviewTitle} titleRowClassName={noteTitleRowClassName} showTags />
             </div>
           ) : isDrawing ? (
@@ -647,12 +628,11 @@ export function MoodboardCard({
       <div className={cn("relative w-full shrink-0 overflow-hidden bg-muted/30", showActions && !inCabinet && !preferences.showImage && (hasSelectedItems ? "min-h-10" : "sm:min-h-10"), mobileActions && "max-md:min-h-13")}>
         {/* Checkbox Overlay (Top Left) */}
         {overlays}
-        {mobilePreviewActions}
 
         {isNote ? (
           <div
             onClick={activate}
-            className={cn("relative flex w-full cursor-pointer flex-col bg-muted/40 p-4 text-foreground md:min-h-36", showActions && "pt-11", mobileActions && (notePreviewTitle ? "max-md:pt-3" : "max-md:pt-12"))}
+            className={cn("relative flex w-full cursor-pointer flex-col bg-muted/40 p-4 text-foreground md:min-h-36", showActions && "md:pt-11")}
           >
             <div className="space-y-1.5">
               {/* The note body is the card's preview, like a link's image, so it ignores the Description toggle. */}

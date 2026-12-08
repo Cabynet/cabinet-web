@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils"
 
 const HOLD_FEEDBACK_DELAY = 600
 const MOVEMENT_TOLERANCE = bookmarkTouchDragActivation.tolerance
-const ACTION_HOLD_MAX = bookmarkTouchDragActivation.delay - 50
 
 export function useHoldActionGesture({ enabled, onHold }: {
   enabled: boolean
@@ -51,10 +50,8 @@ export function useHoldActionGesture({ enabled, onHold }: {
     hapticCleanupRef.current = prepareIOSHapticTrigger(feedbackTarget)
     const startX = event.clientX
     const startY = event.clientY
-    const startedAt = performance.now()
     let timer: number | null = null
     let holdReady = false
-    let cancelled = false
 
     const cleanup = (preserveTrustedClick = false) => {
       if (timer !== null) window.clearTimeout(timer)
@@ -72,15 +69,13 @@ export function useHoldActionGesture({ enabled, onHold }: {
     const onMove = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== pointerId) return
       if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) > MOVEMENT_TOLERANCE) {
-        cancelled = true
         cleanup()
       }
     }
     const onEnd = (endEvent: PointerEvent) => {
       if (endEvent.pointerId !== pointerId) return
       const isRelease = endEvent.type === "pointerup"
-      const heldFor = performance.now() - startedAt
-      const openActions = isRelease && holdReady && !cancelled && !suppressClickRef.current && heldFor < ACTION_HOLD_MAX
+      const openActions = isRelease && holdReady && !suppressClickRef.current
       cleanup(openActions)
       if (!openActions) return
 
