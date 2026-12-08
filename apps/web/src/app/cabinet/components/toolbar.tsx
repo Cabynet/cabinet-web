@@ -52,7 +52,7 @@ export function BookmarkViewControls({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {/* Icon-only on phones so formats keep the row; the label returns from sm up. */}
-          <Button variant="outline" size="icon" className="size-11 gap-1 rounded-full border-0 sm:h-9 sm:w-auto sm:px-2.5" disabled={sortDisabled} aria-label="Sort bookmarks">
+          <Button variant="secondary" size="icon" className="size-11 gap-1 rounded-full sm:h-9 sm:w-auto sm:px-2.5" disabled={sortDisabled} aria-label="Sort bookmarks">
             <SortAscending />
             <span className="hidden sm:inline lg:hidden">Sort</span><span className="hidden lg:inline">{sort === "custom" ? "Custom order" : bookmarkSortOptions.find((option) => option.value === sort)?.label}</span>
             <CaretDown className="hidden sm:block" />
@@ -77,7 +77,7 @@ export function BookmarkViewControls({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="size-11 gap-1 rounded-full border-0 sm:h-9 sm:w-auto sm:pl-2.5 sm:pr-3" aria-label="Display options">
+          <Button variant="secondary" size="icon" className="size-11 gap-1 rounded-full sm:h-9 sm:w-auto sm:pl-2.5 sm:pr-3" aria-label="Display options">
             <Sliders />
             <span className="hidden sm:inline">Display</span>
           </Button>
