@@ -23,6 +23,7 @@ import { useProxiedImageSource } from "@/lib/signed-proxy"
 import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPreferences } from "./display-preferences"
 import { NoteContentPreview } from "./moodboard-note-preview"
 import { PdfPagePreview } from "./moodboard-pdf-preview"
+import { useHoldActionGesture } from "./hold-action-gesture"
 
 export interface MoodboardCardProps {
   showActions?: boolean
@@ -119,53 +120,10 @@ export function MoodboardCard({
   const own = access === "owner"
   const canOpenMobileActions = showActions && !!onOpenActionSheet && access !== "viewer"
   const originalHref = bookmarkOriginalHref(bookmark)
-  const longPressCleanupRef = React.useRef<(() => void) | null>(null)
-  const suppressCardClickRef = React.useRef(false)
-  React.useEffect(() => () => longPressCleanupRef.current?.(), [])
-
-  const handleCardPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!canOpenMobileActions || event.pointerType !== "touch" || event.button !== 0) return
-    const target = event.target
-    if (target instanceof Element && target.closest("[data-bookmark-actions], input, textarea, select, [contenteditable='true'], [role='checkbox']")) return
-
-    longPressCleanupRef.current?.()
-    const pointerId = event.pointerId
-    const startX = event.clientX
-    const startY = event.clientY
-    const sensorTarget = target instanceof Element ? target : event.currentTarget
-    let timer: number | null = null
-    let triggered = false
-
-    const cleanup = () => {
-      if (timer !== null) window.clearTimeout(timer)
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onEnd)
-      window.removeEventListener("pointercancel", onEnd)
-      if (longPressCleanupRef.current === cleanup) longPressCleanupRef.current = null
-    }
-    const onMove = (moveEvent: PointerEvent) => {
-      if (moveEvent.pointerId !== pointerId || triggered) return
-      if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) > 8) cleanup()
-    }
-    const onEnd = (endEvent: PointerEvent) => {
-      if (endEvent.pointerId !== pointerId) return
-      const shouldSuppressClick = triggered
-      cleanup()
-      if (shouldSuppressClick) window.setTimeout(() => { suppressCardClickRef.current = false }, 0)
-    }
-
-    window.addEventListener("pointermove", onMove, { passive: true })
-    window.addEventListener("pointerup", onEnd)
-    window.addEventListener("pointercancel", onEnd)
-    timer = window.setTimeout(() => {
-      triggered = true
-      suppressCardClickRef.current = true
-      // The sortable touch sensor is still pending until movement; cancel it before opening actions.
-      sensorTarget.dispatchEvent(new Event("touchcancel", { bubbles: true }))
-      onOpenActionSheet?.(bookmark)
-    }, 450)
-    longPressCleanupRef.current = cleanup
-  }
+  const holdGesture = useHoldActionGesture({
+    enabled: canOpenMobileActions,
+    onHold: () => onOpenActionSheet?.(bookmark),
+  })
 
   const activate = (event: React.MouseEvent) =>
     activateBookmark(event, {
@@ -343,18 +301,18 @@ export function MoodboardCard({
       ))
   }
 
-  // Desktop uses the context menu; touch holds open the same action sheet as ⋯.
-  const lastPointerType = React.useRef("mouse")
+  // Right-click opens a context menu on desktop. On touch, a deliberate hold opens
+  // the action drawer below; scrolling cancels the hold before it can fire.
   const withContextMenu = (card: React.ReactElement) => (
-    <ContextMenu modal={false}>
+    <ContextMenu modal={false} onOpenChange={(open) => {
+      holdGesture.suppressClickRef.current = open
+      if (!open) holdGesture.lastPointerTypeRef.current = "mouse"
+    }}>
       <ContextMenuTrigger
         asChild
         disabled={!showActions}
-        onPointerDown={(event) => {
-          lastPointerType.current = event.pointerType
-          if (event.pointerType !== "mouse") event.preventDefault()
-        }}
-        onContextMenu={(event) => { if (lastPointerType.current !== "mouse") event.preventDefault() }}
+        onPointerDown={holdGesture.onPointerDown}
+        onContextMenu={holdGesture.onContextMenu}
       >
         {card}
       </ContextMenuTrigger>
@@ -505,7 +463,6 @@ export function MoodboardCard({
     "data-slot": "card",
     draggable: nativeDrag && bookmark.canEdit !== false,
     "data-readonly": access === "viewer",
-    onPointerDown: handleCardPointerDown,
     onDragStart: (e: React.DragEvent<HTMLDivElement>) => {
       if (!nativeDrag) {
         e.preventDefault()
@@ -515,13 +472,13 @@ export function MoodboardCard({
       const ids = isSelected && selectedBookmarkIds.length > 0 ? selectedBookmarkIds : [bookmark.id]
       startBookmarkDrag(e, ids, bookmark.title || hostname || "Bookmark")
     },
-    onClick: (event: React.MouseEvent) => {
-      if (suppressCardClickRef.current) {
-        suppressCardClickRef.current = false
+    onClickCapture: (event: React.MouseEvent) => {
+      if (holdGesture.consumeSuppressedClick()) {
         event.preventDefault()
         event.stopPropagation()
-        return
       }
+    },
+    onClick: (event: React.MouseEvent) => {
       activate(event)
     },
   }

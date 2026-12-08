@@ -207,10 +207,20 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
   const [drawing, setDrawing] = useState(false)
   const [strokes, setStrokes] = useState<string[]>([])
   const [redoStrokes, setRedoStrokes] = useState<string[]>([])
-  const [activeStroke, setActiveStroke] = useState("")
+  const activeStrokeRef = useRef("")
+  const activeStrokeElementRef = useRef<SVGPathElement>(null)
   const [loading, setLoading] = useState(true)
   const [renderError, setLoadError] = useState(false)
   const loadError = documentError || renderError
+
+  const finishStroke = () => {
+    const completedStroke = activeStrokeRef.current
+    if (!completedStroke) return
+    activeStrokeRef.current = ""
+    activeStrokeElementRef.current?.setAttribute("d", "")
+    setStrokes((current) => [...current, completedStroke])
+    setRedoStrokes([])
+  }
 
   useEffect(() => {
     if (!pdf) return
@@ -312,8 +322,9 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
             </div>
           ) : <div className="relative h-fit shrink-0 rounded-xs border border-border/70 bg-white dark:border-neutral-800" style={{ width: `${zoom * 100}%` }}>
             <canvas ref={canvasRef} aria-label={`${title || "PDF"}, page ${page}`} className="block h-auto w-full bg-white" />
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("absolute inset-0 h-full w-full", drawing ? "touch-none cursor-crosshair" : "pointer-events-none")} onPointerDown={(event) => { if (!drawing) return; event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); setActiveStroke(`M ${(event.clientX - rect.left) / rect.width * 100} ${(event.clientY - rect.top) / rect.height * 100}`) }} onPointerMove={(event) => { if (!drawing || !activeStroke) return; const rect = event.currentTarget.getBoundingClientRect(); setActiveStroke((path) => `${path} L ${(event.clientX - rect.left) / rect.width * 100} ${(event.clientY - rect.top) / rect.height * 100}`) }} onPointerUp={() => { if (activeStroke) { setStrokes([...strokes, activeStroke]); setRedoStrokes([]); setActiveStroke("") } }}>
-              {[...strokes, activeStroke].filter(Boolean).map((path, index) => <path key={`${index}-${path.slice(0, 12)}`} d={path} fill="none" stroke="#e11d48" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round" />)}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("absolute inset-0 h-full w-full", drawing ? "touch-none cursor-crosshair" : "pointer-events-none")} onPointerDown={(event) => { if (!drawing || (event.pointerType === "mouse" && event.button !== 0)) return; event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); activeStrokeRef.current = `M ${(event.clientX - rect.left) / rect.width * 100} ${(event.clientY - rect.top) / rect.height * 100}`; activeStrokeElementRef.current?.setAttribute("d", activeStrokeRef.current) }} onPointerMove={(event) => { if (!drawing || !activeStrokeRef.current) return; const rect = event.currentTarget.getBoundingClientRect(); activeStrokeRef.current += ` L ${(event.clientX - rect.left) / rect.width * 100} ${(event.clientY - rect.top) / rect.height * 100}`; activeStrokeElementRef.current?.setAttribute("d", activeStrokeRef.current) }} onPointerUp={finishStroke} onPointerCancel={finishStroke}>
+              {strokes.map((path, index) => <path key={`${index}-${path.slice(0, 12)}`} d={path} fill="none" stroke="#e11d48" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round" />)}
+              <path ref={activeStrokeElementRef} fill="none" stroke="#e11d48" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>}
         </div>

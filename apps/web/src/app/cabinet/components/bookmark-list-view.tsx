@@ -16,6 +16,7 @@ import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPre
 import { verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { Sortable, SortableContent, SortableItem, SortableOverlay } from "@/components/ui/sortable"
 import { MoodboardDragPreview } from "./bookmark-moodboard-view"
+import { HoldActionSurface } from "./hold-action-gesture"
 
 interface BookmarkListViewProps {
   /** Dashboard shares its drag context with sidebar folder targets. */
@@ -100,8 +101,13 @@ export function BookmarkListView({
                 const ids = isSelected && selectedBookmarkIds.length > 0 ? selectedBookmarkIds : [bookmark.id]
                 startBookmarkDrag(event, ids, bookmark.title || hostname || "Bookmark")
               }}
-              onClick={activate}
             >
+              <HoldActionSurface
+                enabled={!!onOpenActionSheet}
+                onHold={() => onOpenActionSheet?.(bookmark)}
+                onClick={activate}
+                className="flex w-full min-w-0 items-center justify-between gap-3"
+              >
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {own && selectionMode && <div data-bookmark-actions onClick={(event) => event.stopPropagation()} className="shrink-0">
                   <Checkbox checked={isSelected} onCheckedChange={() => onToggleSelect(bookmark.id)} aria-label={`Select ${bookmark.title || "bookmark"}`} />
@@ -151,6 +157,7 @@ export function BookmarkListView({
                   </>}
                 </div>
               </div>
+              </HoldActionSurface>
             </SortableItem>
           )
         })}

@@ -1,6 +1,7 @@
 'use client';
 
 import { Children, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { triggerHapticFeedback } from '@/lib/haptics';
 import './Folder.css';
 
 const TAU = Math.PI * 2;
@@ -1591,7 +1592,10 @@ const Folder = ({
         while (drag.samples.length > 2 && now - drag.samples[0][0] > 100) drag.samples.shift();
         if (!drag.active) {
           const threshold = event.pointerType === 'touch' ? 8 : 4;
-          if (Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) > threshold) startDrag(drag);
+          if (Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) > threshold) {
+            startDrag(drag);
+            if (event.pointerType === 'touch') triggerHapticFeedback();
+          }
         }
         if (drag.active) updateReceiving();
         wake();
