@@ -9,7 +9,7 @@ import {
   DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
-import { SortAscending, MagnifyingGlass, Plus, CaretDown, BookmarkSimple, FileText, Scribble, X, Sliders, UploadSimple, ListNumbers, Sparkle, Clock, ClockCounterClockwise, TextAa, Globe, DotsSixVertical, ListBullets, SquaresFour, Rows, List, ImageSquare } from "@phosphor-icons/react"
+import { SortAscending, MagnifyingGlass, Plus, CaretDown, FileText, Scribble, X, Sliders, UploadSimple, ListNumbers, Sparkle, Clock, ClockCounterClockwise, TextAa, Globe, DotsSixVertical, ListBullets, SquaresFour, Rows, List, ImageSquare } from "@phosphor-icons/react"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { bookmarkSortOptions, isBookmarkSort, type BookmarkSort } from "@/lib/bookmark-order"
 import { defaultDisplayPreferences, densityOptions, isDensity, type DisplayPreferences } from "./display-preferences"
@@ -174,8 +174,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
           <Button onClick={() => handleCreate("BOOKMARK")}><Plus data-icon="inline-start" /> Add bookmark</Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button className="border-l border-primary-foreground/20" size="icon-lg" aria-label="Choose what to add"><CaretDown /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-44"><DropdownMenuGroup>
-              <DropdownMenuItem className="whitespace-nowrap" onSelect={() => handleCreate("BOOKMARK")}><BookmarkSimple /> Add bookmark</DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-40"><DropdownMenuGroup>
               <DropdownMenuItem className="whitespace-nowrap" onSelect={() => handleCreate("NOTE")}><FileText /> Create note</DropdownMenuItem>
               {onCreateDrawing && <DropdownMenuItem className="whitespace-nowrap" onSelect={onCreateDrawing}><Scribble /> New drawing</DropdownMenuItem>}
               <DropdownMenuItem className="whitespace-nowrap" onSelect={() => setUploadOpen(true)}><UploadSimple /> Upload file</DropdownMenuItem>
