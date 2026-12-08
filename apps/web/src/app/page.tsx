@@ -1,54 +1,130 @@
+import Image from "next/image"
 import Link from "next/link"
-import { ArrowUpRight, FilePdf, FileText, LinkSimple, Scribble } from "@phosphor-icons/react/ssr"
+import {
+  ArrowDownRight, ArrowUpRight, BookmarkSimple, FolderSimple, Hash, LinkSimple, ShareNetwork,
+} from "@phosphor-icons/react/ssr"
+import { CabinetBrand } from "@/components/cabinet-brand"
+import { LibraryDemo, LandingMotion } from "./landing-demo"
+import cabinetPhoto from "./landing-cabinet.webp"
+import styles from "./landing.module.css"
 
-const formats = [
-  { label: "Links", format: "links", icon: LinkSimple, detail: "Pages saved from the web" },
-  { label: "Notes", format: "notes", icon: FileText, detail: "Writing and saved quotes" },
-  { label: "PDFs", format: "documents", icon: FilePdf, detail: "Documents to read and revisit" },
-  { label: "Drawings", format: "drawings", icon: Scribble, detail: "Sketches and visual references" },
-] as const
+function OpenCabinet() {
+  return (
+    <Link href="/cabinet" prefetch={false} className={styles.action}>
+      Open Cabinet <ArrowUpRight aria-hidden="true" />
+    </Link>
+  )
+}
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 sm:px-8">
-      <header className="flex min-h-20 items-center justify-between gap-4">
-        <Link href="/" className="font-serif text-3xl">Cabinet</Link>
-        <Link href="/login" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">
-          Sign in
+    <div className={styles.page} data-landing>
+      <header className={`${styles.frame} ${styles.header}`}>
+        <Link href="/" aria-label="Cabinet home" className={styles.brand}>
+          <CabinetBrand />
         </Link>
+        <nav aria-label="Main navigation">
+          <a href="#library" className={styles.desktopLink}>Library</a>
+          <a href="#folders" className={styles.desktopLink}>Folders</a>
+          <Link href="/login">Sign in</Link>
+        </nav>
       </header>
 
-      <div className="grid flex-1 items-center gap-10 pb-12 pt-6 md:grid-cols-2 md:gap-12 md:pb-20">
-        <section className="flex flex-col items-start">
-          <h1 className="max-w-[12ch] font-serif text-[clamp(2.75rem,6vw,5rem)] leading-[0.98] tracking-tight">
-            Your saved library
+      <main>
+        <section className={`${styles.frame} ${styles.hero}`} aria-labelledby="landing-title">
+          <h1 id="landing-title">
+            <span className={styles.heroLine}>A place for{" "}
+              <span className={styles.heroPhoto} aria-hidden="true">
+                <Image src={cabinetPhoto} alt="" sizes="(max-width: 600px) 90vw, 34vw" preload />
+              </span>
+            </span>
+            <span className={styles.heroLine}>what you keep.</span>
           </h1>
-          <p className="mt-8 max-w-[34ch] text-base leading-relaxed sm:text-lg">
-            Save links, write notes, and organize PDFs and drawings in folders you can share.
-          </p>
-          <Link href="/cabinet" prefetch={false} className="mt-6 inline-flex min-h-11 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4">
-            Open Cabinet
-          </Link>
+          <div className={styles.heroDetails}>
+            <a href="#library" className={styles.jump}>Try the library <ArrowDownRight aria-hidden="true" /></a>
+            <p>Cabinet is your personal library for links, notes, PDFs, and drawings. Save them together and find them again when you need them.</p>
+            <OpenCabinet />
+          </div>
         </section>
 
-        <section aria-labelledby="browse-library" className="bg-muted/60 px-5 py-6 sm:p-8 lg:p-10">
-          <h2 id="browse-library" className="mb-4 text-lg font-medium">Browse by format</h2>
-          <ul className="flex flex-col gap-1">
-            {formats.map(({ label, format, icon: Icon, detail }) => (
-              <li key={format}>
-                <Link href={`/cabinet?format=${format}`} prefetch={false} className="group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2 transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring">
-                  <Icon className="size-5" aria-hidden="true" />
-                  <span>
-                    <span className="block font-medium">{label}</span>
-                    <span className="block text-sm text-muted-foreground">{detail}</span>
-                  </span>
-                  <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <section id="library" className={styles.library} aria-labelledby="library-title">
+          <div className={styles.frame}>
+            <div className={styles.sectionLead}>
+              <h2 id="library-title" data-landing-reveal>Find it again.</h2>
+              <p data-landing-reveal>Search across formats in one place. Try “Kyoto” or “map” in this sample library.</p>
+            </div>
+            <div data-landing-reveal className={styles.showcase}>
+              <LibraryDemo />
+            </div>
+          </div>
         </section>
-      </div>
-    </main>
+
+        <section id="folders" className={`${styles.frame} ${styles.features}`} aria-labelledby="folders-title">
+          <div className={styles.featureRow}>
+            <div className={styles.featureCopy}>
+              <h2 id="folders-title" data-landing-reveal>File it your way.</h2>
+              <p data-landing-reveal>Give a project a folder, split it into subfolders, and use tags to find related items across your library.</p>
+            </div>
+            <div className={`${styles.featureImage} ${styles.organization}`} data-landing-reveal data-ui>
+              <div className={styles.fragmentTitle}><FolderSimple aria-hidden="true" /> My folders</div>
+              <ul className={styles.folderTree}>
+                <li>
+                  <span><FolderSimple weight="fill" aria-hidden="true" /> Japan trip</span>
+                  <ul>
+                    <li><FolderSimple aria-hidden="true" /> Kyoto</li>
+                    <li><FolderSimple aria-hidden="true" /> Tokyo</li>
+                  </ul>
+                </li>
+              </ul>
+              <div className={styles.fragmentTags}>
+                <span><Hash aria-hidden="true" /> travel</span>
+                <span><Hash aria-hidden="true" /> architecture</span>
+              </div>
+            </div>
+          </div>
+          <div className={styles.featureRow}>
+            <div className={styles.featureCopy}>
+              <h2 data-landing-reveal>Pass a folder on.</h2>
+              <p data-landing-reveal>Share a read-only link to a folder so someone else can browse the collection you put together.</p>
+            </div>
+            <div className={`${styles.featureImage} ${styles.sharing}`} data-landing-reveal data-ui>
+              <div className={styles.shareSheet}>
+                <div className={styles.fragmentTitle}><ShareNetwork aria-hidden="true" /> Share folder</div>
+                <div className={styles.shareFolder}><FolderSimple aria-hidden="true" /> Kyoto</div>
+                <div className={styles.shareAccess}>
+                  <div><LinkSimple aria-hidden="true" /><span>Anyone with the link</span></div>
+                  <span>Can view</span>
+                </div>
+                <div className={styles.shareItem}><BookmarkSimple aria-hidden="true" /> A walk along the Kamo River</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.close} aria-labelledby="close-title">
+          <div className={`${styles.frame} ${styles.closeInner}`}>
+            <h2 id="close-title" data-landing-reveal>Start with one thing.</h2>
+            <div>
+              <p data-landing-reveal>Save something you want to come back to.</p>
+              <div data-landing-reveal><OpenCabinet /></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className={styles.footer}>
+        <div className={`${styles.frame} ${styles.footerLinks}`}>
+          <Link href="/" className={`${styles.brand} ${styles.footerHome}`} aria-label="Cabinet home">
+            <CabinetBrand iconOnly />
+          </Link>
+          <nav aria-label="Footer navigation">
+            <a href="#library">Library</a>
+            <Link href="/login">Sign in</Link>
+          </nav>
+        </div>
+        <div className={`${styles.frame} ${styles.footerWordmark}`} aria-hidden="true">Cabinet</div>
+      </footer>
+      <LandingMotion />
+    </div>
   )
 }

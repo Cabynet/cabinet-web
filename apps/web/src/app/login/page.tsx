@@ -1,108 +1,42 @@
-"use client"
-
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { GithubLogo, GoogleLogo } from "@phosphor-icons/react"
-import { Button } from "@/components/ui/button"
+import Image from "next/image"
 import Link from "next/link"
-import { authClient } from "@/lib/auth-client"
+import { CabinetBrand } from "@/components/cabinet-brand"
 import { loginReturnPath } from "@/lib/login-redirect"
+import cabinetPhoto from "../landing-cabinet.webp"
+import { LoginForm } from "./login-form"
 
-export default function LoginPage() {
-  const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
-  const [isSigningIn, setIsSigningIn] = useState(false)
-  const { data: session } = authClient.useSession()
+type LoginSearchParams = Promise<Record<string, string | string[] | undefined>>
 
-  useEffect(() => {
-    if (session) router.replace(loginReturnPath(window.location.search))
-  }, [session, router])
-
-  useEffect(() => {
-    // The API sends failed or cancelled sign-ins back here with error=oauth_failed.
-    if (new URLSearchParams(window.location.search).has("error")) {
-      setError("Sign-in failed or was cancelled. Try again with a verified email.")
-    }
-  }, [])
-
-  async function handleSocialSignIn(provider: "github" | "google") {
-    if (isSigningIn) return
-    setIsSigningIn(true)
-    setError(null)
-    try {
-      const { error: signInError } = await authClient.signIn.social({
-        provider,
-        callbackURL: `${window.location.origin}${loginReturnPath(window.location.search)}`,
-        errorCallbackURL: `${window.location.origin}/login?next=${encodeURIComponent(loginReturnPath(window.location.search))}`,
-      })
-      if (signInError)
-        throw new Error(signInError.message || "Sign-in failed. Try again.")
-    } catch (failure) {
-      const message =
-        failure instanceof Error
-          ? failure.message
-          : "Sign-in failed. Try again."
-      if (message.toLowerCase().includes("failed to fetch")) {
-        setError(
-          `Could not connect to the API server (${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"}). Please ensure the backend server is running.`
-        )
-      } else {
-        setError(message)
-      }
-    } finally {
-      setIsSigningIn(false)
-    }
-  }
-
-  if (session) {
-    return (
-      <div
-        className="flex min-h-[100dvh] items-center justify-center bg-brand-canvas text-sm text-brand-muted"
-        role="status"
-      >
-        Redirecting to Cabinet...
-      </div>
-    )
-  }
+export default async function LoginPage({ searchParams }: { searchParams: LoginSearchParams }) {
+  const { next, error } = await searchParams
+  const requestedPath = Array.isArray(next) ? next[0] : next
+  const returnTo = loginReturnPath(new URLSearchParams({ next: requestedPath ?? "" }).toString())
+  const oauthError = (Array.isArray(error) ? error[0] : error) === "oauth_failed"
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-5 sm:px-8">
-      <header className="mx-auto flex min-h-20 w-full max-w-sm items-center">
-        <Link href="/" className="font-serif text-3xl">Cabinet</Link>
-      </header>
-      <section className="mx-auto flex w-full max-w-sm flex-col gap-6 pb-20 pt-12 sm:pt-20">
-        <h1 className="text-2xl font-semibold tracking-tight">Sign in to Cabinet</h1>
+    <main className="mx-auto grid min-h-dvh max-w-[100rem] lg:grid-cols-[49fr_51fr]">
+      <div className="grid grid-rows-[auto_1fr] px-5 sm:px-9 xl:px-12">
+        <header className="flex min-h-20 items-center">
+          <Link href="/" aria-label="Cabinet home" className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+            <CabinetBrand />
+          </Link>
+        </header>
 
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <section aria-labelledby="login-title" className="mx-auto w-full max-w-sm self-center pb-14 pt-4 sm:pb-24">
+          <h1 id="login-title" className="font-serif text-5xl leading-none tracking-tight sm:text-6xl">Sign in to Cabinet</h1>
+          <p className="mt-3 text-base leading-6 text-muted-foreground">Pick up where you left off in your library.</p>
+          <LoginForm key={`${returnTo}-${oauthError}`} returnTo={returnTo} oauthError={oauthError} />
+        </section>
+      </div>
 
-        <div className="flex flex-col gap-3">
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={isSigningIn}
-            onClick={() => handleSocialSignIn("github")}
-          >
-            <GithubLogo data-icon="inline-start" />
-            Continue with GitHub
-          </Button>
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={isSigningIn}
-            onClick={() => handleSocialSignIn("google")}
-          >
-            <GoogleLogo data-icon="inline-start" />
-            Continue with Google
-          </Button>
-          <p className="text-xs leading-relaxed text-brand-muted">
-            Your account is created the first time you sign in.
-          </p>
+      <figure aria-hidden="true" className="m-5 ml-0 hidden min-h-0 overflow-hidden rounded-xl bg-[#293026] text-[#edf0e5] lg:grid lg:grid-rows-[1fr_auto]">
+        <div className="relative min-h-0 bg-[#4b553b]">
+          <Image src={cabinetPhoto} alt="" fill sizes="(min-width: 1600px) 800px, (min-width: 1024px) 51vw, 1px" className="object-cover object-[48%_42%]" />
         </div>
-      </section>
+        <figcaption className="px-8 py-6 font-serif text-[clamp(2.25rem,4vw,4.25rem)] leading-none tracking-tight xl:px-10 xl:py-8">
+          A place for what you keep.
+        </figcaption>
+      </figure>
     </main>
   )
 }
