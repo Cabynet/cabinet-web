@@ -382,8 +382,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
         domain, addedAfter, addedBefore,
       }).url
       pendingMobileScrollTarget.current = target === currentUrl ? null : target
-      startTransition(() => {
-        addTransitionType("cabinet-page")
+      const applyView = () => {
         setSelectedFolderIdState(next.folderId)
         setSelectedTagState(next.tag)
         setFilterFavoriteState(next.view === "favorites" ? true : undefined)
@@ -395,6 +394,13 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
         setFilterTrashState(next.view === "trash" ? true : undefined)
         setFilterTypeState(next.format === "notes" ? "NOTE" : next.format === "drawings" ? "DRAWING" : next.format === "links" ? "BOOKMARK" : undefined)
         setFilterContentTypeState(next.format === "media" ? "VIDEO" : next.format === "documents" ? "PDF" : undefined)
+      }
+      // The Folders tab is a local screen switch. Commit it immediately so
+      // the mobile navigation cannot leave the previous All items screen visible.
+      if (next.view === "folders") applyView()
+      else startTransition(() => {
+        addTransitionType("cabinet-page")
+        applyView()
       })
     },
     [searchDebounced, sort, domain, addedAfter, addedBefore]
