@@ -199,7 +199,7 @@ export default function SettingsPage() {
             </ToggleGroup>
           </SettingsSection>
           {mounted && viewMode !== "list" && <SettingsSection title="Density" description="Choose how much of your collection fits on screen.">
-            <div className="flex flex-col gap-2"><p className="text-sm font-medium">Density</p>
+            <div className="flex flex-col gap-2">
               <ToggleGroup type="single" variant="outline" className={settingChoices} value={displayPrefs.density} onValueChange={(value) => { if (isDensity(value)) handlePrefToggle("density", value) }} aria-label="Density">
                 {densityOptions.map(({ value, label }) => {
                   const DensityIcon = densityIcons[value]

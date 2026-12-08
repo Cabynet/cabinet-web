@@ -394,14 +394,14 @@ export function BookmarkList({
               </div>
             )}
 
-            <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
               {viewControls}
               {headerActions}
             </div>
           </div>
         ) : (
           (viewControls || headerActions) && (
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-2">
               {viewControls}
               {headerActions}
             </div>

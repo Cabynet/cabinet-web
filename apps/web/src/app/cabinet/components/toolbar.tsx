@@ -48,7 +48,7 @@ export function BookmarkViewControls({
   viewMode, onViewModeChange,
 }: ViewControlsProps) {
   return (
-    <div className="flex items-center gap-1.5" aria-label="Collection display controls">
+    <div className="flex items-center gap-2" aria-label="Collection display controls">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {/* Icon-only on phones so formats keep the row; the label returns from sm up. */}
@@ -80,6 +80,7 @@ export function BookmarkViewControls({
           <Button variant="secondary" size="icon" className="size-11 gap-1 rounded-full sm:h-9 sm:w-auto sm:pl-2.5 sm:pr-3" aria-label="Display options">
             <Sliders />
             <span className="hidden sm:inline">Display</span>
+            <CaretDown className="hidden sm:block" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -155,7 +156,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
   }
 
   return (
-    <div className="flex w-full min-w-0 items-center justify-between gap-3">
+    <div className="flex w-full min-w-0 items-center justify-between gap-2">
       <InputGroup className="hidden h-11 min-w-0 flex-1 rounded-full border-transparent bg-secondary shadow-none md:flex md:h-9 md:max-w-xl dark:bg-secondary">
         <InputGroupInput id="cabinet-search-input" type="search" aria-label="Search bookmarks" placeholder="Search your library…" value={searchQuery} onChange={(event) => onSearchChange(event.target.value)} className="text-base md:text-sm [&::-webkit-search-cancel-button]:appearance-none" />
         <InputGroupAddon align="inline-start"><MagnifyingGlass /></InputGroupAddon>
@@ -163,7 +164,7 @@ export function Toolbar({ searchQuery, onSearchChange, isBookmarkModalOpen, setI
           {searchQuery && <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => onSearchChange("")}><X /></Button>}
         </InputGroupAddon>
       </InputGroup>
-      <div className="hidden shrink-0 items-center gap-3 sm:flex">
+      <div className="hidden shrink-0 items-center gap-2 sm:flex">
         {onOpenCommandMenu && (
           <Button variant="secondary" onClick={onOpenCommandMenu} aria-label="Open command menu" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} className="hidden gap-2 px-2.5 md:inline-flex">
             <span className="hidden lg:inline">Commands</span>
