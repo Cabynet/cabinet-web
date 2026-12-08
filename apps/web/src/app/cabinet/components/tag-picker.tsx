@@ -43,9 +43,9 @@ export function TagPicker({ value, tags, onChange, onBlur, invalid, labelId, dis
     <Popover open={open && !disabled} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
         <fieldset ref={anchor} disabled={disabled} className="flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-full border border-input bg-background px-3 py-1.5 focus-within:ring-1 focus-within:ring-ring" data-invalid={invalid || undefined}>
-          {(expanded ? selected : selected.slice(0, 3)).map((tag) => <Badge key={tag} variant="secondary" className="max-w-full gap-1 rounded-full py-0.5 font-normal">
+          {(expanded ? selected : selected.slice(0, 3)).map((tag) => <Badge key={tag} variant="secondary" className="h-7 max-w-full gap-1 rounded-full px-2.5 py-1 text-sm font-normal">
             <span className="truncate">{tag}</span>
-            <button type="button" aria-label={`Remove ${tag}`} className="shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={() => onChange(selected.filter((value) => value !== tag))}>
+            <button type="button" aria-label={`Remove ${tag}`} className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={() => onChange(selected.filter((value) => value !== tag))}>
               <X aria-hidden="true" className="size-3.5" />
             </button>
           </Badge>)}
