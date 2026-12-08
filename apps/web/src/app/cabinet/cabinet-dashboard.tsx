@@ -685,7 +685,7 @@ function CabinetWorkspace() {
                 selectedFolderId={selectedFolderId}
                 onSelectFolder={setSelectedFolderId}
                 selectedTag={selectedTag}
-                onSelectTag={(tag) => showView({ tag: tag ?? selectedTag })}
+                onSelectTag={(tag) => tag ? showView({ tag }) : setSelectedTag(undefined)}
                 filterFavorite={filterFavorite}
                 onSelectFavorite={setFilterFavorite}
                 filterUnsorted={filterUnsorted}
