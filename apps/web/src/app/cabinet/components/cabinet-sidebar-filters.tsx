@@ -416,7 +416,7 @@ export function CabinetSidebarFilters({
             side={isMobile ? "top" : "right"}
             align="end"
             sideOffset={8}
-            className="w-56"
+            className="w-56 rounded-xl"
           >
             <DropdownMenuGroup>
               <div className="border-b border-border px-3 py-2">
@@ -462,7 +462,7 @@ export function CabinetSidebarFilters({
                   )}
                   <span>Theme</span>
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="w-36">
+                <DropdownMenuSubContent className="w-36 rounded-xl">
                   <DropdownMenuRadioGroup
                     value={theme}
                     onValueChange={setTheme}
