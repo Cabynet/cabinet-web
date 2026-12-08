@@ -9,16 +9,32 @@ import {
   DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
-import { SortAscending, MagnifyingGlass, Plus, CaretDown, BookmarkSimple, FileText, Scribble, X, Sliders, UploadSimple } from "@phosphor-icons/react"
+import { SortAscending, MagnifyingGlass, Plus, CaretDown, BookmarkSimple, FileText, Scribble, X, Sliders, UploadSimple, ListNumbers, Sparkle, Clock, ClockCounterClockwise, TextAa, Globe, DotsSixVertical, ListBullets, SquaresFour, Rows, List, ImageSquare } from "@phosphor-icons/react"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { bookmarkSortOptions, isBookmarkSort, type BookmarkSort } from "@/lib/bookmark-order"
 import { defaultDisplayPreferences, densityOptions, isDensity, type DisplayPreferences } from "./display-preferences"
 import { BookmarkDialog } from "./bookmark-dialog"
 import { UploadFileDialog } from "./upload-file-dialog"
 
+const sortIcons = {
+  custom: ListNumbers,
+  relevance: Sparkle,
+  newest: Clock,
+  oldest: ClockCounterClockwise,
+  title: TextAa,
+  domain: Globe,
+} satisfies Record<BookmarkSort, typeof SortAscending>
+
+const densityIcons = {
+  comfortable: Rows,
+  compact: List,
+  visual: ImageSquare,
+} satisfies Record<DisplayPreferences["density"], typeof SortAscending>
+
 interface ViewControlsProps {
   sort?: BookmarkSort
   onSortChange?: (sort: BookmarkSort) => void
+  onStartReorder?: () => void
   sortDisabled?: boolean
   displayPreferences?: DisplayPreferences
   onDisplayPreferencesChange?: (preferences: DisplayPreferences) => void
@@ -27,7 +43,7 @@ interface ViewControlsProps {
 }
 
 export function BookmarkViewControls({
-  sort = "custom", onSortChange, sortDisabled = false,
+  sort = "newest", onSortChange, sortDisabled = false, onStartReorder,
   displayPreferences = defaultDisplayPreferences, onDisplayPreferencesChange,
   viewMode, onViewModeChange,
 }: ViewControlsProps) {
@@ -44,8 +60,17 @@ export function BookmarkViewControls({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" collisionPadding={8} className="w-max max-w-(--radix-dropdown-menu-content-available-width)">
           <DropdownMenuRadioGroup value={sort} onValueChange={(value) => { if (isBookmarkSort(value)) onSortChange?.(value) }}>
-            {bookmarkSortOptions.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+            {bookmarkSortOptions.map(({ value, label }) => {
+              const SortIcon = sortIcons[value]
+              return (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  <SortIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                  {label}
+                </DropdownMenuRadioItem>
+              )
+            })}
           </DropdownMenuRadioGroup>
+          {onStartReorder && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={onStartReorder}><DotsSixVertical aria-hidden="true" className="size-4" />Reorder items</DropdownMenuItem></>}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -64,8 +89,8 @@ export function BookmarkViewControls({
               <DropdownMenuRadioGroup value={viewMode} onValueChange={(value) => {
                 if (value === "list" || value === "moodboard") onViewModeChange(value)
               }}>
-                <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="moodboard">Grid</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="list"><ListBullets aria-hidden="true" className="size-4 text-muted-foreground" />List</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="moodboard"><SquaresFour aria-hidden="true" className="size-4 text-muted-foreground" />Grid</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -74,7 +99,15 @@ export function BookmarkViewControls({
             <DropdownMenuGroup>
               <DropdownMenuLabel>Density</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={displayPreferences.density} onValueChange={(value) => { if (isDensity(value)) onDisplayPreferencesChange?.({ ...displayPreferences, density: value }) }}>
-                {densityOptions.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+                {densityOptions.map(({ value, label }) => {
+                  const DensityIcon = densityIcons[value]
+                  return (
+                    <DropdownMenuRadioItem key={value} value={value}>
+                      <DensityIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                      {label}
+                    </DropdownMenuRadioItem>
+                  )
+                })}
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           </>}

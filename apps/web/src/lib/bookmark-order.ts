@@ -1,7 +1,7 @@
 import type { BookmarksControllerFindAllSort } from "@cabinet/api-client"
 
 export const bookmarkSortOptions = [
-  { value: "custom", label: "Custom Order (Drag & Drop)" },
+  { value: "custom", label: "Custom Order" },
   { value: "relevance", label: "Best matches" },
   { value: "newest", label: "Newest First" },
   { value: "oldest", label: "Oldest First" },

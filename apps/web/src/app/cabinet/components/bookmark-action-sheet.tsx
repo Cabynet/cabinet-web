@@ -22,6 +22,9 @@ import {
   Star,
   CheckSquare,
   Eye,
+  FolderSimple,
+  CaretDown,
+  DotsThree,
 } from "@phosphor-icons/react"
 import { toast } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
@@ -32,6 +35,7 @@ interface BookmarkActionSheetProps {
   onOpenChange: (open: boolean) => void
   onAfterClose?: () => void
   bookmark: Bookmark | null
+  onMoveToFolder?: (bookmark: Bookmark) => void
   onEditBookmark: (bookmark: Bookmark) => void
   onDuplicateBookmark: (bookmark: Bookmark) => void
   onTogglePin?: (bookmark: Bookmark) => void
@@ -51,6 +55,7 @@ export function BookmarkActionSheet({
   onAfterClose,
   bookmark,
   onEditBookmark,
+  onMoveToFolder,
   onDuplicateBookmark,
   onToggleArchive,
   onTogglePin,
@@ -62,6 +67,8 @@ export function BookmarkActionSheet({
   onRestoreBookmark,
   onPermanentDeleteBookmark,
 }: BookmarkActionSheetProps) {
+  const [showMore, setShowMore] = React.useState(false)
+  const moreActionsId = React.useId()
   const { closeThen, runAfterClose } = useDrawerCloseAction(() => onOpenChange(false))
   if (!bookmark) return null
 
@@ -70,6 +77,8 @@ export function BookmarkActionSheet({
   const isDrawing = isDrawingBookmark(bookmark)
   // Others' items in a folder you edit: content edits and Trash only.
   const own = itemAccess(bookmark) === "owner"
+  const canOpenOriginal = !isNote && !!bookmark.url
+  const hasMoreActions = canOpenOriginal || own || !isDrawing
 
   const getHostname = (url: string) => {
     try {
@@ -91,9 +100,22 @@ export function BookmarkActionSheet({
     onOpenChange(false)
   }
 
+  const openItemAction = (
+    <button
+      type="button"
+      onClick={() => {
+        closeThen(() => (onInspectBookmark ?? onEditBookmark)(bookmark))
+      }}
+      className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
+    >
+      <Eye className="size-4 text-brand-muted" />
+      <span>{isDrawing ? "Open drawing" : isNote ? "Open note" : "View details"}</span>
+    </button>
+  )
+
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent onCloseAutoFocus={() => { onAfterClose?.(); runAfterClose() }} className="overflow-clip border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)] data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
+      <DrawerContent onCloseAutoFocus={() => { setShowMore(false); onAfterClose?.(); runAfterClose() }} className="overflow-clip border-border bg-card pb-[calc(env(safe-area-inset-bottom)+1rem)] data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
         {/* Bookmark Meta Header */}
         <DrawerHeader className="shrink-0 border-b border-brand-border px-5 py-3.5 text-left">
           {showSource && <div className="flex items-center gap-2">
@@ -120,22 +142,8 @@ export function BookmarkActionSheet({
         {/* Action List */}
         <DrawerBody className="flex flex-col gap-1 p-2 [&>*]:shrink-0 [&>a]:rounded-md [&>button]:rounded-md">
 
-          {/* Open Link */}
-          {!isNote && (
-            <a
-              href={bookmark.url ?? undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => onOpenChange(false)}
-              className="flex h-12 items-center gap-3 px-5 text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
-            >
-              <ArrowSquareOut className="size-4 text-brand-muted" />
-              <span>Open original</span>
-            </a>
-          )}
-
           {/* Copy Link */}
-          {!isNote && <button
+          {canOpenOriginal && <button
             type="button"
             onClick={handleCopy}
             className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
@@ -144,20 +152,20 @@ export function BookmarkActionSheet({
             <span>Copy link</span>
           </button>}
 
-          <button
-            type="button"
-            onClick={() => {
-              closeThen(() => (onInspectBookmark ?? onEditBookmark)(bookmark))
-            }}
-            className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
-          >
-            <Eye className="size-4 text-brand-muted" />
-            <span>View details</span>
-          </button>
+          {isNote && openItemAction}
 
-          {onSelectBookmark && own && <button type="button" onClick={() => closeThen(() => onSelectBookmark(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"><CheckSquare className="size-4" /><span>Select</span></button>}
+          {!isTrashView && bookmark.canEdit !== false && onMoveToFolder && (
+            <button type="button" onClick={() => closeThen(() => onMoveToFolder(bookmark))}
+              className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted">
+              <FolderSimple aria-hidden="true" className="size-4" />
+              <span>Move to folder</span>
+            </button>
+          )}
+          {!isNote && openItemAction}
+
           {isTrashView ? (
             <>
+          {onSelectBookmark && own && <button type="button" onClick={() => closeThen(() => onSelectBookmark(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"><CheckSquare className="size-4" /><span>Select</span></button>}
               {/* Restore */}
               <button
                 type="button"
@@ -184,42 +192,72 @@ export function BookmarkActionSheet({
             </>
           ) : (
             <>
-              {onToggleFavorite && own && <button type="button" onClick={() => closeThen(() => onToggleFavorite(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted">
-                <Star className={cn("size-4", bookmark.isFavorite ? "text-amber-500 dark:text-amber-400" : undefined)} weight={bookmark.isFavorite ? "fill" : "regular"} />
-                <span>{bookmark.isFavorite ? "Remove from favorites" : "Add to favorites"}</span>
-              </button>}
-              {/* Duplicate (a drawing's scene is not in the list, so it cannot be copied from here) */}
-              {!isDrawing && <button
-                type="button"
-                onClick={() => {
-                  closeThen(() => onDuplicateBookmark(bookmark))
-                }}
-                className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
-              >
-                <Copy className="size-4 text-brand-muted" />
-                <span>Duplicate</span>
-              </button>}
+              {hasMoreActions && (
+                <>
+                  <button type="button" aria-expanded={showMore} aria-controls={moreActionsId}
+                    onClick={() => setShowMore((expanded) => !expanded)}
+                    className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"
+                  >
+                    <DotsThree aria-hidden="true" className="size-4" />
+                    <span className="flex-1">More actions</span>
+                    <CaretDown aria-hidden="true" className={cn("size-4", showMore && "rotate-180")} />
+                  </button>
+                  <div id={moreActionsId} hidden={!showMore} className={cn(showMore && "flex flex-col gap-1 [&>*]:w-full [&>*]:rounded-md")}>
+                    {/* Open Link */}
+                    {canOpenOriginal && (
+                      <a
+                    href={bookmark.url ?? undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onOpenChange(false)}
+                    className="flex h-12 items-center gap-3 px-5 text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
+                      >
+                    <ArrowSquareOut className="size-4 text-brand-muted" />
+                    <span>Open original</span>
+                      </a>
+                    )}
 
-              {onTogglePin && own && (
-                <button type="button"
-                  onClick={() => closeThen(() => onTogglePin(bookmark))}
-                  className="flex h-12 w-full items-center gap-3 px-5 text-left text-sm hover:bg-muted"
-                >
-                  <PushPin className="size-4" weight={bookmark.isPinned ? "fill" : "regular"} />
-                  <span>{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</span>
-                </button>
+                    {onSelectBookmark && own && <button type="button" onClick={() => closeThen(() => onSelectBookmark(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted"><CheckSquare className="size-4" /><span>Select</span></button>}
+                    {onToggleFavorite && own && <button type="button" onClick={() => closeThen(() => onToggleFavorite(bookmark))} className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium hover:bg-muted">
+                      <Star className={cn("size-4", bookmark.isFavorite ? "text-amber-500 dark:text-amber-400" : undefined)} weight={bookmark.isFavorite ? "fill" : "regular"} />
+                      <span>{bookmark.isFavorite ? "Remove from favorites" : "Add to favorites"}</span>
+                    </button>}
+                    {/* Duplicate (a drawing's scene is not in the list, so it cannot be copied from here) */}
+                    {!isDrawing && <button
+                      type="button"
+                      onClick={() => {
+                        closeThen(() => onDuplicateBookmark(bookmark))
+                      }}
+                      className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
+                    >
+                      <Copy className="size-4 text-brand-muted" />
+                      <span>Duplicate</span>
+                    </button>}
+
+                    {onTogglePin && own && (
+                      <button type="button"
+                        onClick={() => closeThen(() => onTogglePin(bookmark))}
+                        className="flex h-12 w-full items-center gap-3 px-5 text-left text-sm hover:bg-muted"
+                      >
+                        <PushPin className="size-4" weight={bookmark.isPinned ? "fill" : "regular"} />
+                        <span>{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</span>
+                      </button>
+                    )}
+                    {/* Archive / Unarchive */}
+                    {own && <button
+                      type="button"
+                      onClick={() => {
+                        closeThen(() => onToggleArchive(bookmark))
+                      }}
+                      className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
+                    >
+                      <Archive className="size-4 text-brand-muted" />
+                      <span>{bookmark.isArchived ? "Unarchive" : "Archive"}</span>
+                    </button>}
+
+                  </div>
+                </>
               )}
-              {/* Archive / Unarchive */}
-              {own && <button
-                type="button"
-                onClick={() => {
-                  closeThen(() => onToggleArchive(bookmark))
-                }}
-                className="flex h-12 items-center gap-3 px-5 text-left text-sm font-medium text-brand-charcoal transition-colors hover:bg-brand-canvas active:bg-brand-charcoal/5"
-              >
-                <Archive className="size-4 text-brand-muted" />
-                <span>{bookmark.isArchived ? "Unarchive" : "Archive"}</span>
-              </button>}
 
               <div className="my-1 border-t border-brand-border" />
 

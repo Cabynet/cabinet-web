@@ -43,6 +43,7 @@ import { Sortable } from "@/components/ui/sortable"
 import { bookmarkCollisionDetection, bookmarkTouchDragActivation, masonrySortingStrategy, reorderOnMove } from "@/lib/bookmark-sortable"
 import { Archive, Trash, ArrowCounterClockwise, Hash as TagIcon } from "@phosphor-icons/react"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { CabinetSkeleton } from "./components/cabinet-skeleton"
@@ -360,6 +361,13 @@ function CabinetWorkspace() {
     null
   )
 
+  const [draftOrder, setDraftOrder] = React.useState<string[] | null>(null)
+  const [movingBookmark, setMovingBookmark] = React.useState<Bookmark | null>(null)
+
+  React.useEffect(() => {
+    setDraftOrder(null)
+  }, [isMobile, currentView, selectedFolderId, selectedTag, formatFilter, sort, searchDebounced, domain, addedAfter, addedBefore])
+
   // Drop the optimistic order once the server's order arrives, but not from a
   // refetch that started before the reorder was saved.
   React.useEffect(() => {
@@ -392,10 +400,11 @@ function CabinetWorkspace() {
   )
 
   const filteredBookmarks = React.useMemo(() => {
-    if (sort !== "custom" || !optimisticOrder || optimisticOrder.length === 0) return bookmarks
+    const order = draftOrder ?? optimisticOrder
+    if (sort !== "custom" || !order?.length) return bookmarks
     const itemMap = new Map(bookmarks.map((b) => [b.id, b]))
     const ordered: Bookmark[] = []
-    optimisticOrder.forEach((id) => {
+    order.forEach((id) => {
       const item = itemMap.get(id)
       if (item) {
         ordered.push(item)
@@ -404,7 +413,7 @@ function CabinetWorkspace() {
     })
     itemMap.forEach((item) => ordered.push(item))
     return ordered
-  }, [bookmarks, optimisticOrder, sort])
+  }, [bookmarks, draftOrder, optimisticOrder, sort])
 
   // Health and Duplicates Queries
   const { data: healthSummaryData } = useBookmarksControllerGetHealthSummary({
@@ -615,7 +624,12 @@ function CabinetWorkspace() {
   }
 
   // Cards can always be dragged onto a folder; reordering needs the custom, unfiltered order.
-  const canReorder = sort === "custom" && !searchDebounced && !domain && !addedAfter && !addedBefore && !filterTrash && !bookmarks.some((item) => item.canEdit === false)
+  const canReorder = !filterDuplicates && sort === "custom" && !searchDebounced && !domain && !addedAfter && !addedBefore && !filterTrash && !bookmarks.some((item) => item.canEdit === false)
+
+  const reorderMode = isMobile && canReorder && draftOrder !== null
+  const reorder = isMobile
+    ? reorderMode ? (items: Bookmark[]) => setDraftOrder(items.map((item) => item.id)) : undefined
+    : canReorder ? handleReorder : undefined
 
   // Phone screens: Folders and More are pages, and the views under them get a ← back to them.
   const folderRowActions: FolderRowActions = {
@@ -648,14 +662,14 @@ function CabinetWorkspace() {
     <Sortable
       value={filteredBookmarks}
       getItemValue={(bookmark) => bookmark.id}
-      onMove={reorderOnMove(filteredBookmarks, canReorder ? handleReorder : undefined)}
+      onMove={reorderOnMove(filteredBookmarks, reorder)}
       orientation="mixed"
       strategy={masonrySortingStrategy}
       collisionDetection={bookmarkCollisionDetection}
-      touchActivationConstraint={bookmarkTouchDragActivation}
+      touchActivationConstraint={reorderMode ? { delay: 180, tolerance: 8 } : bookmarkTouchDragActivation}
       onDragEnd={({ active, over }) => {
         const folderId = over?.data.current?.folderId
-        if (!filterTrash && folderId) {
+        if (!isMobile && !filterTrash && folderId) {
           const id = String(active.id)
           const ids = selectedBookmarkIds.includes(id) ? selectedBookmarkIds : [id]
           void handleDropBookmarkToFolder(folderId, ids)
@@ -796,7 +810,17 @@ function CabinetWorkspace() {
               ) : /* A folder link the person isn't in yet, like Google Drive's "You need access". */
               selectedFolderId && foldersData && !selectedFolder ? <RequestAccess folderId={selectedFolderId} /> : <BookmarkList
                 back={mobileBack}
-                intro={isMobile && subfolders.length > 0 && (
+                intro={reorderMode ? (
+                  <div className="flex justify-end rounded-lg bg-muted px-3 py-2">
+                    <div className="flex gap-1">
+                      <Button variant="ghost" onClick={() => setDraftOrder(null)}>Cancel</Button>
+                      <Button onClick={() => {
+                        handleReorder(filteredBookmarks)
+                        setDraftOrder(null)
+                      }}>Done</Button>
+                    </div>
+                  </div>
+                ) : isMobile && subfolders.length > 0 && (
                   <section key={selectedFolderId} aria-labelledby="subfolders-heading" className="flex min-w-0 flex-col gap-1">
                     <h2 id="subfolders-heading" className="flex min-h-11 items-center px-1 text-sm font-medium text-muted-foreground">Subfolders</h2>
                     <ul aria-labelledby="subfolders-heading" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 [&>li]:w-[min(10rem,45%)] [&>li]:shrink-0 [&>li]:snap-start">
@@ -818,7 +842,11 @@ function CabinetWorkspace() {
                     else bookmarkScrollRef.current?.scrollTo({ top: 0 })
                     handleSortChange(value)
                   }}
-                  sortDisabled={!!filterDuplicates}
+                  sortDisabled={!!filterDuplicates || reorderMode}
+                  onStartReorder={isMobile && canReorder && filteredBookmarks.filter((item) => !item.isPinned).length > 1 && !reorderMode ? () => {
+                    setSelectedBookmarkIds([])
+                    setDraftOrder(filteredBookmarks.map((item) => item.id))
+                  } : undefined}
                   displayPreferences={displayPreferences}
                   onDisplayPreferencesChange={handleDisplayPreferencesChange}
                   viewMode={viewMode}
@@ -833,6 +861,9 @@ function CabinetWorkspace() {
                   ? describeFolderAccess(folderAccess(selectedFolder))
                   : undefined}
                 sortableInParent
+                canDragToFolders={!isMobile}
+                reorderMode={reorderMode}
+                onMoveToFolder={isMobile ? setMovingBookmark : undefined}
                 displayPreferences={displayPreferences}
                 bookmarks={filteredBookmarks}
                 isBookmarksLoading={
@@ -867,7 +898,7 @@ function CabinetWorkspace() {
                 isDuplicatesView={filterDuplicates}
                 duplicateGroups={duplicateGroups}
                 onCleanDuplicates={handleCleanDuplicates}
-                onReorder={canReorder ? handleReorder : undefined}
+                onReorder={reorder}
                 isTrashView={filterTrash}
                 onRestoreBookmark={handleRestoreBookmark}
                 onPermanentDeleteBookmark={handlePermanentDeleteBookmark}
@@ -1014,6 +1045,29 @@ function CabinetWorkspace() {
           </Button>
         </ActionBarGroup>
       </ActionBar>
+
+      <Drawer open={!!movingBookmark} onOpenChange={(open) => { if (!open) setMovingBookmark(null) }}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Move to folder</DrawerTitle>
+            <DrawerDescription>Choose a destination for this item.</DrawerDescription>
+          </DrawerHeader>
+          <DrawerBody className="px-4 pb-4">
+            <FolderPicker
+              id="bookmark-move-destination"
+              aria-label="Destination folder"
+              placeholder="Choose folder…"
+              folders={writableFolders}
+              value={movingBookmark?.folderId ?? null}
+              onChange={(id) => {
+                if (!movingBookmark) return
+                setMovingBookmark(null)
+                void moveBookmarks([movingBookmark.id], id || null, writableFolders.find((folder) => folder.id === id)?.name)
+              }}
+            />
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>
 
       <BulkActionsSheet
         open={isMobile && isBulkSheetOpen && selectedBookmarkIds.length > 0}

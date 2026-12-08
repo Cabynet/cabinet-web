@@ -58,7 +58,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   const [addedBefore, setAddedBefore] = useState(initialUrl.addedBefore || "")
   const [preferredViewMode, setPreferredViewMode] = useState<"list" | "moodboard">()
   const [sort, setSortState] = useState<BookmarkSort>(
-    initialUrl.sort || (initialUrl.searchQuery ? "relevance" : "custom")
+    initialUrl.sort || (initialUrl.searchQuery ? "relevance" : "newest")
   )
   const [filterBroken, setFilterBrokenState] = useState<boolean | undefined>(
     initialUrl.view === "broken" ? true : undefined
@@ -156,7 +156,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   }, [selectedFolderId, selectedTag, currentView, formatFilter, searchDebounced, sort, domain, addedAfter, addedBefore])
 
   const wasSearching = useRef(!!initialUrl.searchQuery)
-  const collectionSort = useRef<BookmarkSort>("custom")
+  const collectionSort = useRef<BookmarkSort>(initialUrl.searchQuery ? "newest" : sort)
   useEffect(() => {
     const searching = !!searchDebounced.trim()
     if (searching && !wasSearching.current) { collectionSort.current = sort; setSortState("relevance") }
@@ -186,7 +186,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
       setSearchQuery(parsed.searchQuery || "")
       setSearchDebounced(parsed.searchQuery || "")
       wasSearching.current = !!parsed.searchQuery
-      setSortState(parsed.sort || (parsed.searchQuery ? "relevance" : "custom"))
+      setSortState(parsed.sort || (parsed.searchQuery ? "relevance" : "newest"))
       setDomain(parsed.domain || "")
       setAddedAfter(parsed.addedAfter || "")
       setAddedBefore(parsed.addedBefore || "")

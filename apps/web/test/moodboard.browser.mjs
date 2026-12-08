@@ -169,7 +169,7 @@ try {
   await page.getByRole("button", { name: "List view", exact: true }).click()
   await page.reload()
   await expect(page.locator("#sort")).toHaveText("domain")
-  await chooseSort("Custom Order (Drag & Drop)")
+  await chooseSort("Custom Order")
   await expect(card(0)).toHaveAttribute("aria-roledescription", "sortable")
 
   const touchPage = await browser.newPage({ viewport: { width: 900, height: 900 }, hasTouch: true })

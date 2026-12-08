@@ -32,6 +32,9 @@ export function MoodboardDragPreview({ bookmark, count, children }: {
 
 interface BookmarkMoodboardViewProps {
   /** Dashboard shares its drag context with sidebar folder targets. */
+  canDragToFolders?: boolean
+  reorderMode?: boolean
+  onMoveToFolder?: (bookmark: Bookmark) => void
   sortableInParent?: boolean
   onTogglePin?: (bookmark: Bookmark) => void
   displayPreferences?: DisplayPreferences
@@ -94,12 +97,13 @@ export function BookmarkMoodboardView({
   isTrashView,
   onRestoreBookmark,
   onPermanentDeleteBookmark,
+  canDragToFolders = true, reorderMode, onMoveToFolder,
   onOpenActionSheet,
   onInspectBookmark,
 }: BookmarkMoodboardViewProps) {
   const canSort = !isTrashView && !!onReorder
   // The dashboard's drag context includes the sidebar folders, so cards can be moved there under any sort.
-  const canDragToFolder = sortableInParent && !isTrashView
+  const canDragToFolder = sortableInParent && canDragToFolders && !isTrashView
   const hasSelectedItems = selectionMode || selectedBookmarkIds.length > 0
   const canDragBookmark = (bookmark: Bookmark) =>
     bookmark.canEdit !== false && (canDragToFolder || (canSort && !bookmark.isPinned))
@@ -129,6 +133,7 @@ export function BookmarkMoodboardView({
         onRestoreBookmark={onRestoreBookmark}
         onPermanentDeleteBookmark={onPermanentDeleteBookmark}
         onOpenActionSheet={onOpenActionSheet}
+        onMoveToFolder={onMoveToFolder}
         onInspectBookmark={onInspectBookmark}
       />
     )
@@ -143,6 +148,11 @@ export function BookmarkMoodboardView({
                 value={bookmark.id}
                 asHandle={canDragBookmark(bookmark)}
                 disabled={!canDragBookmark(bookmark)}
+                onClickCapture={(event) => {
+                  if (!reorderMode) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
                 aria-label={`Reorder ${bookmark.title || "bookmark"}`}
                 className={cn("w-full rounded-md data-dragging:opacity-30", canSort && "data-sort-over:ring-2 data-sort-over:ring-primary")}
               >

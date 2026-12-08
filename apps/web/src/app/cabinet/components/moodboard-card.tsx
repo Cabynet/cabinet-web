@@ -23,7 +23,7 @@ import { useProxiedImageSource } from "@/lib/signed-proxy"
 import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPreferences } from "./display-preferences"
 import { NoteContentPreview } from "./moodboard-note-preview"
 import { PdfPagePreview } from "./moodboard-pdf-preview"
-import { openHoldContextMenu, useHoldActionGesture } from "./hold-action-gesture"
+import { useHoldActionGesture } from "./hold-action-gesture"
 
 export interface MoodboardCardProps {
   showActions?: boolean
@@ -48,6 +48,7 @@ export interface MoodboardCardProps {
   isTrashView?: boolean
   onRestoreBookmark?: (id: string) => void
   onPermanentDeleteBookmark?: (id: string) => void
+  onMoveToFolder?: (bookmark: Bookmark) => void
   onOpenActionSheet?: (bookmark: Bookmark) => void
   onInspectBookmark?: (bookmark: Bookmark) => void
 }
@@ -97,7 +98,7 @@ export function MoodboardCard({
   isTrashView,
   onRestoreBookmark,
   onPermanentDeleteBookmark,
-  onOpenActionSheet,
+  onOpenActionSheet, onMoveToFolder,
   onInspectBookmark,
 }: MoodboardCardProps) {
   const queryClient = useQueryClient()
@@ -122,7 +123,7 @@ export function MoodboardCard({
   const originalHref = bookmarkOriginalHref(bookmark)
   const holdGesture = useHoldActionGesture({
     enabled: canOpenMobileActions,
-    onHold: openHoldContextMenu,
+    onHold: () => onOpenActionSheet?.(bookmark),
   })
   const [contextMenuOpen, setContextMenuOpen] = React.useState(false)
 
@@ -270,6 +271,7 @@ export function MoodboardCard({
         ],
         access === "viewer" ? [] : [
           { key: "details", label: "View details", Icon: Eye, onSelect: () => (onInspectBookmark ?? onEditBookmark)(bookmark) },
+          ...(bookmark.canEdit !== false && onMoveToFolder ? [{ key: "move", label: "Move to folder", Icon: FolderSimple, onSelect: () => onMoveToFolder(bookmark) }] : []),
           ...(!isDrawing ? [{ key: "duplicate", label: "Duplicate", Icon: Copy, onSelect: () => onDuplicateBookmark(bookmark) }] : []),
           ...(own ? [{ key: "archive", label: bookmark.isArchived ? "Unarchive" : "Archive", Icon: Archive, onSelect: () => onToggleArchive(bookmark) }] : []),
         ],
@@ -303,7 +305,7 @@ export function MoodboardCard({
   }
 
   // Right-click opens a context menu on desktop. On touch, a deliberate hold opens
-  // the same context menu; scrolling cancels the hold before it can fire.
+  // the action drawer; scrolling cancels the hold before it can fire.
   const withContextMenu = (card: React.ReactElement) => (
     <ContextMenu modal={false} open={contextMenuOpen} onOpenChange={(open) => {
       if (open && holdGesture.lastPointerTypeRef.current === "touch") return
@@ -488,6 +490,23 @@ export function MoodboardCard({
     },
   }
   const mobileActions = canOpenMobileActions
+  const mobileTitleActions = mobileActions && (
+    <Button
+      data-bookmark-actions
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-11 shrink-0 text-muted-foreground md:hidden"
+      aria-label={`Actions for ${bookmark.title || hostname || "bookmark"}`}
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        event.stopPropagation()
+        onOpenActionSheet?.(bookmark)
+      }}
+    >
+      <DotsThreeVertical aria-hidden="true" className="size-4" weight="bold" />
+    </Button>
+  )
   const title = isNote ? bookmark.title?.trim() || "Untitled note" : bookmark.title
   const notePreviewTitle = preferences.showTitle ? title : undefined
   const noteTitleRowClassName = mobileActions && notePreviewTitle ? cn(
@@ -513,7 +532,7 @@ export function MoodboardCard({
     return withContextMenu(
       <Card
         {...cardBehavior}
-        className="group/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden data-[hold-ready]:scale-[0.99] data-[hold-ready]:ring-2 data-[hold-ready]:ring-primary/40 transition-transform duration-150 flex h-auto min-h-52 max-sm:min-h-40 w-full cursor-pointer flex-col gap-2.5 overflow-visible border-0 bg-transparent text-card-foreground shadow-none"
+        className="group/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40 transition-[scale] duration-150 flex h-auto min-h-52 max-sm:min-h-40 w-full cursor-pointer flex-col gap-2.5 overflow-visible border-0 bg-transparent text-card-foreground shadow-none"
       >
         <div
           className={cn(
@@ -598,7 +617,7 @@ export function MoodboardCard({
         </div>
 
         {(caption || linkStatus || bookmark.isPinned) && (
-          <div className="flex items-end gap-1 px-1">
+          <div className="flex items-center gap-1 px-1">
             <CaptionTag
               {...(inCabinet ? { type: "button" as const, onClick: activate } : {})}
               className={cn("line-clamp-2 min-w-0 flex-1 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]", mobileActions ? "text-left md:text-center" : "text-center")}
@@ -607,6 +626,7 @@ export function MoodboardCard({
               {linkStatus && <span className={cn("mr-1.5", linkStatus === "Broken" && "text-destructive")}>{linkStatus}{caption && " ·"}</span>}
               {caption}
             </CaptionTag>
+            {caption && mobileTitleActions}
           </div>
         )}
       </Card>
@@ -617,7 +637,7 @@ export function MoodboardCard({
     <Card
       {...cardBehavior}
       className={cn(
-        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden data-[hold-ready]:scale-[0.99] data-[hold-ready]:ring-2 data-[hold-ready]:ring-primary/40 flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-[color,border-color,transform] duration-150 hover:border-foreground/25",
+        "group/card @container/card [&[data-readonly=true]_[data-bookmark-actions]]:hidden motion-safe:data-[hold-pressing]:scale-[0.96] motion-reduce:transition-none data-[state=open]:ring-2 data-[state=open]:ring-primary/40 flex h-auto w-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground shadow-none transition-[color,border-color,scale] duration-150 hover:border-foreground/25",
         inCabinet ? "md:min-h-52" : (isPdf || (preferences.showImage && imageStatus !== "error")) && "min-h-52",
         isSelected
           ? "border-library-olive ring-1 ring-library-olive/30"
@@ -717,8 +737,9 @@ export function MoodboardCard({
             </div>
           )}
 
-          {preferences.showTitle &&
-            (inCabinet ? (
+          {preferences.showTitle && (
+            <div className="flex items-center gap-1 [&>a]:min-w-0 [&>a]:flex-1 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1">
+            {inCabinet ? (
               <button
                 type="button"
                 onClick={activate}
@@ -741,7 +762,10 @@ export function MoodboardCard({
               >
                 <SearchHighlight text={bookmark.title || bookmark.url} />
               </a>
-            ))}
+            )}
+              {mobileTitleActions}
+            </div>
+          )}
           {!inCabinet &&
             (bookmark.status === "BROKEN" ||
               bookmark.status === "REDIRECTED") && (

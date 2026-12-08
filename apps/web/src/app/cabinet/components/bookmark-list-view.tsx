@@ -16,11 +16,13 @@ import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPre
 import { verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { Sortable, SortableContent, SortableItem, SortableOverlay } from "@/components/ui/sortable"
 import { MoodboardDragPreview } from "./bookmark-moodboard-view"
-import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu"
 import { HoldActionSurface } from "./hold-action-gesture"
 
 interface BookmarkListViewProps {
   /** Dashboard shares its drag context with sidebar folder targets. */
+  canDragToFolders?: boolean
+  reorderMode?: boolean
+  onMoveToFolder?: (bookmark: Bookmark) => void
   sortableInParent?: boolean
   displayPreferences?: DisplayPreferences
   bookmarks: Bookmark[]
@@ -47,6 +49,7 @@ export function BookmarkListView({
   sortableInParent = false, displayPreferences, bookmarks, selectedBookmarkIds, selectionMode = selectedBookmarkIds.length > 0, onToggleSelect, onSelectTag,
   onToggleFavorite, onTogglePin, onToggleArchive, onEditBookmark, onDeleteBookmark,
   onDuplicateBookmark, getHostname, onReorder, isTrashView, onRestoreBookmark,
+  canDragToFolders = true, reorderMode, onMoveToFolder,
   onPermanentDeleteBookmark, onOpenActionSheet, onInspectBookmark,
 }: BookmarkListViewProps) {
   const preferences = effectiveDisplayPreferences(displayPreferences ?? defaultDisplayPreferences)
@@ -58,7 +61,7 @@ export function BookmarkListView({
 
   const canSort = !isTrashView && !!onReorder
   // The dashboard's drag context includes the sidebar folders, so rows can be moved there under any sort.
-  const canDragToFolder = sortableInParent && !isTrashView
+  const canDragToFolder = sortableInParent && canDragToFolders && !isTrashView
   const canDragBookmark = (bookmark: Bookmark) =>
     bookmark.canEdit !== false && (canDragToFolder || (canSort && !bookmark.isPinned))
 
@@ -90,6 +93,7 @@ export function BookmarkListView({
                           <Item onClick={() => (onInspectBookmark ?? onEditBookmark)(bookmark)}><Eye />View details</Item>
                           {!inCabinet && bookmark.url && <Item onClick={(event) => handleCopyUrl(bookmark.url ?? "", event)}><LinkSimple />Copy link</Item>}
                           {own && <Item onSelect={() => onToggleSelect(bookmark.id)}><CheckSquare />{isSelected ? "Deselect" : "Select"}</Item>}
+                          {bookmark.canEdit !== false && onMoveToFolder && <Item onSelect={() => onMoveToFolder(bookmark)}><FolderSimple />Move to folder</Item>}
                           {own && onTogglePin && <Item onSelect={() => onTogglePin(bookmark)}><PushPin />{bookmark.isPinned ? "Unpin bookmark" : "Pin to top"}</Item>}
                           {!isDrawing && <Item onClick={() => onDuplicateBookmark(bookmark)}><Copy />Duplicate</Item>}
                           {own && <Item onClick={() => onToggleArchive(bookmark)}><Archive />{bookmark.isArchived ? "Unarchive" : "Archive"}</Item>}
@@ -101,6 +105,11 @@ export function BookmarkListView({
             <SortableItem key={bookmark.id} value={bookmark.id}
               asHandle={canDragBookmark(bookmark)}
               disabled={!canDragBookmark(bookmark)}
+                onClickCapture={(event) => {
+                  if (!reorderMode) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
               data-readonly={access === "viewer"}
               aria-label={`Reorder ${bookmark.title || "bookmark"}`}
               className={cn(
@@ -117,9 +126,7 @@ export function BookmarkListView({
             >
               <HoldActionSurface
                 enabled={!!onOpenActionSheet}
-                menu={<ContextMenuContent onClick={(event) => event.stopPropagation()}>
-                  {renderActions(ContextMenuItem, ContextMenuSeparator)}
-                </ContextMenuContent>}
+                onHold={() => onOpenActionSheet?.(bookmark)}
                 onClick={activate}
                 className="flex w-full min-w-0 items-center justify-between gap-3"
               >

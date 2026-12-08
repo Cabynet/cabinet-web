@@ -50,6 +50,9 @@ interface BookmarkListProps {
   onClearSearch?: () => void
   viewControls?: React.ReactNode
   onAddBookmark?: () => void
+  canDragToFolders?: boolean
+  reorderMode?: boolean
+  onMoveToFolder?: (bookmark: Bookmark) => void
   sortableInParent?: boolean
   headerActions?: React.ReactNode
   accessDescription?: string
@@ -103,6 +106,7 @@ export function BookmarkList({
   viewControls,
   onAddBookmark,
   sortableInParent = false,
+  canDragToFolders, reorderMode, onMoveToFolder,
   headerActions,
   accessDescription,
   onOpenSearch,
@@ -594,6 +598,9 @@ export function BookmarkList({
           {viewMode === "list" ? (
             <BookmarkListView
               sortableInParent={sortableInParent}
+              canDragToFolders={canDragToFolders}
+              reorderMode={reorderMode}
+              onMoveToFolder={onMoveToFolder}
               onTogglePin={onTogglePin}
               displayPreferences={displayPreferences}
               bookmarks={bookmarks}
@@ -611,7 +618,7 @@ export function BookmarkList({
               isTrashView={isTrashView}
               onRestoreBookmark={onRestoreBookmark}
               onPermanentDeleteBookmark={onPermanentDeleteBookmark}
-              onOpenActionSheet={openActionSheet}
+              onOpenActionSheet={reorderMode ? undefined : openActionSheet}
               onInspectBookmark={openBookmark}
             />
           ) : (
@@ -621,6 +628,9 @@ export function BookmarkList({
               contextFolderId={selectedFolderId}
               gap={activeGap}
               sortableInParent={sortableInParent}
+              canDragToFolders={canDragToFolders}
+              reorderMode={reorderMode}
+              onMoveToFolder={onMoveToFolder}
               displayPreferences={displayPreferences}
               bookmarks={bookmarks}
               folders={folders}
@@ -638,7 +648,7 @@ export function BookmarkList({
               isTrashView={isTrashView}
               onRestoreBookmark={onRestoreBookmark}
               onPermanentDeleteBookmark={onPermanentDeleteBookmark}
-              onOpenActionSheet={openActionSheet}
+              onOpenActionSheet={reorderMode ? undefined : openActionSheet}
               onInspectBookmark={openBookmark}
             />
           )}
@@ -687,6 +697,7 @@ export function BookmarkList({
 
       {/* Mobile Native Bottom Action Sheet for Bookmark Actions */}
       <BookmarkActionSheet
+        onMoveToFolder={onMoveToFolder}
         onSelectBookmark={(bookmark) => onToggleSelect(bookmark.id)}
         onInspectBookmark={openBookmark}
         onToggleFavorite={onToggleFavorite}
