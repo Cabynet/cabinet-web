@@ -263,6 +263,7 @@ export function useCabinetFilters(folders: { id: string; name: string }[]) {
   const setSelectedTag = useCallback(
     (tag: string | undefined) => {
       setSelectedTagState(tag)
+      if (tag) setMobileScreen(null)
     },
     []
   )

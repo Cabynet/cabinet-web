@@ -679,11 +679,13 @@ function CabinetWorkspace() {
       <Sidebar variant="floating" collapsible="offcanvas">
               <CabinetSidebarFilters
                 user={user}
+                page={mobileScreen}
+                onOpenPage={(view) => showView({ view })}
                 onLogout={handleLogout}
                 selectedFolderId={selectedFolderId}
                 onSelectFolder={setSelectedFolderId}
                 selectedTag={selectedTag}
-                onSelectTag={setSelectedTag}
+                onSelectTag={(tag) => showView({ tag: tag ?? selectedTag })}
                 filterFavorite={filterFavorite}
                 onSelectFavorite={setFilterFavorite}
                 filterUnsorted={filterUnsorted}
@@ -820,7 +822,7 @@ function CabinetWorkspace() {
                       }}>Done</Button>
                     </div>
                   </div>
-                ) : isMobile && subfolders.length > 0 && (
+                ) : subfolders.length > 0 && (
                   <section key={selectedFolderId} aria-labelledby="subfolders-heading" className="flex min-w-0 flex-col gap-1">
                     <h2 id="subfolders-heading" className="flex min-h-11 items-center px-1 text-sm font-medium text-muted-foreground">Subfolders</h2>
                     <ul aria-labelledby="subfolders-heading" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 [&>li]:w-[min(10rem,45%)] [&>li]:shrink-0 [&>li]:snap-start">

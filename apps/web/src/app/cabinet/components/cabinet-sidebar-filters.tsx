@@ -6,11 +6,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { authClient } from "@/lib/auth-client"
-import { tagNameFits, tagNameLimitMessage } from "@/lib/organization-picker"
-import { useForm } from "@tanstack/react-form"
 import { useQueryClient } from "@tanstack/react-query"
-import * as z from "zod"
-import { TagDialog } from "./tag-dialog"
+import { TagDialog, useCreateTagDialog } from "./tag-dialog"
 import {
   BookmarkSimple,
   ClockCounterClockwise,
@@ -18,6 +15,7 @@ import {
   Tray,
   Archive,
   FolderPlus,
+  FolderSimple,
   Trash,
   Gear,
   PlugsConnected,
@@ -28,7 +26,6 @@ import {
   SignOut,
   X,
 } from "@phosphor-icons/react"
-import { AXIOS_INSTANCE } from "@/lib/api-client"
 import { toast } from "@/components/ui/sonner"
 import { FolderTree } from "./folder-tree"
 import {
@@ -70,6 +67,8 @@ interface SidebarFiltersProps {
   tags: TagDto[]
   onDeleteTag: (id: string) => void
   onCreateTag?: (name: string) => Promise<void>
+  page?: "folders" | "more" | null
+  onOpenPage?: (page: "folders" | "more") => void
   setIsFolderModalOpen: (open: boolean) => void
   onEditFolder: (folder: CabinetFolder) => void
   onDeleteFolder: (id: string) => void
@@ -104,15 +103,10 @@ function WorkspaceSidebarItem({ icon, label, badge, ...props }: React.ComponentP
   </SidebarMenuItem>
 }
 
-const tagSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Tag name is required")
-    .refine((name) => tagNameFits(name.replace(/^#/, "").trim()), tagNameLimitMessage),
-})
-
 export function CabinetSidebarFilters({
   user: userProp,
+  page,
+  onOpenPage,
   onLogout: onLogoutProp,
   selectedFolderId,
   onSelectFolder,
@@ -182,37 +176,7 @@ export function CabinetSidebarFilters({
   }
 
   const queryClient = useQueryClient()
-  const [isTagModalOpen, setIsTagModalOpen] = React.useState(false)
-  const [isCreatingTag, setIsCreatingTag] = React.useState(false)
-
-  const tagForm = useForm({
-    defaultValues: {
-      name: "",
-    },
-    validators: {
-      onSubmit: tagSchema,
-    },
-    onSubmit: async ({ value }) => {
-      const cleanName = value.name.replace(/^#/, "").trim()
-      if (!cleanName) return
-      setIsCreatingTag(true)
-      try {
-        if (onCreateTag) {
-          await onCreateTag(cleanName)
-        } else {
-          await AXIOS_INSTANCE.post("/v1/tags", { name: cleanName })
-        }
-        await queryClient.invalidateQueries({ queryKey: ["/v1/tags"] })
-        tagForm.reset()
-        setIsTagModalOpen(false)
-        toast.success(`Tag #${cleanName} created!`)
-      } catch {
-        toast.error("Failed to create tag")
-      } finally {
-        setIsCreatingTag(false)
-      }
-    },
-  })
+  const { isTagModalOpen, setIsTagModalOpen, isCreatingTag, tagForm, openTagDialog } = useCreateTagDialog(onCreateTag)
 
   return (
     <nav data-bookmark-sidebar aria-label="Library navigation" className="flex h-full min-h-0 w-full flex-col">
@@ -229,7 +193,7 @@ export function CabinetSidebarFilters({
           </button>
         )}
       </SidebarHeader>
-      <SidebarContent className="gap-4 px-2 pb-4">
+      <SidebarContent className="gap-2 px-2 pb-4">
       {/* Quick Filters / Library Group */}
           <WorkspaceSidebarGroup title="Library" menu>
             <WorkspaceSidebarItem
@@ -237,6 +201,7 @@ export function CabinetSidebarFilters({
               label="All items"
               isActive={
                 selectedFolderId === undefined &&
+                !page &&
                 filterFavorite === undefined &&
                 !filterUnsorted &&
                 filterArchived === false &&
@@ -299,42 +264,12 @@ export function CabinetSidebarFilters({
               />
             )}
 
-            <WorkspaceSidebarItem
-              icon={<Archive className="h-3.5 w-3.5" />}
-              label="Archive"
-              isActive={filterArchived === true}
-              onClick={() => {
-                onSelectFolder(undefined)
-                onSelectTag(undefined)
-                onSelectFavorite(undefined)
-                onSelectArchived(true)
-                onSelectBroken(undefined)
-                onSelectDuplicates(undefined)
-                onSelectTrash?.(undefined)
-                onSelectType?.(undefined)
-                onSelectContentType?.(undefined)
-                onItemSelect?.()
-              }}
-            />
-
-            <WorkspaceSidebarItem
-              icon={<Trash className="h-3.5 w-3.5" />}
-              label="Trash"
-              badge={healthSummary?.trash || undefined}
-              isActive={filterTrash === true}
-              onClick={() => {
-                onSelectFolder(undefined)
-                onSelectTag(undefined)
-                onSelectFavorite(undefined)
-                onSelectArchived(undefined)
-                onSelectBroken(undefined)
-                onSelectDuplicates(undefined)
-                onSelectTrash?.(true)
-                onSelectType?.(undefined)
-                onSelectContentType?.(undefined)
-                onItemSelect?.()
-              }}
-            />
+            {onOpenPage && <WorkspaceSidebarItem
+              icon={<FolderSimple className="size-4" />}
+              label="Folders"
+              isActive={page === "folders"}
+              onClick={() => { onOpenPage("folders"); onItemSelect?.() }}
+            />}
           </WorkspaceSidebarGroup>
 
       {/* Folders Group */}
@@ -385,14 +320,58 @@ export function CabinetSidebarFilters({
             tags={tags}
             selectedTag={selectedTag}
             onSelectTag={onSelectTag}
-            onCreateTag={() => {
-              tagForm.reset()
-              setIsTagModalOpen(true)
-            }}
+            onCreateTag={openTagDialog}
             onDeleteTag={onDeleteTag}
             onItemSelect={onItemSelect}
           />
 
+          <SidebarGroup className="border-t border-sidebar-border pt-3">
+            <SidebarGroupContent>
+              <SidebarMenu>
+            <WorkspaceSidebarItem
+              icon={<Archive className="h-3.5 w-3.5" />}
+              label="Archive"
+              isActive={filterArchived === true}
+              onClick={() => {
+                onSelectFolder(undefined)
+                onSelectTag(undefined)
+                onSelectFavorite(undefined)
+                onSelectArchived(true)
+                onSelectBroken(undefined)
+                onSelectDuplicates(undefined)
+                onSelectTrash?.(undefined)
+                onSelectType?.(undefined)
+                onSelectContentType?.(undefined)
+                onItemSelect?.()
+              }}
+            />
+
+            <WorkspaceSidebarItem
+              icon={<Trash className="h-3.5 w-3.5" />}
+              label="Trash"
+              badge={healthSummary?.trash || undefined}
+              isActive={filterTrash === true}
+              onClick={() => {
+                onSelectFolder(undefined)
+                onSelectTag(undefined)
+                onSelectFavorite(undefined)
+                onSelectArchived(undefined)
+                onSelectBroken(undefined)
+                onSelectDuplicates(undefined)
+                onSelectTrash?.(true)
+                onSelectType?.(undefined)
+                onSelectContentType?.(undefined)
+                onItemSelect?.()
+              }}
+            />
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="Settings" className="text-muted-foreground">
+                    <Link href="/cabinet/settings" onClick={onItemSelect}><Gear className="size-4" /><span>Settings</span></Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
 
           {/* New tag dialog */}
           <TagDialog
