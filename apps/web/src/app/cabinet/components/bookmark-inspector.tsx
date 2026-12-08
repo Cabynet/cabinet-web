@@ -227,7 +227,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
             value={title}
             onChange={(e) => update({ title: e.target.value })}
             placeholder="Bookmark title"
-            className="h-11 rounded-md text-base font-medium lg:h-9 lg:text-sm"
+            className="h-11 text-base font-medium lg:h-9 lg:text-sm"
           />
         </Field>
 
@@ -248,7 +248,7 @@ export const BookmarkInspector = React.forwardRef<BookmarkInspectorHandle, Bookm
 
         {/* Tags */}
         <Field className="gap-1.5">
-          <FieldLabel id={`${fieldId}-tags-label`}>Tags</FieldLabel>
+          <FieldLabel id={`${fieldId}-tags-label`} className="text-xs font-medium text-muted-foreground">Tags</FieldLabel>
           <TagPicker
             value={tags}
             tags={availableTags}
