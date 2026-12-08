@@ -437,7 +437,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold leading-7 tracking-tight sm:text-2xl">Folders</h1>
-        <Button variant="outline" className="h-11 rounded-full" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
+        <Button variant="secondary" className="h-11 rounded-full" onClick={onCreateFolder}><FolderPlus data-icon="inline-start" />New folder</Button>
       </div>
       <Section title="My folders" tiles={own.length > 0}>
         {own.length ? <FolderRows folders={own} all={folders} actions={actions} tiles /> : (

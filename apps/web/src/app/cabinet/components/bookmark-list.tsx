@@ -323,7 +323,7 @@ export function BookmarkList({
                 <CaretLeft className="size-5" />
               </button>
             )}
-            <div className="flex min-w-0 flex-col gap-0.5 md:flex-row md:flex-wrap md:items-baseline md:gap-x-2.5 md:gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <h1 className="min-w-0 [overflow-wrap:anywhere] text-2xl font-semibold leading-tight tracking-tight text-foreground">
                 {isDuplicatesView ? "Duplicate Groups" : title || getHeaderTitle()}
               </h1>
