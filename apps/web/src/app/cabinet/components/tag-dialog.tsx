@@ -1,6 +1,12 @@
 "use client"
 
 import React from "react"
+import { useForm } from "@tanstack/react-form"
+import { useQueryClient } from "@tanstack/react-query"
+import * as z from "zod"
+import { AXIOS_INSTANCE } from "@/lib/api-client"
+import { tagNameFits, tagNameLimitMessage } from "@/lib/organization-picker"
+import { toast } from "@/components/ui/sonner"
 import {
   Dialog,
   DialogContent,
@@ -12,6 +18,43 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
+
+export function useCreateTagDialog(onCreateTag?: (name: string) => Promise<void>) {
+  const queryClient = useQueryClient()
+  const [isTagModalOpen, setIsTagModalOpen] = React.useState(false)
+  const [isCreatingTag, setIsCreatingTag] = React.useState(false)
+  const tagForm = useForm({
+    defaultValues: { name: "" },
+    validators: {
+      onSubmit: z.object({
+        name: z.string().refine((name) => !!name.replace(/^#/, "").trim(), "Tag name is required")
+          .refine((name) => tagNameFits(name.replace(/^#/, "").trim()), tagNameLimitMessage),
+      }),
+    },
+    onSubmit: async ({ value }) => {
+      const name = value.name.replace(/^#/, "").trim()
+      if (!name) return
+      setIsCreatingTag(true)
+      try {
+        if (onCreateTag) await onCreateTag(name)
+        else await AXIOS_INSTANCE.post("/v1/tags", { name })
+        await queryClient.invalidateQueries({ queryKey: ["/v1/tags"] })
+        tagForm.reset()
+        setIsTagModalOpen(false)
+        toast.success(`Tag #${name} created!`)
+      } catch {
+        toast.error("Failed to create tag")
+      } finally {
+        setIsCreatingTag(false)
+      }
+    },
+  })
+  const openTagDialog = () => {
+    tagForm.reset()
+    setIsTagModalOpen(true)
+  }
+  return { isTagModalOpen, setIsTagModalOpen, isCreatingTag, tagForm, openTagDialog }
+}
 
 interface TagDialogProps {
   isOpen: boolean
@@ -34,7 +77,7 @@ export function TagDialog({
         <DialogHeader>
           <DialogTitle>New tag</DialogTitle>
           <DialogDescription>
-            Rename or delete a tag from its ⋯ menu in the sidebar.
+            Create a tag to organize your items.
           </DialogDescription>
         </DialogHeader>
 
@@ -62,6 +105,7 @@ export function TagDialog({
                     onBlur={field.handleBlur}
                     aria-invalid={isInvalid}
                     placeholder="e.g. design, ai, reading"
+                    className="text-base md:text-sm"
                     autoFocus
                   />
                   {isInvalid && (

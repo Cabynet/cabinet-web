@@ -22,6 +22,13 @@ import { FolderPicker } from "./folder-picker"
 import { Spinner } from "@/components/ui/spinner"
 import { useIsMobile } from "@/hooks/use-mobile"
 
+const FOLDER_COLORS = [
+  ["#3d8bff", "Blue"], ["#38a169", "Green"], ["#e3a008", "Amber"],
+  ["#e45b5b", "Red"], ["#d946ef", "Magenta"], ["#8b6ce8", "Purple"],
+  ["#e8793f", "Orange"], ["#16a6a1", "Teal"], ["#7889b7", "Slate"],
+  ["#64748b", "Gray"],
+] as const
+
 interface FolderDialogProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
@@ -74,6 +81,22 @@ export function FolderDialog({
             className={isMobile ? "space-y-4 px-4 pb-2" : "space-y-4"}
           >
             <FieldGroup>
+              <folderForm.Field name="color" children={(field) => (
+                <Field>
+                  <FieldLabel htmlFor={field.name}>Folder color</FieldLabel>
+                  <div className="no-scrollbar flex w-full snap-x snap-mandatory scroll-px-2 gap-3 overflow-x-auto overscroll-x-contain px-2 py-2" role="group" aria-label="Choose folder color">
+                    {FOLDER_COLORS.map(([color, label]) => {
+                      const selected = (field.state.value || "#3d8bff") === color
+                      return <button key={color} type="button" aria-label={label} aria-pressed={selected}
+                        onClick={() => field.handleChange(color)}
+                        data-selected={selected}
+                        className="size-9 flex-none snap-start rounded-full border border-foreground/15 transition-[transform,box-shadow] duration-150 ease-out active:scale-95 data-[selected=true]:scale-110 data-[selected=true]:ring-2 data-[selected=true]:ring-foreground data-[selected=true]:ring-offset-2 data-[selected=true]:ring-offset-background focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none"
+                        style={{ backgroundColor: color }}>
+                      </button>
+                    })}
+                  </div>
+                </Field>
+              )} />
               <folderForm.Field
                 name="name"
                 children={(field) => {

@@ -41,7 +41,7 @@ export type BookmarkInput = {
   thumbnailUrl?: string | null; imageUrl?: string | null; faviconUrl?: string | null; contentType?: string
   baseRevision?: number; saveId?: string; isPinned?: boolean; isFavorite?: boolean; isArchived?: boolean
 }
-export type FolderInput = { name?: string; description?: string | null; parentId?: string | null; position?: number }
+export type FolderInput = { name?: string; description?: string | null; parentId?: string | null; position?: number; color?: string | null }
 
 function mapCreateBookmarkPayload(payload: Wrapped<BookmarkInput>) {
   const raw = unwrap(payload)
@@ -130,7 +130,7 @@ export function useTagsControllerFindAll(options?: Parameters<typeof useListTags
 
 function mapCreateFolderPayload(payload: Wrapped<FolderInput>) {
   const raw = unwrap(payload)
-  return { name: raw.name ?? "", description: raw.description, parentId: raw.parentId }
+  return { name: raw.name ?? "", description: raw.description, parentId: raw.parentId, color: raw.color }
 }
 
 export function useFoldersControllerCreate(options?: Parameters<typeof useCreateFolder>[0]) {
@@ -154,6 +154,7 @@ function mapUpdateFolderPayload(payload: Wrapped<FolderInput>) {
     // Explicit null moves to root; undefined leaves the parent unchanged.
     parentId: raw.parentId,
     position: raw.position,
+    color: raw.color,
   }
 }
 

@@ -60,6 +60,7 @@ export interface BookmarkPreviewsResponse {
 }
 
 export interface FolderDto {
+  color?: string | null
   access: string
   createdAt: string
   description?: string | null
@@ -132,12 +133,14 @@ export interface UpdateBookmarkRequest {
 }
 
 export interface CreateFolderRequest {
+  color?: string | null
   description?: string | null
   name: string
   parentId?: string | null
 }
 
 export interface UpdateFolderRequest {
+  color?: string | null
   description?: string | null
   name?: string | null
   parentId?: string | null

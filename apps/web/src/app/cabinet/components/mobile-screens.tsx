@@ -30,6 +30,7 @@ import {
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { RenameTagDialog } from "./rename-tag-dialog"
+import { TagDialog, useCreateTagDialog } from "./tag-dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   DropdownMenu,
@@ -74,7 +75,7 @@ function Section({ title, action, tiles, listClassName, children }: { title: str
       </div>
       <ul className={cn(
         "flex flex-col overflow-hidden rounded-lg border border-border bg-card",
-        tiles && "max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:overflow-visible max-md:border-0 max-md:bg-transparent min-[560px]:max-md:grid-cols-3",
+        tiles && "grid grid-cols-2 gap-3 overflow-visible border-0 bg-transparent min-[560px]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
         listClassName,
       )}>{children}</ul>
     </section>
@@ -104,24 +105,24 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   const content = (
     <>
       {artwork?.(drawerOpen, setDrawerOpen)}
-      <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground", artwork && "max-md:hidden")}>
+      <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground", artwork && "hidden")}>
         <RowIcon className="size-5" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cn(
           "text-base font-medium [overflow-wrap:anywhere]",
           tone === "destructive" ? "text-destructive" : "text-foreground",
-          artwork && "max-md:sr-only",
+          artwork && "sr-only",
         )}>{title}</span>
-        {detail && <span className={cn("truncate text-sm text-muted-foreground", artwork && "max-md:text-center max-md:text-xs max-md:whitespace-normal")}>{detail}</span>}
+        {detail && <span className={cn("truncate text-sm text-muted-foreground", artwork && "text-center text-xs whitespace-normal")}>{detail}</span>}
       </span>
-      {artwork && badge ? <span className="max-md:absolute max-md:top-2 max-md:right-2">{badge}</span> : badge}
+      {artwork && badge ? <span className="absolute top-2 right-2">{badge}</span> : badge}
       {!actions && tone !== "destructive" && <CaretRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
     </>
   )
   const className = cn(
     "flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 px-3 py-2 text-left transition-colors duration-[var(--motion-duration-state)] ease-[var(--motion-ease-out)] active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-    artwork && "max-md:select-none max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:rounded-xl max-md:p-0",
+    artwork && "select-none flex-col items-stretch gap-2 rounded-xl p-0",
   )
   const trigger = href ? <Link href={href} className={className}>{content}</Link> : <button type="button" aria-haspopup={isMobile && artwork ? "dialog" : undefined}
     aria-expanded={isMobile && artwork ? drawerOpen : undefined}
@@ -147,7 +148,7 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   return (
     <li className={cn(
       "flex items-center border-b border-border last:border-b-0",
-      artwork && "max-md:relative max-md:min-w-0 max-md:items-stretch max-md:rounded-xl max-md:border-0",
+      artwork && "relative min-w-0 items-stretch rounded-xl border-0",
     )}>
       {contextMenu && !isMobile ? (
         <ContextMenu modal={false} onOpenChange={(open) => {
@@ -186,9 +187,10 @@ export interface FolderRowActions {
 }
 
 /** React Bits folder animation; navigation and accessible name stay on the card. */
-function FolderPreview({ title, shared, theme, subfolders, onOpenFolder, drawerOpen, setDrawerOpen, drawerActions }: {
+function FolderPreview({ title, shared, color, theme, subfolders, onOpenFolder, drawerOpen, setDrawerOpen, drawerActions }: {
   title: string
   shared: boolean
+  color?: string | null
   theme: "light" | "dark"
   subfolders: CabinetFolder[]
   onOpenFolder: (id: string) => void
@@ -212,8 +214,9 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder, drawerO
   )
 
   return (
-    <span className="flex flex-col items-center gap-1.5 md:hidden">
+    <span className="flex flex-col items-center gap-1.5">
       <span onClick={(event) => {
+        if (window.matchMedia("(min-width: 768px)").matches) return
         if (!subfolders.length || !(event.target instanceof Element) || !event.target.closest("[data-folder-item]")) return
         event.preventDefault()
         event.stopPropagation()
@@ -228,7 +231,7 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder, drawerO
         intro={false}
         peek
         size={0.56}
-        color={shared ? "#7889b7" : "#3d8bff"}
+        color={color || (shared ? "#7889b7" : "#3d8bff")}
         paperColor="#ffffff"
         theme={theme}
       />
@@ -247,7 +250,7 @@ function FolderPreview({ title, shared, theme, subfolders, onOpenFolder, drawerO
                 <Folder items={papers} open onOpenChange={() => {}} onItemClick={(_item: unknown, index: number) => {
                   const selected = subfolders[index]
                   if (selected) openSubfolder(selected.id)
-                }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={shared ? "#7889b7" : "#3d8bff"} paperColor="#ffffff" theme={theme} />
+                }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={color || (shared ? "#7889b7" : "#3d8bff")} paperColor="#ffffff" theme={theme} />
               </div>
               {primaryActions.length > 0 && (
                 <div className="mx-4 mb-4 grid grid-cols-2 gap-2" aria-label="Folder actions" role="group">
@@ -310,7 +313,7 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
         title={folder.name}
         detail={detail}
         artwork={tiles ? (drawerOpen, setDrawerOpen) => (
-          <FolderPreview title={folder.name} shared={access !== "OWNER"}
+          <FolderPreview title={folder.name} shared={access !== "OWNER"} color={folder.color}
             theme={resolvedTheme === "dark" ? "dark" : "light"}
             subfolders={subfolders} onOpenFolder={actions.onOpenFolder}
             drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}
@@ -342,7 +345,7 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
           )
         ) : undefined}
         actions={(
-          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden" : undefined}>
+          <RowMenu label={`Actions for ${folder.name}`} className={tiles ? "max-md:hidden md:absolute md:top-0 md:right-0" : undefined}>
             {access === "OWNER" ? (
               <>
                 <DropdownMenuGroup>
@@ -429,6 +432,7 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
   onDeleteTag: (id: string) => void
 }) {
   const [tagToRename, setTagToRename] = React.useState<TagDto | null>(null)
+  const { isTagModalOpen, setIsTagModalOpen, isCreatingTag, tagForm, openTagDialog } = useCreateTagDialog()
   const own = folders.filter((f) => folderAccess(f) === "OWNER" && !f.parentId)
   const shared = folders.filter((f) => folderAccess(f) !== "OWNER")
   return (
@@ -443,17 +447,18 @@ export function FoldersScreen({ folders, tags, actions, onCreateFolder, onOpenTa
         )}
       </Section>
       {shared.length > 0 && <Section title="Shared with me" tiles><FolderRows folders={shared} all={folders} actions={actions} tiles /></Section>}
-      {tags.length > 0 && (
-        <Section title="Tags" listClassName="flex-row flex-wrap gap-2 overflow-visible border-0 bg-transparent">
-          {tags.map((tag) => (
-            <TagChip key={tag.id} tag={tag}
-              onOpen={() => onOpenTag(tag.name)}
-              onRename={() => setTagToRename(tag)}
-              onDelete={() => onDeleteTag(tag.id)}
-            />
-          ))}
-        </Section>
-      )}
+      <Section title="Tags" action={<Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Create tag" onClick={openTagDialog}><Plus /></Button>} listClassName="flex-row flex-wrap gap-2 overflow-visible border-0 bg-transparent">
+        {tags.map((tag) => (
+          <TagChip key={tag.id} tag={tag}
+            onOpen={() => onOpenTag(tag.name)}
+            onRename={() => setTagToRename(tag)}
+            onDelete={() => onDeleteTag(tag.id)}
+          />
+        ))}
+        {tags.length === 0 && <li className="px-1 text-sm text-muted-foreground">No tags yet.</li>}
+      </Section>
+      <TagDialog isOpen={isTagModalOpen} onOpenChange={setIsTagModalOpen} tagForm={tagForm}
+        isCreatingTag={isCreatingTag} onClose={() => setIsTagModalOpen(false)} />
       <RenameTagDialog tag={tagToRename} onOpenChange={(open) => { if (!open) setTagToRename(null) }} />
     </div>
   )

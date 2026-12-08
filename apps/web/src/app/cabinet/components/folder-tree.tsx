@@ -180,7 +180,7 @@ export function FolderTree({
           onClick={() => onSelectFolder(folder.id)}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
         >
-          <FolderSimple className="size-3.5 shrink-0" />
+          <FolderSimple className="size-3.5 shrink-0" style={folder.color ? { color: folder.color } : undefined} />
           <span className="truncate">{folder.name}</span>
           {(folder.pendingRequests ?? 0) > 0 && (
             <span

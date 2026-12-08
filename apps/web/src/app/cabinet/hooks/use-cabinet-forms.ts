@@ -21,6 +21,7 @@ export const folderSchema = z.object({
     .refine((name) => [...name].length <= 120, "Folder name must be at most 120 characters"),
   description: z.string(),
   parentId: z.string(),
+  color: z.string(),
 })
 
 export const bookmarkSchema = z.object({
@@ -74,6 +75,7 @@ export function useCabinetForms({
       name: "",
       description: "",
       parentId: "",
+      color: "",
     },
     validators: {
       onSubmit: folderSchema,
@@ -87,6 +89,7 @@ export function useCabinetForms({
               name: value.name,
               description: value.description || null,
               parentId: value.parentId || null,
+              color: value.color || null,
             },
           })
         } else {
@@ -95,6 +98,7 @@ export function useCabinetForms({
               name: value.name,
               description: value.description || undefined,
               parentId: value.parentId || undefined,
+              color: value.color || undefined,
             },
           })
         }
@@ -189,6 +193,7 @@ export function useCabinetForms({
     folderForm.setFieldValue("name", folder.name)
     folderForm.setFieldValue("description", folder.description || "")
     folderForm.setFieldValue("parentId", folder.parentId || "")
+    folderForm.setFieldValue("color", folder.color || "")
     setIsFolderModalOpen(true)
   }, [folderForm])
 
