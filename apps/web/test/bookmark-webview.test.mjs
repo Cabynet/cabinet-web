@@ -119,11 +119,11 @@ test("webview renders dedicated image viewer with zoom and download for image bo
   assert.doesNotMatch(html, /Preparing preview/)
 })
 
-test("webview renders custom pdf canvas viewer with scroll modes and download", () => {
+test("webview opens PDFs in continuous mode with desktop layout controls and download", () => {
   const html = render("https://example.com/document.pdf", undefined, { contentType: "PDF" })
-  assert.match(html, /<canvas/)
-  assert.match(html, /Continuous/)
-  assert.match(html, /Single page/)
+  assert.match(html, /aria-label="Page layout"/)
+  assert.match(html, /data-state="on"[^>]*aria-checked="true"[^>]*>Continuous<\/button>/)
+  assert.match(html, /data-state="off"[^>]*aria-checked="false"[^>]*>Single page<\/button>/)
   assert.match(html, /Download/)
   assert.match(html, /Open original/)
   assert.doesNotMatch(html, /<object/)

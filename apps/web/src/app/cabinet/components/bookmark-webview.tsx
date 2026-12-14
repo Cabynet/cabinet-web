@@ -204,7 +204,7 @@ function PdfViewer({ url, title, isMobile }: { url: string; title?: string; isMo
   const [rotation, setRotation] = useState(0)
   const [pageThumbnails, setPageThumbnails] = useState<boolean | null>(null)
   const showPages = pageThumbnails ?? !isMobile
-  const [continuous, setContinuous] = useState(false)
+  const [continuous, setContinuous] = useState(true)
   const [drawing, setDrawing] = useState(false)
   const [strokes, setStrokes] = useState<string[]>([])
   const [redoStrokes, setRedoStrokes] = useState<string[]>([])
@@ -284,7 +284,7 @@ function PdfViewer({ url, title, isMobile }: { url: string; title?: string; isMo
             <Button variant="ghost" size="icon-sm" aria-label="Fit page" title="Fit page" disabled={loading} onClick={() => setZoom(1)} className="text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"><ArrowsIn /></Button>
           </ButtonGroup>
 
-          <ToggleGroup type="single" value={continuous ? "continuous" : "single"} onValueChange={(value) => { if (value) setContinuous(value === "continuous") }} aria-label="Page layout" variant="outline" size="sm" spacing={0} className="h-8 shrink-0 rounded-md border border-border bg-muted/60 p-0.5 text-muted-foreground dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+          <ToggleGroup type="single" value={continuous ? "continuous" : "single"} onValueChange={(value) => { if (value) setContinuous(value === "continuous") }} aria-label="Page layout" variant="outline" size="sm" spacing={0} className="hidden h-8 shrink-0 rounded-md border border-border bg-muted/60 p-0.5 text-muted-foreground dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 lg:flex">
             <ToggleGroupItem value="single" className="h-7 min-w-0 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white dark:data-[state=on]:bg-neutral-800 dark:data-[state=on]:text-white">Single page</ToggleGroupItem>
             <ToggleGroupItem value="continuous" className="h-7 min-w-0 rounded px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white dark:data-[state=on]:bg-neutral-800 dark:data-[state=on]:text-white">Continuous</ToggleGroupItem>
           </ToggleGroup>
