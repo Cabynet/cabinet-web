@@ -24,7 +24,7 @@ import { BookmarkActionSheet } from "./bookmark-action-sheet"
 import { BookmarkInspector, type BookmarkInspectorHandle } from "./bookmark-inspector"
 import type { DisplayPreferences } from "./display-preferences"
 import { adjacentPreviewBookmark, moodboardColumnCount, moodboardGap } from "@/lib/bookmark-view"
-import { editorPath } from "@/lib/bookmark-kind"
+import { editorPath, isImageBookmark, isPdfBookmark } from "@/lib/bookmark-kind"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
@@ -155,18 +155,23 @@ export function BookmarkList({
   const previewBookmark = onPreviewBookmarkChange ? controlledPreview ?? null : localPreview
   const setPreviewBookmark = onPreviewBookmarkChange ?? setLocalPreview
   const [showPreviewDetails, setShowPreviewDetails] = React.useState(true)
+  const [mobileDetailsBookmarkId, setMobileDetailsBookmarkId] = React.useState<string | null>(null)
   const [closingDetailsId, setClosingDetailsId] = React.useState<string | null>(null)
   const isMobilePreview = useIsMobile(1024)
+  const livePreview = bookmarks.find((item) => item.id === previewBookmark?.id) || previewBookmark
+  const showMobileDetails = !!livePreview && (
+    livePreview.id === mobileDetailsBookmarkId || (!isImageBookmark(livePreview) && !isPdfBookmark(livePreview))
+  )
+  const hasInspector = !!onUpdateBookmark && (!isMobilePreview || showMobileDetails)
   const previewDetails = useQuery({
     queryKey: ["bookmark-details", previewBookmark?.id],
-    enabled: !!previewBookmark?.isSummary && !!onUpdateBookmark && (showPreviewDetails || isMobilePreview),
+    enabled: !!previewBookmark?.isSummary && hasInspector && (showPreviewDetails || isMobilePreview),
     gcTime: 0,
     queryFn: ({ signal }) => {
       if (!previewBookmark) throw new Error("No bookmark selected")
       return getBookmark(previewBookmark.id, signal)
     },
   })
-  const livePreview = bookmarks.find((item) => item.id === previewBookmark?.id) || previewBookmark
   const fullPreview = previewBookmark?.isSummary ? previewDetails.data : previewBookmark
   const inspectorBookmark = fullPreview ? { ...fullPreview, ...livePreview, notes: fullPreview.notes, noteDocument: fullPreview.noteDocument, isSummary: false } : null
   const inspectorRef = React.useRef<BookmarkInspectorHandle>(null)
@@ -184,7 +189,7 @@ export function BookmarkList({
     else setShowPreviewDetails(false)
   }
   const closePreview = async () => {
-    if (!isMobilePreview || !onUpdateBookmark || !previewBookmark) {
+    if (!isMobilePreview || !hasInspector || !previewBookmark) {
       await navigatePreview(null)
       return
     }
@@ -209,10 +214,11 @@ export function BookmarkList({
     })
     return result
   }
-  const openBookmark = React.useCallback((bookmark: Bookmark) => {
+  const openBookmark = React.useCallback((bookmark: Bookmark, requestMobileDetails = false) => {
     if (editorPath(bookmark) || !bookmark.url) {
       onEditBookmark(bookmark)
     } else {
+      setMobileDetailsBookmarkId(requestMobileDetails ? bookmark.id : null)
       setPreviewBookmark(bookmark)
     }
   }, [onEditBookmark, setPreviewBookmark])
@@ -664,11 +670,12 @@ export function BookmarkList({
           detailsClosing={closingDetailsId === previewBookmark.id}
           onDetailsClosed={() => {
             setClosingDetailsId(null)
+            setMobileDetailsBookmarkId(null)
             setPreviewBookmark((current) => current?.id === previewBookmark.id ? null : current)
           }}
           showDetails={showPreviewDetails}
           onToggleDetails={() => { if (showPreviewDetails) void closeDetails(); else setShowPreviewDetails(true) }}
-          inspector={onUpdateBookmark ? inspectorBookmark ? (
+          inspector={hasInspector ? inspectorBookmark ? (
             <BookmarkInspector
               ref={inspectorRef}
               key={previewBookmark.id}
@@ -680,7 +687,11 @@ export function BookmarkList({
                 else setPreviewBookmark(null)
               }}
               onUpdateBookmark={updatePreview}
-              onDeleteBookmark={(id) => { setPreviewBookmark(null); onDeleteBookmark(id) }}
+              onDeleteBookmark={(id) => {
+                setMobileDetailsBookmarkId(null)
+                setPreviewBookmark(null)
+                onDeleteBookmark(id)
+              }}
               onToggleFavorite={onToggleFavorite}
               onTogglePin={onTogglePin}
               onToggleArchive={onToggleArchive}
@@ -700,7 +711,7 @@ export function BookmarkList({
       <BookmarkActionSheet
         onMoveToFolder={onMoveToFolder}
         onSelectBookmark={(bookmark) => onToggleSelect(bookmark.id)}
-        onInspectBookmark={openBookmark}
+        onInspectBookmark={(bookmark) => openBookmark(bookmark, true)}
         onToggleFavorite={onToggleFavorite}
         onTogglePin={onTogglePin}
         open={actionSheetOpen}

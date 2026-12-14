@@ -22,7 +22,7 @@ export function activateBookmark(
     onOpen,
     openDirectly = true,
   }: {
-    bookmark: { id: string; url?: string | null; type?: string | null }
+    bookmark: { id: string; url?: string | null; type?: string | null; contentType?: string | null }
     selectionMode: boolean
     onToggleSelect: () => void
     onOpen: () => void

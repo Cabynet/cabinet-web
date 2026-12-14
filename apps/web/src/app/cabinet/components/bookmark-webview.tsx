@@ -195,14 +195,15 @@ function PdfPageCanvas({ pdf, pageNumber, zoom = 1, rotation = 0, thumbnail = fa
   </>
 }
 
-function PdfViewer({ url, title }: { url: string; title?: string }) {
+function PdfViewer({ url, title, isMobile }: { url: string; title?: string; isMobile: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [page, setPage] = useState(1)
   const { document: pdf, error: documentError } = usePdfDocument(url)
   const pageCount = pdf?.numPages ?? 0
   const [zoom, setZoom] = useState(1)
   const [rotation, setRotation] = useState(0)
-  const [showPages, setShowPages] = useState(true)
+  const [pageThumbnails, setPageThumbnails] = useState<boolean | null>(null)
+  const showPages = pageThumbnails ?? !isMobile
   const [continuous, setContinuous] = useState(false)
   const [drawing, setDrawing] = useState(false)
   const [strokes, setStrokes] = useState<string[]>([])
@@ -268,7 +269,7 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-3 text-foreground dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100">
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <ButtonGroup aria-label="Page navigation" className="shrink-0">
-            <Button variant="ghost" size="icon-sm" aria-label="Toggle page thumbnails" title="Thumbnails" aria-pressed={showPages} onClick={() => setShowPages((shown) => !shown)} className="text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"><SidebarSimple /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Toggle page thumbnails" title="Thumbnails" aria-pressed={showPages} onClick={() => setPageThumbnails(!showPages)} className="text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"><SidebarSimple /></Button>
             <ButtonGroupSeparator className="bg-border dark:bg-neutral-700" />
             <Button variant="ghost" size="icon-sm" aria-label="Previous page" disabled={page <= 1 || loading} onClick={() => setPage((n) => n - 1)} className="text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"><CaretLeft /></Button>
             <span aria-live="polite" className="flex h-8 min-w-[4.5rem] items-center justify-center px-1 text-xs tabular-nums text-foreground dark:text-neutral-100">{pageCount ? `${page} / ${pageCount}` : "— / —"}</span>
@@ -295,7 +296,7 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
             <Button variant="ghost" size="icon-sm" aria-label="Rotate clockwise" title="Rotate clockwise" disabled={loading} onClick={() => setRotation((r) => (r + 90) % 360)} className="text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"><ArrowClockwise /></Button>
           </ButtonGroup>
         </div>
-        <div className="flex shrink-0 items-center gap-1 border-l border-border pl-3 dark:border-neutral-700">
+        <div className="hidden shrink-0 items-center gap-1 border-l border-border pl-3 lg:flex dark:border-neutral-700">
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white" asChild><a href={url} download={title || "document.pdf"}><DownloadSimple data-icon="inline-start" />Download</a></Button>
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}><Printer data-icon="inline-start" />Open</Button>
         </div>
@@ -308,7 +309,7 @@ function PdfViewer({ url, title }: { url: string; title?: string }) {
             </button>
           ))}
         </aside>}
-        <div className="relative flex min-h-0 min-w-0 flex-1 justify-center overflow-auto bg-muted/30 p-6 dark:bg-neutral-950/90">
+        <div className="relative flex min-h-0 min-w-0 flex-1 justify-center overflow-auto bg-muted/30 p-2 sm:p-6 dark:bg-neutral-950/90">
           {loading && !loadError && <div className="absolute inset-0 z-10 flex items-center justify-center bg-background"><Spinner className="size-6" /></div>}
           {loadError ? (
             <div className="flex flex-col items-center justify-center gap-3 text-center">
@@ -449,7 +450,7 @@ export function BookmarkWebview({
 
   // Mobile details are a standalone drawer, rather than a second dialog on top
   // of the website preview. Desktop keeps its preview and side-by-side inspector.
-  if (inspector && isMobileViewport === null) return null
+  if ((inspector || isPdf) && isMobileViewport === null) return null
   if (inspector && isMobileViewport) {
     return (
       <Drawer open={!detailsClosing} onOpenChange={(open) => { if (!open) onClose() }}>
@@ -570,7 +571,7 @@ export function BookmarkWebview({
             {isImage ? (
               <ImageViewer src={mediaSourceUrl} title={bookmark.title} />
             ) : isPdf ? (
-              <PdfViewer key={mediaSourceUrl} url={mediaSourceUrl} title={bookmark.title} />
+              <PdfViewer key={mediaSourceUrl} url={mediaSourceUrl} title={bookmark.title} isMobile={isMobileViewport === true} />
             ) : (
               <>
                 {website && !youtubeEmbedUrl && embedCheck.isPending && (
