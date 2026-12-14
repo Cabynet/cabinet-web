@@ -450,7 +450,7 @@ export function BookmarkWebview({
 
   // Mobile details are a standalone drawer, rather than a second dialog on top
   // of the website preview. Desktop keeps its preview and side-by-side inspector.
-  if ((inspector || isPdf) && isMobileViewport === null) return null
+  if (inspector && isMobileViewport === null) return null
   if (inspector && isMobileViewport) {
     return (
       <Drawer open={!detailsClosing} onOpenChange={(open) => { if (!open) onClose() }}>
