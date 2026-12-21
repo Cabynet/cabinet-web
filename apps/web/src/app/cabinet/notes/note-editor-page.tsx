@@ -454,8 +454,8 @@ function NoteCanvas({
           className="mb-3 block w-full resize-none overflow-hidden break-words border-0 bg-transparent p-0 pl-4 text-3xl leading-tight md:pl-12 font-semibold tracking-tight text-foreground outline-none placeholder:text-muted-foreground sm:text-4xl"
         />
         {/* Tags are personal to the note's author. */}
-        {access === "owner" ? <div className="mb-8 flex items-center gap-2 pl-4 text-sm text-muted-foreground md:pl-12">
-          <Tag className="size-4 shrink-0" aria-hidden="true" />
+        {access === "owner" ? <div className="mb-8 flex min-w-0 items-start gap-2 pl-4 pr-4 text-sm text-muted-foreground md:pl-12 md:pr-12">
+          <Tag className="mt-3 size-4 shrink-0" aria-hidden="true" />
           <TagsInput
             value={tags}
             onValidate={(tag) => tagNameFits(normalizeTag(tag))}
@@ -468,13 +468,13 @@ function NoteCanvas({
             }}
             className="min-w-0 flex-1"
           >
-            <TagsInputList className="min-h-8 border-none bg-transparent px-0 py-0 shadow-none focus-within:ring-0">
+            <TagsInputList className="min-h-10 rounded-full px-3 py-1.5">
               {tags.map((tag) => (
-                <TagsInputItem key={tag} value={tag} className="h-6 rounded-sm px-1.5 py-0 text-xs">
+                <TagsInputItem key={tag} value={tag} className="h-7 rounded-full border-transparent bg-secondary px-2.5 py-1 text-sm font-normal">
                   #{tag}
                 </TagsInputItem>
               ))}
-              <TagsInputInput aria-label="Note tags" placeholder={tags.length ? "Add tag…" : "Add tags…"} className="text-base md:text-sm" />
+              <TagsInputInput aria-label="Note tags" placeholder={tags.length ? "Add tag…" : "Add tags…"} className="min-w-28 text-base text-foreground md:text-sm" />
             </TagsInputList>
           </TagsInput>
         </div> : <div className="mb-5" />}

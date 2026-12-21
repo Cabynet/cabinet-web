@@ -88,6 +88,8 @@ import { ContentEditable } from "@/components/editor/plugins/content-editable";
 import { ContextMenuPlugin } from "@/components/editor/plugins/context-menu-plugin";
 import { ReactFindReplaceExtension } from "@/components/editor/plugins/decorator/find-replace-panel";
 import { ReactReviewExtension } from "@/components/editor/plugins/decorator/review-plugin";
+import { MobileKeyboardToolbar } from "@/components/editor/plugins/mobile-keyboard-toolbar";
+import { MobileBlockPlugin } from "@/components/editor/plugins/mobile-block-plugin";
 import { DraggableBlockPlugin } from "@/components/editor/plugins/draggable-block-plugin";
 import { EmojiPickerPlugin } from "@/components/editor/plugins/emoji-picker-plugin";
 import { FloatingToolbarPlugin } from "@/components/editor/plugins/floating/floating-toolbar-plugin";
@@ -183,7 +185,7 @@ export function NoteEditor({ value, editable, onChange }: {
           <NoteHeaderActions transformers={EDITOR_TRANSFORMERS} />
           <div className="relative min-w-0 flex-1 pb-48">
             <ContentEditable variant="draggable" aria-label="Note content" placeholder={{ en: "Write something, or type / for blocks…" }} />
-            {editable && <DraggableBlockPlugin />}
+            {editable && <><DraggableBlockPlugin /><MobileBlockPlugin /></>}
             {editable && <EditableOnly><FloatingToolbarPlugin>
               <BlockFormatToolbarPlugin />
               <TextFormatToolbarPlugin formats="compact" />
@@ -199,6 +201,7 @@ export function NoteEditor({ value, editable, onChange }: {
             <AutoEmbedPlugin />
             <ContextMenuPlugin />
             <ComponentPicker>
+              <MobileKeyboardToolbar />
               <ParagraphPickerPlugin />
               <HeadingPickerPlugin />
               <TablePickerPlugin />

@@ -39,6 +39,7 @@ export type ComponentPickerItem = {
 type ComponentPickerContextValue = {
   registerItems: (id: string, items: ComponentPickerItem[]) => () => void;
   queryString: string | null;
+  items: ComponentPickerItem[];
 };
 
 const ComponentPickerContext =
@@ -56,6 +57,10 @@ function useComponentPickerContext(): ComponentPickerContextValue {
 
 export function useComponentPickerQuery(): string | null {
   return useComponentPickerContext().queryString;
+}
+
+export function useComponentPickerOptions() {
+  return useComponentPickerContext().items;
 }
 
 export function useComponentPickerItems(items: ComponentPickerItem[]) {
@@ -101,9 +106,12 @@ export function ComponentPicker({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const items = useMemo(() => Array.from(itemsById.entries())
+    .sort(([a], [b]) => (registrationOrderRef.current.get(a) ?? 0) - (registrationOrderRef.current.get(b) ?? 0))
+    .flatMap(([, entries]) => entries), [itemsById]);
   const contextValue = useMemo(
-    () => ({ registerItems, queryString }),
-    [registerItems, queryString],
+    () => ({ registerItems, queryString, items }),
+    [registerItems, queryString, items],
   );
 
   const checkForTriggerMatch = useBasicTypeaheadTriggerMatch("/", {
