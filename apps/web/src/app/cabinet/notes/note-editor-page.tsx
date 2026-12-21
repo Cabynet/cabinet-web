@@ -468,7 +468,7 @@ function NoteCanvas({
             }}
             className="min-w-0 flex-1"
           >
-            <TagsInputList className="min-h-10 rounded-full px-3 py-1.5">
+            <TagsInputList className="min-h-10 rounded-full border-0 px-3 py-1.5">
               {tags.map((tag) => (
                 <TagsInputItem key={tag} value={tag} className="h-7 rounded-full border-transparent bg-secondary px-2.5 py-1 text-sm font-normal">
                   #{tag}
