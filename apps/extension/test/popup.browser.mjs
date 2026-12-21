@@ -29,7 +29,7 @@ const server = createServer(async (req, res) => {
   }
   if (unavailable && url.pathname.startsWith("/v1/")) return json({ message: "Offline fixture" }, 503)
   cookies.push(req.headers.cookie || "")
-  if (url.pathname === "/v1/auth/get-session") return json(signedIn ? { user: { id: "me", name: "Gustav" }, session: { id: "s" } } : null)
+  if (url.pathname === "/v1/auth/me") return signedIn ? json({ id: "me", name: "Gustav", session: { id: "s" } }) : json({ error: { message: "Invalid or expired session" } }, 401)
   if (!signedIn) return json({ message: "Invalid or expired session" }, 401)
   if (url.pathname === "/v1/folders") return json({ success: true, data: [
     { id: "f-mine", name: "Reading list", isOwner: true, access: "OWNER" },
@@ -38,7 +38,7 @@ const server = createServer(async (req, res) => {
   ] })
   if (url.pathname === "/v1/tags") return json({ success: true, data: [{ name: "design" }, { name: "research" }] })
   if (url.pathname === "/v1/bookmarks" && req.method === "GET") {
-    return json({ success: true, data: { data: [{ id: "old", url: `${origin}/notes/`, folderId: "f-mine", folder: { name: "Reading list" } }], nextCursor: null } })
+    return json({ items: [{ id: "old", rawUrl: `${origin}/notes/`, folderId: "f-mine" }], nextCursor: null })
   }
   if (url.pathname === "/v1/bookmarks" && req.method === "POST") {
     let body = ""
@@ -66,8 +66,8 @@ const context = await chromium.launchPersistentContext(join(work, "profile"), {
   args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
 })
 try {
-  // Cabinet's session cookie is SameSite=Lax, as better-auth sets it.
-  await context.addCookies([{ name: "cabinet.session_token", value: "test-session", url: origin, sameSite: "Lax" }])
+  // Cabinet's session cookie is SameSite=Lax, as the API sets it.
+  await context.addCookies([{ name: "cabinet_session", value: "test-session", url: origin, sameSite: "Lax" }])
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
   const extensionId = new URL(worker.url()).host
   await worker.evaluate(async (apiUrl) => chrome.storage.sync.set({ apiUrl, appUrl: "http://localhost:3000" }), origin)
@@ -93,7 +93,7 @@ try {
   await expect(popup.locator("#host")).toHaveText("127.0.0.1")
   assert.deepEqual(await popup.locator("#folder option").allTextContents(), ["Unfiled", "Reading list", "Team links (shared)"])
   await expect(popup.getByRole("status").filter({ hasText: "Already in your Cabinet in Reading list" })).toBeVisible()
-  assert.ok(cookies.length > 0 && cookies.every((cookie) => cookie.includes("cabinet.session_token=test-session")),
+  assert.ok(cookies.length > 0 && cookies.every((cookie) => cookie.includes("cabinet_session=test-session")),
     `the session cookie reaches the API: ${JSON.stringify(cookies)}`)
 
   await popup.getByLabel("Title").fill("Quiet interfaces")

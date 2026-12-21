@@ -28,7 +28,7 @@
     "open_in_tab": false
   },
   "permissions": ["activeTab", "contextMenus", "scripting", "storage", "alarms"],
-  "host_permissions": ["http://localhost:4000/*", "http://127.0.0.1:4000/*"],
+  "host_permissions": ["https://api.cabinety.space/*", "http://localhost:4000/*", "http://127.0.0.1:4000/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "commands": {
     "_execute_action": {

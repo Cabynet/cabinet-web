@@ -63,8 +63,9 @@ async function checkDuplicate(url) {
   try {
     const existing = await findExisting(url)
     if (!existing) return
+    const folder = folders.find((item) => item.id === existing.folderId)
     const notice = $("duplicate")
-    notice.textContent = `Already in your Cabinet${existing.folder?.name ? ` in ${existing.folder.name}` : ""}. Saving makes another copy. `
+    notice.textContent = `Already in your Cabinet${folder ? ` in ${folder.name}` : ""}. Saving makes another copy. `
     const open = document.createElement("a")
     open.href = "#"
     open.textContent = "Open it"
@@ -205,4 +206,4 @@ $("state-form").addEventListener("submit", async (event) => {
 
 $("close").addEventListener("click", () => window.close())
 
-void init()
+void init().catch(() => message("Cabinet is unavailable", "Check your connection and extension settings, then reopen the popup."))

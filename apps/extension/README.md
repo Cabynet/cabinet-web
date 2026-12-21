@@ -4,7 +4,7 @@ Save the page you are reading to your Cabinet library, with a folder and tags.
 
 ## Install (unpacked)
 
-1. Start Cabinet (`pnpm dev` at the repo root) and sign in at http://localhost:3000.
+1. Sign in at https://cabinety.space.
 2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and pick this
    `apps/extension` folder.
 3. Pin **Cabinet** to the toolbar.
@@ -47,7 +47,8 @@ Right-click the toolbar button → **Options** (or the sliders icon in the popup
 - **App address**: where Cabinet runs, opened for Sign in and Open in Cabinet.
 - **API address**: where the Cabinet API runs. Chrome asks once for permission to reach a new address.
 
-The defaults (`http://localhost:3000`, `http://localhost:4000`) match local development.
+The defaults connect to Cabinet online. For local development set the app address to
+`http://localhost:3000` and the API address to `http://localhost:4000`.
 
 ## Permissions
 

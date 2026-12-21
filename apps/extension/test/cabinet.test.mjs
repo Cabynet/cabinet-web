@@ -54,7 +54,7 @@ test("saving a highlight posts a note on the page to the chosen folder", async (
   try {
     setWorkerSave((body) => api("/v1/bookmarks", { method: "POST", body }))
     assert.deepEqual(await saveHighlight({ text: "Quote", url: "https://example.com/a", title: " Article ", folderId: "f1" }), { id: "h1" })
-    assert.equal(requests[0].url, "http://localhost:4000/v1/bookmarks")
+    assert.equal(requests[0].url, "https://api.cabinety.space/v1/bookmarks")
     assert.equal(requests[0].init.credentials, "include")
     const body = JSON.parse(requests[0].init.body)
     assert.deepEqual({ ...body, noteDocument: undefined }, { type: "NOTE", url: "https://example.com/a", title: "Article", folderId: "f1", noteDocument: undefined })

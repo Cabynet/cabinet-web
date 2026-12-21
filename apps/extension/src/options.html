@@ -2,22 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cabinet extension settings</title>
   <link rel="stylesheet" href="ui.css">
 </head>
 <body>
   <main class="options">
-    <h1>Cabinet</h1>
-    <p class="help">Where your Cabinet runs. The defaults match a local development setup.</p>
+    <h1>Extension settings</h1>
+    <p class="help">Connect to Cabinet or enter the addresses of your own installation.</p>
     <form id="settings" novalidate>
       <label class="field">
         <span class="label">App address</span>
-        <input id="appUrl" type="url" required placeholder="https://cabinet.example.com">
+        <input id="appUrl" type="url" required placeholder="https://cabinety.space">
         <span class="help">Opens when you choose Sign in or Open in Cabinet.</span>
       </label>
       <label class="field">
         <span class="label">API address</span>
-        <input id="apiUrl" type="url" required placeholder="https://api.cabinet.example.com">
+        <input id="apiUrl" type="url" required placeholder="https://api.cabinety.space">
         <span class="help">Chrome asks once for permission to reach a new address.</span>
       </label>
       <p class="error" id="error" role="alert" hidden></p>

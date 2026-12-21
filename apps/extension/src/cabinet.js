@@ -2,8 +2,8 @@
 // Talks to the Cabinet API with the browser's existing Cabinet session cookie.
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  apiUrl: "http://localhost:4000",
-  appUrl: "http://localhost:3000",
+  apiUrl: "https://api.cabinety.space",
+  appUrl: "https://cabinety.space",
 })
 
 export async function getSettings() {
@@ -63,25 +63,25 @@ export async function api(path, { method = "GET", body, signal } = {}) {
   if (response.status === 401) throw new SignedOutError()
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
-    const message = typeof payload?.message === "string" ? payload.message : `Cabinet answered ${response.status}.`
+    const message = payload?.error?.message || payload?.message || `Cabinet answered ${response.status}.`
     throw Object.assign(new Error(message), { status: response.status, retryable: response.status >= 500 || response.status === 429 || response.status === 408 })
   }
-  // The API wraps every response as { success, data }.
+  // Some API responses wrap their result in a data property.
   return payload && "data" in payload ? payload.data : payload
 }
 
 export async function getSession() {
   const { apiUrl } = await getSettings()
   try {
-    const response = await fetch(`${apiUrl}/v1/auth/get-session`, { credentials: "include", signal: AbortSignal.timeout(5000) })
-    if (response.status >= 500) throw new Error("Unavailable")
+    const response = await fetch(`${apiUrl}/v1/auth/me`, { credentials: "include", signal: AbortSignal.timeout(5000) })
+    if (!response.ok && response.status !== 401) throw new Error("Unavailable")
     if (!response.ok) {
       await chrome.storage.local.remove(`session:${apiUrl}`)
       return null
     }
     const data = await response.json()
-    if (data?.user) {
-      const user = { id: data.user.id, name: data.user.name }
+    if (data?.id) {
+      const user = { id: data.id, name: data.name }
       await chrome.storage.local.set({ [`session:${apiUrl}`]: user })
       return user
     }
@@ -117,7 +117,7 @@ export async function findExisting(rawUrl, signal) {
     const query = new URLSearchParams({ search: host, limit: "100" })
     if (cursor) query.set("cursor", cursor)
     const result = await api(`/v1/bookmarks?${query}`, { signal })
-    const match = (result?.data || []).find((item) => item.url && canonicalUrl(item.url) === canonical)
+    const match = (result?.items ?? []).find((item) => canonicalUrl(item.rawUrl) === canonical)
     if (match) return match
     cursor = result?.nextCursor
     if (!cursor) break
