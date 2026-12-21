@@ -682,6 +682,13 @@ const renderItem = item => {
         </div>
       );
     }
+    if (item.type === 'folder') {
+      return (
+        <div className="folder-miniature" style={{ '--miniature-color': item.color }}>
+          <span>{item.title}</span>
+        </div>
+      );
+    }
     if (item.content) return item.content;
     return <DocumentCard title={item.title} description={item.description} />;
   }
@@ -721,12 +728,25 @@ const placeBook = (rank, count, phase, layout, g) => {
   };
 };
 
+const scrollItemStep = g => g.docW * 0.94 + 16 * g.scale;
+
 const placeFlap = (rank, count, phase, layout, g, pointer) => {
   const rest = FLAP_REST[rank] ?? FLAP_REST[FLAP_REST.length - 1];
   const floor = g.tabH + g.h - 5 * g.scale - g.docH / 2;
   const mid = (count - 1) / 2;
   if (phase === 'open') {
     const lift = g.tabH - g.h * 0.02;
+    if (layout === 'scroll') {
+      const pose = rank % SPREAD_TURN.length;
+      return {
+        x: g.w / 2 + (rank - 1) * scrollItemStep(g),
+        y: lift + SPREAD_DROP[pose] * g.h * 0.7,
+        z: 0,
+        r: SPREAD_TURN[pose] * 0.55,
+        ry: 0,
+        s: 0.94
+      };
+    }
     if (layout === 'stack') {
       const strip = Math.min(30 * g.scale, (g.h * 0.62) / Math.max(1, count - 1));
       const fit = 1.04 - rank * 0.05;
@@ -814,8 +834,8 @@ const Folder = ({
   const entries = useMemo(() => {
     const custom = Children.toArray(children).filter(isValidElement);
     const source = custom.length ? custom : items ?? DEFAULT_ITEMS;
-    return source.slice(0, MAX_ITEMS);
-  }, [children, items]);
+    return layout === 'scroll' ? source : source.slice(0, MAX_ITEMS);
+  }, [children, items, layout]);
   const count = entries.length;
 
   const scale = Math.max(0.3, Number(size) || 1);
@@ -1350,6 +1370,10 @@ const Folder = ({
       const { w, h, tabH, frontTop, frontH, docW, docH, scale, book: isBook } = s.g;
       const pivotX = w / 2;
       const pivotY = tabH + h / 2;
+      // Project each layer before compensating for scroll on the parent artwork.
+      const projection = s.layout === 'scroll'
+        ? `translate(${pivotX}px, ${pivotY}px) perspective(${s.depth}px) translate(${-pivotX}px, ${-pivotY}px) `
+        : '';
       const theta = state.front.value;
       const angle = (theta * Math.PI) / 180;
       const unfold = isBook ? clamp(-theta / 180, 0, 1) : 0;
@@ -1368,7 +1392,7 @@ const Folder = ({
       const frontZ = flipped ? '3' : '40';
 
       if (backRef.current) {
-        backRef.current.style.transform = toCss(folder);
+        backRef.current.style.transform = projection + toCss(folder);
         backRef.current.style.setProperty('--folder-gutter', unfold.toFixed(3));
         backRef.current.style.setProperty(
           '--folder-label',
@@ -1388,7 +1412,7 @@ const Folder = ({
 
       const front = frontRef.current;
       if (front) {
-        front.style.transform = toCss(frontMatrix);
+        front.style.transform = projection + toCss(frontMatrix);
         front.style.zIndex = frontZ;
         front.dataset.face = flipped ? 'inner' : 'outer';
         front.style.setProperty('--folder-glint', glint.toFixed(3));
@@ -1397,18 +1421,18 @@ const Folder = ({
 
       const rise = isBook ? Math.max(0, Math.sin(-angle)) : 0;
       if (groundRef.current) {
-        groundRef.current.style.transform = toCss(multiply(folder, move(0, isBook ? tabH : tabH + h)));
+        groundRef.current.style.transform = projection + toCss(multiply(folder, move(0, isBook ? tabH : tabH + h)));
         groundRef.current.style.opacity = (0.75 + state.lift.value * 0.25).toFixed(3);
       }
       if (castRef.current) {
-        castRef.current.style.transform = toCss(
+        castRef.current.style.transform = projection + toCss(
           chain(folder, move(w * rise * 0.12, frontTop + h * rise * 0.04), stretch(Math.cos(angle), 1))
         );
         castRef.current.style.opacity = (flipped ? 1 - rise * 0.7 : 0).toFixed(3);
       }
       if (shadeRef.current) {
         const edge = w * Math.cos(angle) + w * rise * 0.36;
-        shadeRef.current.style.transform = toCss(
+        shadeRef.current.style.transform = projection + toCss(
           chain(folder, move(0, frontTop + h * rise * 0.03), stretch(edge / w, 1))
         );
         shadeRef.current.style.zIndex = edge > 0 ? '39' : '2';
@@ -1432,14 +1456,14 @@ const Folder = ({
           stretch(item.s.value, item.s.value),
           move(-docW / 2, -docH / 2)
         );
-        let layer = 10 + s.count - item.rank;
+        let layer = 10 + (s.layout === 'scroll' ? 0 : s.count - item.rank);
         if (item.layer === 'inside' && state.phase === 'open' && state.hoveredItem === index) layer = 30;
         if (item.layer === 'out') layer = LAYERS.out + outs.indexOf(index);
         if (item.layer === 'drag') layer = LAYERS.drag;
         if (item.layer === 'focus') layer = LAYERS.focus;
         matrices.push({ index, matrix, layer, alpha: clamp(item.alpha.value, 0, 1), inside: item.layer === 'inside' });
         if (!node) return;
-        node.style.transform = toCss(matrix);
+        node.style.transform = projection + toCss(matrix);
         node.style.zIndex = String(layer);
         node.style.setProperty('--folder-lift', clamp(item.hover.value, 0, 2.4).toFixed(3));
         node.style.opacity = item.alpha.value < 0.995 ? Math.max(0, item.alpha.value).toFixed(3) : '';
@@ -1832,12 +1856,19 @@ const Folder = ({
   };
 
   const shape = backPath(g);
+  const scrollStageWidth = layout === 'scroll'
+    ? Math.max(g.w, g.w / 2 + (count - 2) * scrollItemStep(g) + g.docW * 0.47 + 20 * g.scale)
+    : undefined;
+  const pinLayer = (layer, zIndex) => scrollStageWidth
+    ? <div className="folder-pinned-layer" style={{ zIndex }}>{layer}</div>
+    : layer;
 
   return (
     <div
       ref={rootRef}
       className={`folder-root${className ? ` ${className}` : ''}`}
       data-mode={book ? 'book' : 'flap'}
+      data-layout={layout}
       data-variant={variant}
       data-theme={theme === 'light' ? 'light' : 'dark'}
       data-open={isOpen ? '' : undefined}
@@ -1848,6 +1879,7 @@ const Folder = ({
     >
       <div
         className="folder-stage"
+        style={scrollStageWidth ? { width: scrollStageWidth } : undefined}
         role={interactive ? 'button' : undefined}
         tabIndex={interactive ? 0 : -1}
         aria-expanded={interactive ? isOpen : undefined}
@@ -1861,10 +1893,10 @@ const Folder = ({
           }
         } : undefined}
       >
-        <span ref={groundRef} className="folder-layer folder-ground" aria-hidden="true" />
+        {pinLayer(<span ref={groundRef} className="folder-layer folder-ground" aria-hidden="true" />, 1)}
         {book && <span ref={castRef} className="folder-layer folder-cast" aria-hidden="true" />}
 
-        <div ref={backRef} className="folder-layer folder-back" aria-hidden="true">
+        {pinLayer(<div ref={backRef} className="folder-layer folder-back" aria-hidden="true">
           <div className="folder-back-fill" style={{ clipPath: `path('${shape}')` }}>
             {book && <span className="folder-gutter" />}
           </div>
@@ -1876,7 +1908,7 @@ const Folder = ({
               {label}
             </span>
           )}
-        </div>
+        </div>, 4)}
 
         {entries.map((item, index) => {
           const interactive = isOpen || outside.includes(index);
@@ -1888,6 +1920,7 @@ const Folder = ({
               }}
               className="folder-layer folder-item"
               data-folder-item={index}
+              data-folder-item-type={item?.type === 'folder' ? 'folder' : undefined}
               role={interactive ? 'button' : undefined}
               tabIndex={interactive ? 0 : -1}
               onClick={event => onItemActivate(event, index)}
@@ -1905,14 +1938,14 @@ const Folder = ({
 
         {book && <span ref={shadeRef} className="folder-layer folder-shade" aria-hidden="true" />}
 
-        <div ref={frontRef} className="folder-layer folder-front" data-face="outer" aria-hidden="true">
+        {pinLayer(<div ref={frontRef} className="folder-layer folder-front" data-face="outer" aria-hidden="true">
           <div className="folder-face folder-face-outer" />
           {book && (
             <div className="folder-face folder-face-inner">
               <span className="folder-inner-gutter" />
             </div>
           )}
-        </div>
+        </div>, 40)}
 
         {glass && (
           <canvas

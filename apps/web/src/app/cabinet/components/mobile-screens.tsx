@@ -148,7 +148,7 @@ function Row({ icon: RowIcon, title, detail, badge, onSelect, href, actions, con
   return (
     <li className={cn(
       "flex items-center border-b border-border last:border-b-0",
-      artwork && "group/folder-tile relative min-w-0 items-stretch border-0 bg-transparent p-2",
+      artwork && "group/folder-tile relative min-w-0 items-stretch border-0 bg-transparent p-2 md:pt-10",
     )}>
       {contextMenu && !isMobile ? (
         <ContextMenu modal={false} onOpenChange={(open) => {
@@ -187,7 +187,12 @@ export interface FolderRowActions {
 }
 
 /** React Bits folder animation; navigation and accessible name stay on the card. */
-function FolderPreview({ title, shared, color, theme, subfolders, onOpenFolder, drawerOpen, setDrawerOpen, drawerActions }: {
+function subfolderColor(folder: CabinetFolder) {
+  return folder.color || (folderAccess(folder) === "OWNER" ? "#3d8bff" : "#7889b7")
+}
+
+function FolderPreview({ folderId, title, shared, color, theme, subfolders, onOpenFolder, drawerOpen, setDrawerOpen, drawerActions }: {
+  folderId: string
   title: string
   shared: boolean
   color?: string | null
@@ -199,19 +204,15 @@ function FolderPreview({ title, shared, color, theme, subfolders, onOpenFolder, 
   drawerActions: { label: string; icon: Icon; onSelect: () => void; destructive?: boolean }[]
 }) {
   const { closeThen, runAfterClose } = useDrawerCloseAction(() => setDrawerOpen(false))
-  const papers = React.useMemo(() => subfolders.slice(0, 6).map((folder) => ({ title: folder.name })), [subfolders])
+  const previewItems = React.useMemo(() => subfolders.map((folder) => ({
+    type: "folder",
+    title: folder.name,
+    color: subfolderColor(folder),
+  })), [subfolders])
   const openSubfolder = (id: string) => closeThen(() => onOpenFolder(id))
-  const primaryActions = drawerActions.filter((action) => !action.destructive)
-  const destructiveActions = drawerActions.filter((action) => action.destructive)
-  const renderDrawerAction = ({ label, icon: ActionIcon, onSelect, destructive }: (typeof drawerActions)[number]) => (
-    <Button key={label} type="button" variant={destructive ? "ghost" : "secondary"}
-      className={cn("h-auto min-h-11 gap-2 whitespace-normal py-2", destructive && "justify-start text-destructive hover:text-destructive")}
-      onClick={() => closeThen(onSelect)}
-    >
-      <ActionIcon aria-hidden="true" className="size-4" />
-      {label}
-    </Button>
-  )
+  const scrollPreview = subfolders.length > 3
+  const createAction = drawerActions.find((action) => action.label === "New subfolder")
+  const otherActions = drawerActions.filter((action) => action !== createAction)
 
   return (
     <span className="flex flex-col items-center gap-1.5">
@@ -223,7 +224,7 @@ function FolderPreview({ title, shared, color, theme, subfolders, onOpenFolder, 
         setDrawerOpen(true)
       }}>
       <Folder
-        items={papers}
+        items={previewItems}
         openOn="click"
         interactive={false}
         draggable={false}
@@ -245,37 +246,61 @@ function FolderPreview({ title, shared, color, theme, subfolders, onOpenFolder, 
               <DrawerTitle>{title}</DrawerTitle>
               <DrawerDescription className="sr-only">Manage this folder or open a subfolder.</DrawerDescription>
             </DrawerHeader>
-            <DrawerBody>
-              <div className={cn("flex justify-center overflow-visible", subfolders.length ? "py-14" : "py-4")}>
-                <Folder items={papers} open onOpenChange={() => {}} onItemClick={(_item: unknown, index: number) => {
-                  const selected = subfolders[index]
-                  if (selected) openSubfolder(selected.id)
-                }} draggable={false} zoomOnClick={false} intro={false} size={0.8} color={color || (shared ? "#7889b7" : "#3d8bff")} paperColor="#ffffff" theme={theme} />
-              </div>
-              {primaryActions.length > 0 && (
-                <div className="mx-4 mb-4 grid grid-cols-2 gap-2" aria-label="Folder actions" role="group">
-                  {primaryActions.map(renderDrawerAction)}
+            <DrawerBody className={scrollPreview ? "touch-auto" : undefined}>
+              <div
+                role={scrollPreview ? "region" : undefined}
+                aria-label={scrollPreview ? "Scrollable subfolder previews" : undefined}
+                tabIndex={scrollPreview ? 0 : undefined}
+                dir={scrollPreview ? "ltr" : undefined}
+                className={cn(
+                  "overflow-visible",
+                  subfolders.length ? "pt-12 pb-5" : "py-4",
+                  scrollPreview && "@container overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                )}
+              >
+                <div className="flex justify-center">
+                  <Folder
+                    items={previewItems}
+                    layout={scrollPreview ? "scroll" : "spread"}
+                    open
+                    onOpenChange={() => {}}
+                    onItemClick={(_item: unknown, index: number) => {
+                      const selected = subfolders[index]
+                      if (selected) openSubfolder(selected.id)
+                    }}
+                    draggable={false}
+                    zoomOnClick={false}
+                    intro={scrollPreview}
+                    size={0.8}
+                    color={color || (shared ? "#7889b7" : "#3d8bff")}
+                    paperColor="#ffffff"
+                    theme={theme}
+                  />
                 </div>
+              </div>
+              {scrollPreview && (
+                <p className="pb-3 text-center text-xs text-muted-foreground">Swipe to see all {subfolders.length} subfolders</p>
               )}
-              {subfolders.length > 0 && <ul aria-label="Subfolders" className="mx-4 divide-y divide-border rounded-xl border border-border bg-card p-1">
-                {subfolders.map((folder) => (
-                  <li key={folder.id}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="h-auto min-h-12 w-full justify-start gap-3 rounded-lg py-2 text-left"
-                      onClick={() => openSubfolder(folder.id)}
+              <div className="mx-4 mb-4 flex items-center gap-2" role="group" aria-label="Folder actions">
+                <Button className="min-h-11 flex-1" onClick={() => closeThen(() => onOpenFolder(folderId))}>
+                  Open folder
+                </Button>
+                {createAction && (
+                  <Button variant="secondary" className="min-h-11" onClick={() => closeThen(createAction.onSelect)}>
+                    <Plus data-icon="inline-start" />New subfolder
+                  </Button>
+                )}
+              </div>
+              {otherActions.length > 0 && (
+                <div className="mx-4 flex flex-col border-t border-border pt-2">
+                  {otherActions.map(({ label, icon: ActionIcon, onSelect, destructive }) => (
+                    <Button key={label} variant="ghost"
+                      className={cn("min-h-11 justify-start gap-2", destructive && "text-destructive hover:text-destructive")}
+                      onClick={() => closeThen(onSelect)}
                     >
-                      <FolderSimple aria-hidden="true" className="size-5 text-muted-foreground" />
-                      <span dir="auto" className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{folder.name}</span>
-                      <CaretRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                      <ActionIcon data-icon="inline-start" />{label}
                     </Button>
-                  </li>
-                ))}
-              </ul>}
-              {destructiveActions.length > 0 && (
-                <div className="mx-4 mt-4 flex flex-col border-t border-border pt-2">
-                  {destructiveActions.map(renderDrawerAction)}
+                  ))}
                 </div>
               )}
             </DrawerBody>
@@ -313,7 +338,7 @@ export function FolderRows({ folders, all, actions, tiles }: { folders: CabinetF
         title={folder.name}
         detail={detail}
         artwork={tiles ? (drawerOpen, setDrawerOpen) => (
-          <FolderPreview title={folder.name} shared={access !== "OWNER"} color={folder.color}
+          <FolderPreview folderId={folder.id} title={folder.name} shared={access !== "OWNER"} color={folder.color}
             theme={resolvedTheme === "dark" ? "dark" : "light"}
             subfolders={subfolders} onOpenFolder={actions.onOpenFolder}
             drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}
