@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { Star, PushPin, Archive, Trash, ArrowSquareOut, Copy, DotsThreeVertical, LinkSimple, ArrowCounterClockwise, FileText, FilePdf, VideoCamera, FolderSimple, Scribble, Eye, CheckSquare, type Icon } from "@phosphor-icons/react"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
@@ -24,6 +25,35 @@ import { defaultDisplayPreferences, effectiveDisplayPreferences, type DisplayPre
 import { NoteContentPreview } from "./moodboard-note-preview"
 import { PdfPagePreview } from "./moodboard-pdf-preview"
 import { useHoldActionGesture } from "./hold-action-gesture"
+
+function MoreTags({ tags, onSelectTag }: { tags: Bookmark["tags"]; onSelectTag: (name: string) => void }) {
+  const [open, setOpen] = React.useState(false)
+  const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  React.useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current) }, [])
+  const openOnHover = (event: React.PointerEvent) => {
+    if (event.pointerType !== "mouse") return
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    setOpen(true)
+  }
+  const closeOnLeave = (event: React.PointerEvent) => {
+    if (event.pointerType === "mouse") closeTimer.current = setTimeout(() => setOpen(false), 200)
+  }
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`Show ${tags.length} more tags`} onClick={(event) => event.stopPropagation()} onPointerEnter={openOnHover} onPointerLeave={closeOnLeave} className="rounded-sm px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          +{tags.length}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" onOpenAutoFocus={(event) => event.preventDefault()} onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} onPointerEnter={openOnHover} onPointerLeave={closeOnLeave} className="w-64 max-w-[calc(100vw-2rem)]">
+        <p className="text-xs font-medium text-muted-foreground">More tags</p>
+        <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
+          {tags.map((tag) => <button key={tag.id || tag.name} type="button" onClick={() => { setOpen(false); onSelectTag(tag.name) }} className="max-w-full break-all rounded-sm bg-muted/60 px-2 py-1 text-left text-xs text-muted-foreground hover:bg-library-highlight hover:text-library-olive focus-visible:outline-2 focus-visible:outline-ring">#{tag.name}</button>)}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
 
 export interface MoodboardCardProps {
   showActions?: boolean
@@ -830,9 +860,7 @@ export function MoodboardCard({
               </button>
             ))}
             {bookmark.tags?.length > 3 && (
-              <span className="text-xs text-muted-foreground">
-                +{bookmark.tags.length - 3}
-              </span>
+              <MoreTags tags={bookmark.tags.slice(3)} onSelectTag={onSelectTag} />
             )}
           </div>
         )}
