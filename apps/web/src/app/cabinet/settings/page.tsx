@@ -16,9 +16,10 @@ import { toast } from "@/components/ui/sonner"
 import { useConfirm } from "@/hooks/use-confirm"
 import { authClient } from "@/lib/auth-client"
 import { bookmarkFromApi } from "@/lib/api-model"
-import { AXIOS_INSTANCE, useFoldersControllerFindAll, useBookmarksControllerGetHealthSummary, useBookmarksControllerFindAll, useBookmarksControllerGetDuplicates, useBookmarksControllerCleanDuplicates, useBookmarksControllerTriggerHealthCheck, useBookmarksControllerImport } from "@/lib/api-client"
+import { AXIOS_INSTANCE, useBookmarksControllerGetHealthSummary, useBookmarksControllerGetDuplicates, useBookmarksControllerCleanDuplicates, useBookmarksControllerTriggerHealthCheck, useBookmarksControllerImport } from "@/lib/api-client"
 import { defaultDisplayPreferences, densityOptions, isDensity, loadDisplayPreferences, type DisplayPreferences } from "../components/display-preferences"
 import { MoodboardCard } from "../components/bookmark-moodboard-view"
+import { BookmarkListView } from "../components/bookmark-list-view"
 import { TagsSettings } from "./tags-settings"
 import { DeleteAccount } from "./account-settings"
 import { readBookmarkImport } from "@/lib/import-bookmarks"
@@ -29,7 +30,7 @@ type SettingsTab = (typeof settingsTabs)[number]
 const densityIcons = { comfortable: Rows, compact: List, visual: ImageSquare }
 
 const settingChoices = "w-full flex-wrap justify-start gap-2 sm:w-fit"
-const settingChoice = "h-auto min-h-11 min-w-0 flex-auto gap-2 rounded-full px-3 py-2 sm:flex-none"
+const settingChoice = "h-auto min-h-11 min-w-0 flex-auto gap-2 rounded-full px-3 py-2 sm:flex-none data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90 data-[state=on]:hover:text-background"
 const settingAction = "min-h-11 w-full rounded-full sm:w-fit"
 
 function SettingsSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
@@ -41,6 +42,31 @@ function SettingsSection({ title, description, children }: { title: string; desc
 
 const noop = () => {}
 const getHostname = (url: string) => { try { return new URL(url).hostname } catch { return "" } }
+const previewFolder = { id: "sample-folder", name: "Inspiration" }
+const previewBookmark = {
+  ...bookmarkFromApi({
+    id: "sample-bookmark",
+    userId: "sample-user",
+    access: "owner",
+    itemType: "LINK",
+    title: "A place for what you keep",
+    description: "An example bookmark to preview your library settings.",
+    rawUrl: "https://example.com/",
+    normalizedDomain: "example.com",
+    folderId: previewFolder.id,
+    thumbnailUrl: "/display-preview.jpg",
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    metadataStatus: "DONE",
+    isArchived: false,
+    isFavorite: false,
+    isPinned: false,
+    noteRevision: 0,
+    position: 0,
+    tags: [{ id: "sample-tag", name: "design", slug: "design" }],
+  }),
+  folder: previewFolder,
+}
 const graphemes = new Intl.Segmenter()
 
 export default function SettingsPage() {
@@ -69,10 +95,6 @@ export default function SettingsPage() {
   const [displayPrefs, setDisplayPrefs] = useState<DisplayPreferences>(defaultDisplayPreferences)
   const [viewMode, setViewMode] = useState<"list" | "moodboard">("moodboard")
   const [preferenceStatus, setPreferenceStatus] = useState("")
-  const { data: previewData, isLoading: isPreviewLoading, isError: isPreviewError } = useBookmarksControllerFindAll({ limit: 1, sort: "newest", isArchived: false, isTrash: false }, { query: { staleTime: 60000 } })
-  const { data: previewFolders } = useFoldersControllerFindAll()
-  const previewItem = previewData?.items[0] ? bookmarkFromApi(previewData.items[0]) : undefined
-  const previewBookmark = previewItem && { ...previewItem, folder: previewFolders?.find((folder) => folder.id === previewItem.folderId) ?? null }
   const { data: healthData, refetch: refetchHealth } = useBookmarksControllerGetHealthSummary()
   const health = (healthData as any)?.data || healthData
   const { data: duplicatesData, refetch: refetchDuplicates } = useBookmarksControllerGetDuplicates({ query: { enabled: true } })
@@ -165,6 +187,11 @@ export default function SettingsPage() {
     finally { setIsEmptyingTrash(false) }
   }
   const handleLogout = async () => {
+    if (!await confirm({
+      title: "Sign out of Cabinet?",
+      description: "You can sign in again to access your saved library.",
+      actionLabel: "Sign out",
+    })) return
     try {
       const { error } = await authClient.signOut()
       if (error) throw new Error(error.message || "Sign-out failed")
@@ -180,7 +207,7 @@ export default function SettingsPage() {
         <TabsList className="flex w-full min-w-0 snap-x scroll-px-2 justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-full bg-muted px-2 py-1 [scrollbar-width:none] group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden">
           {([ ["appearance", "Appearance", PaintBrush], ["account", "Account", User], ["data", "Data & Export", Database], ["tags", "Tags", Tag], ["maintenance", "Maintenance", Wrench], ["shortcuts", "Shortcuts", Keyboard] ] as const).map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="min-h-11 flex-none snap-start gap-2 rounded-full px-3 text-sm data-active:border-transparent data-active:bg-card data-active:shadow-xs dark:data-active:border-transparent dark:data-active:bg-card sm:flex-1"><Icon aria-hidden="true" />{label}</TabsTrigger>)}
         </TabsList>
-        <TabsContent value="appearance" className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
+        <TabsContent value="appearance" className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
           <div className="flex min-w-0 flex-col gap-8">
           <SettingsSection title="Theme" description="Choose a light or dark library, or follow your device. Changes apply immediately.">
             <ToggleGroup type="single" variant="outline" className={settingChoices} value={mounted ? theme || "system" : "system"} onValueChange={(value) => { if (value) setTheme(value) }} aria-label="Theme">
@@ -221,10 +248,14 @@ export default function SettingsPage() {
           </div>
           <aside aria-label="Display preview" className="flex flex-col gap-3 xl:sticky xl:top-8">
             <h2 className="text-base font-medium">Display preview</h2>
-            <p className="text-xs leading-5 text-muted-foreground">From your saved library. Changes appear here immediately.</p>
-            {previewBookmark ? <div inert aria-hidden="true" className="max-w-sm">
-              <MoodboardCard showActions={false} nativeDrag={false} displayPreferences={displayPrefs} bookmark={previewBookmark} folders={previewBookmark.folder ? [previewBookmark.folder] : []} isSelected={false} onToggleSelect={noop} onSelectTag={noop} onToggleFavorite={noop} onToggleArchive={noop} onEditBookmark={noop} onDeleteBookmark={noop} onDuplicateBookmark={noop} getHostname={getHostname} />
-            </div> : <p className="text-sm text-muted-foreground">{isPreviewLoading ? "Loading display preview…" : isPreviewError ? "Could not load the display preview. Reload to try again." : "Save a bookmark to see your preferences applied here."}</p>}
+            <p className="text-xs leading-5 text-muted-foreground">Example bookmark. Appearance changes apply immediately.</p>
+            <div inert className="min-w-0 max-w-sm [&_[data-bookmark-actions]]:hidden">
+              {viewMode === "list" ? (
+                <BookmarkListView bookmarks={[previewBookmark]} selectedBookmarkIds={[]} displayPreferences={displayPrefs} canDragToFolders={false} onToggleSelect={noop} onSelectTag={noop} onToggleFavorite={noop} onToggleArchive={noop} onEditBookmark={noop} onDeleteBookmark={noop} onDuplicateBookmark={noop} getHostname={getHostname} />
+              ) : (
+                <MoodboardCard showActions={false} nativeDrag={false} displayPreferences={displayPrefs} bookmark={previewBookmark} folders={[previewFolder]} isSelected={false} onToggleSelect={noop} onSelectTag={noop} onToggleFavorite={noop} onToggleArchive={noop} onEditBookmark={noop} onDeleteBookmark={noop} onDuplicateBookmark={noop} getHostname={getHostname} />
+              )}
+            </div>
           </aside>
         </TabsContent>
         <TabsContent value="account" className="flex flex-col gap-8">
