@@ -179,6 +179,18 @@ export const authClient = {
     },
   },
 
+  verifyEmail: async (code: string) => {
+    const response = await fetch(`${API_URL}/v1/auth/verify-email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    })
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      throw new Error(body?.error?.message || "Could not verify your email. Try again.")
+    }
+  },
+
   signOut: async (): Promise<{ error: AuthError }> => {
     try {
       const response = await fetch(`${API_URL}/v1/auth/logout`, {

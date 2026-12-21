@@ -32,6 +32,8 @@ export function LoginForm({ returnTo, oauthError }: { returnTo: string; oauthErr
   const [pending, setPending] = useState<SignInRequest["method"] | null>(null)
   const [error, setError] = useState(oauthError ? "Sign-in was cancelled or didn’t finish. Choose a sign-in method to try again." : null)
   const signingIn = useRef(false)
+  const [mode, setMode] = useState<"login" | "signup" | "verify">("login")
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     if (session) router.replace(returnTo)
@@ -65,9 +67,44 @@ export function LoginForm({ returnTo, oauthError }: { returnTo: string; oauthErr
     }
   }
 
+  async function createAccount(values: FormData) {
+    if (signingIn.current) return
+    signingIn.current = true
+    setError(null)
+    setPending("email")
+    try {
+      if (mode === "verify") {
+        await authClient.verifyEmail(String(values.get("code") ?? "").trim())
+        setNotice("Email verified. Sign in to open your library.")
+        setMode("login")
+      } else {
+        const result = await authClient.signUp.email({
+          name: String(values.get("name") ?? "").trim(),
+          email: String(values.get("email") ?? "").trim(),
+          password: String(values.get("password") ?? ""),
+        })
+        if (result.error) throw new Error(result.error.message)
+        if (!result.data?.verificationRequired) {
+          window.location.replace(returnTo)
+          return
+        }
+        setMode("verify")
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Something went wrong. Try again.")
+    } finally {
+      signingIn.current = false
+      setPending(null)
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
+    if (mode !== "login") {
+      void createAccount(values)
+      return
+    }
     void signIn({
       method: "email",
       email: String(values.get("email") ?? "").trim(),
@@ -85,7 +122,22 @@ export function LoginForm({ returnTo, oauthError }: { returnTo: string; oauthErr
         </p>
       )}
 
-      <form method="post" onSubmit={handleSubmit} className="grid gap-4">
+      {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+
+      <form key={mode} method="post" onSubmit={handleSubmit} className="grid gap-4">
+        {mode === "signup" && (
+          <label className="grid gap-2 text-sm font-medium">
+            Name
+            <Input name="name" autoComplete="name" minLength={2} maxLength={100} required disabled={pending !== null} className="h-12 bg-card px-4 dark:bg-card" />
+          </label>
+        )}
+        {mode === "verify" ? (
+          <label className="grid gap-2 text-sm font-medium">
+            Verification code
+            <span className="font-normal text-muted-foreground">If the address is eligible, Cabinet will email you a code. Paste it here within 30 minutes.</span>
+            <Input name="code" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required disabled={pending !== null} className="h-12 bg-card px-4 dark:bg-card" />
+          </label>
+        ) : <>
         <div className="grid gap-2">
           <label htmlFor="login-email" className="text-sm font-medium">Email address</label>
           <Input id="login-email" name="email" type="email" autoComplete="username" spellCheck={false} required disabled={pending !== null} className="h-12 bg-card px-4 md:text-base dark:bg-card" />
@@ -94,15 +146,17 @@ export function LoginForm({ returnTo, oauthError }: { returnTo: string; oauthErr
         <div className="grid gap-2">
           <label htmlFor="login-password" className="text-sm font-medium">Password</label>
           <div className="relative">
-            <Input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" spellCheck={false} required disabled={pending !== null} className="h-12 bg-card pl-4 pr-14 md:text-base dark:bg-card" />
+            <Input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={mode === "signup" ? 8 : undefined} spellCheck={false} required disabled={pending !== null} className="h-12 bg-card pl-4 pr-14 md:text-base dark:bg-card" />
             <Button type="button" variant="ghost" size="icon" className="absolute right-0.5 top-0.5 size-11 text-muted-foreground" aria-label={showPassword ? "Hide password" : "Show password"} disabled={pending !== null} onClick={() => setShowPassword(value => !value)}>
               {showPassword ? <EyeSlash aria-hidden="true" /> : <Eye aria-hidden="true" />}
             </Button>
           </div>
         </div>
 
+        </>}
+
         <Button type="submit" disabled={pending !== null} className="mt-1 h-12 justify-between bg-library-olive px-4 text-background hover:bg-library-olive/90 sm:h-12">
-          {pending === "email" ? "Signing in…" : "Sign in"}
+          {pending === "email" ? "Please wait…" : mode === "signup" ? "Create account" : mode === "verify" ? "Verify email" : "Sign in"}
           <ArrowRight aria-hidden="true" />
         </Button>
       </form>
@@ -117,9 +171,16 @@ export function LoginForm({ returnTo, oauthError }: { returnTo: string; oauthErr
             </Button>
           ))}
         </div>
-        <p className="text-sm leading-5 text-muted-foreground">New to Cabinet? Google or GitHub will create your account.</p>
+        <Button type="button" variant="link" className="w-fit px-0" disabled={pending !== null} onClick={() => {
+          setMode(mode === "login" || mode === "verify" ? "signup" : "login")
+          setError(null)
+          setNotice(null)
+          setShowPassword(false)
+        }}>
+          {mode === "login" ? "Create an account with email" : mode === "verify" ? "Start again" : "Back to sign in"}
+        </Button>
       </div>
-      <p role="status" className="sr-only">{pending ? "Signing in to Cabinet…" : ""}</p>
+      <p role="status" className="sr-only">{pending ? "Submitting…" : ""}</p>
     </div>
   )
 }
