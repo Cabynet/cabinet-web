@@ -18,7 +18,7 @@ const contentEditableVariants = cva(
       variant: {
         default: "px-2.5 py-2",
         toolbar: "px-4 py-4",
-        draggable: "ps-11 pe-4 py-4 md:px-12",
+        draggable: "ps-11 pe-4 py-4 text-base md:px-12 md:text-sm",
       },
     },
     defaultVariants: {
@@ -34,7 +34,7 @@ const placeholderVariants = cva(
       variant: {
         default: "start-2.5 top-2",
         toolbar: "start-4 top-4",
-        draggable: "start-11 top-4 md:start-12",
+        draggable: "start-11 top-4 text-base md:start-12 md:text-sm",
       },
     },
     defaultVariants: {

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { $isTextNode, type TextNode } from "lexical";
+import { $isTextNode, type LexicalEditor, type TextNode } from "lexical";
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
@@ -118,6 +118,13 @@ export function ComponentPicker({ children }: { children: React.ReactNode }) {
     allowWhitespace: true,
     minLength: 0,
   });
+  const triggerFn = useCallback((text: string, lexicalEditor: LexicalEditor) => {
+    const match = checkForTriggerMatch(text, lexicalEditor);
+    if (match?.leadOffset && window.matchMedia("(width < 48rem)").matches) {
+      return null;
+    }
+    return match;
+  }, [checkForTriggerMatch]);
 
   const options = useMemo(() => {
     const order = registrationOrderRef.current;
@@ -172,7 +179,7 @@ export function ComponentPicker({ children }: { children: React.ReactNode }) {
       <LexicalTypeaheadMenuPlugin<ComponentPickerOption>
         onQueryChange={setQueryString}
         onSelectOption={onSelectOption}
-        triggerFn={checkForTriggerMatch}
+        triggerFn={triggerFn}
         options={options}
         menuRenderFn={(
           anchorElementRef,
