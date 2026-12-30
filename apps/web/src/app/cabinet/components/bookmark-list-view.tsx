@@ -3,7 +3,7 @@ import React from "react"
 import { SearchHighlight } from "./search-highlight"
 import { cn } from "@/lib/utils"
 import { startBookmarkDrag } from "@/lib/bookmark-drag"
-import { bookmarkTouchDragActivation } from "@/lib/bookmark-sortable"
+import { bookmarkOverlayModifiers, bookmarkTouchDragActivation } from "@/lib/bookmark-sortable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -177,7 +177,7 @@ export function BookmarkListView({
         })}
       </SortableContent>
       {sortableInParent && (
-        <SortableOverlay dropAnimation={null}>
+        <SortableOverlay dropAnimation={null} modifiers={bookmarkOverlayModifiers} style={{ pointerEvents: "none" }}>
           {({ value }) => {
             const bookmark = bookmarks.find((item) => item.id === value)
             if (!bookmark) return null

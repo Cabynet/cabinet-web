@@ -40,7 +40,9 @@ import { editorPath } from "@/lib/bookmark-kind"
 import { useBookmarkEnrichment } from "./hooks/use-bookmark-enrichment"
 import { BookmarkList } from "./components/bookmark-list"
 import { Sortable } from "@/components/ui/sortable"
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
 import { bookmarkCollisionDetection, bookmarkTouchDragActivation, masonrySortingStrategy, reorderOnMove } from "@/lib/bookmark-sortable"
+import { folderCollisionDetection, folderKeyboardCoordinates, planFolderMove, type FolderDrop } from "@/lib/folder-sortable"
 import { Archive, Trash, ArrowCounterClockwise, Hash as TagIcon } from "@phosphor-icons/react"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
@@ -119,7 +121,14 @@ function CabinetWorkspace() {
   const { data: foldersData } = useFoldersControllerFindAll({
     query: { enabled: !isMeLoading && !!user },
   })
-  const folders = React.useMemo(() => foldersData || [], [foldersData])
+  const [folderMove, setFolderMove] = useState<ReturnType<typeof planFolderMove> | null>(null)
+  const savingFolderMove = React.useRef(false)
+  const folders = React.useMemo(() => {
+    if (!folderMove) return foldersData || []
+    const changes = new Map(folderMove.map(({ id, data }) => [id, data]))
+    return (foldersData || []).map((folder) => ({ ...folder, ...changes.get(folder.id) }))
+      .sort((a, b) => a.position - b.position)
+  }, [foldersData, folderMove])
 
   const { data: tagsData } = useTagsControllerFindAll({
     query: { enabled: !isMeLoading && !!user },
@@ -623,6 +632,27 @@ function CabinetWorkspace() {
     void moveBookmarks(bookmarkIds, folderId, targetFolder?.name)
   }
 
+  const handleMoveFolder = async (id: string, drop: FolderDrop) => {
+    if (savingFolderMove.current) return
+    const changes = planFolderMove(folders, id, drop)
+    if (!changes.length) return
+
+    savingFolderMove.current = true
+    setFolderMove(changes)
+    try {
+      for (const change of changes) await updateFolderMutation.mutateAsync(change)
+    } catch {
+      toast.error("Could not move folder. Try again.")
+    } finally {
+      try {
+        await invalidateFolders()
+      } finally {
+        savingFolderMove.current = false
+        setFolderMove(null)
+      }
+    }
+  }
+
   // Cards can always be dragged onto a folder; reordering needs the custom, unfiltered order.
   const canReorder = !filterDuplicates && sort === "custom" && !searchDebounced && !domain && !addedAfter && !addedBefore && !filterTrash && !bookmarks.some((item) => item.canEdit === false)
 
@@ -665,9 +695,13 @@ function CabinetWorkspace() {
       onMove={reorderOnMove(filteredBookmarks, reorder)}
       orientation="mixed"
       strategy={masonrySortingStrategy}
-      collisionDetection={bookmarkCollisionDetection}
+      collisionDetection={(args) => args.active.data.current?.type === "move-folder"
+        ? folderCollisionDetection(args) : bookmarkCollisionDetection(args)}
+      keyboardCoordinates={(event, options) => options.context.active?.data.current?.type === "move-folder"
+        ? folderKeyboardCoordinates(event, options) : sortableKeyboardCoordinates(event, options)}
       touchActivationConstraint={reorderMode ? { delay: 180, tolerance: 8 } : bookmarkTouchDragActivation}
       onDragEnd={({ active, over }) => {
+        if (active.data.current?.type === "move-folder") return
         const folderId = over?.data.current?.folderId
         if (!isMobile && !filterTrash && folderId) {
           const id = String(active.id)
@@ -697,6 +731,8 @@ function CabinetWorkspace() {
                 onDeleteTag={handleDeleteTag}
                 setIsFolderModalOpen={setIsFolderModalOpen}
                 onEditFolder={handleEditFolder}
+                onMoveFolder={handleMoveFolder}
+                savingFolderMove={!!folderMove}
                 onDeleteFolder={handleDeleteFolder}
                 onLeaveFolder={handleLeaveFolder}
                 onCreateSubfolder={handleCreateSubfolder}

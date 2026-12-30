@@ -28,6 +28,7 @@ import {
 } from "@phosphor-icons/react"
 import { toast } from "@/components/ui/sonner"
 import { FolderTree } from "./folder-tree"
+import type { FolderDrop } from "@/lib/folder-sortable"
 import {
   SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup,
   SidebarGroupLabel, SidebarGroupAction, SidebarGroupContent,
@@ -73,6 +74,8 @@ interface SidebarFiltersProps {
   onEditFolder: (folder: CabinetFolder) => void
   onDeleteFolder: (id: string) => void
   onCreateSubfolder?: (parentId: string) => void
+  onMoveFolder: (id: string, drop: FolderDrop) => void
+  savingFolderMove: boolean
   filterBroken?: boolean
   onSelectBroken: (broken: boolean | undefined) => void
   filterDuplicates?: boolean
@@ -126,6 +129,8 @@ export function CabinetSidebarFilters({
   onEditFolder,
   onDeleteFolder,
   onCreateSubfolder,
+  onMoveFolder,
+  savingFolderMove,
   filterBroken,
   onSelectBroken,
   filterDuplicates,
@@ -297,6 +302,8 @@ export function CabinetSidebarFilters({
               onEditFolder={onEditFolder}
               onDeleteFolder={onDeleteFolder}
               onCreateSubfolder={onCreateSubfolder}
+              onMoveFolder={onMoveFolder}
+              savingFolderMove={savingFolderMove}
               onDropBookmarkToFolder={onDropBookmarkToFolder}
             />
           </WorkspaceSidebarGroup>

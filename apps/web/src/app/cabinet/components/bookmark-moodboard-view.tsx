@@ -4,7 +4,7 @@ import type { Bookmark } from "@/lib/api-model"
 import React from "react"
 import { useDndContext } from "@dnd-kit/core"
 import { Masonry, MasonryItem } from "@/components/ui/masonry"
-import { bookmarkCollisionDetection, bookmarkTouchDragActivation, masonrySortingStrategy } from "@/lib/bookmark-sortable"
+import { bookmarkCollisionDetection, bookmarkOverlayModifiers, bookmarkTouchDragActivation, masonrySortingStrategy } from "@/lib/bookmark-sortable"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { type DisplayPreferences } from "./display-preferences"
@@ -22,8 +22,8 @@ export function MoodboardDragPreview({ bookmark, count, children }: {
   return (
     <div inert aria-hidden="true" className="pointer-events-none">
       {over?.data.current?.type === "folder" ? (
-        <Badge variant="secondary" className="max-w-44 truncate">
-          {count > 1 ? `${count} bookmarks` : bookmark.title || "Bookmark"}
+        <Badge variant="secondary" className="max-w-44">
+          <span className="truncate">{count > 1 ? `${count} bookmarks` : bookmark.title || "Bookmark"}</span>
         </Badge>
       ) : children}
     </div>
@@ -162,7 +162,7 @@ export function BookmarkMoodboardView({
           ))}
         </Masonry>
       </SortableContent>
-      <SortableOverlay dropAnimation={null}>
+      <SortableOverlay dropAnimation={null} modifiers={bookmarkOverlayModifiers} style={{ pointerEvents: "none" }}>
         {({ value }) => {
           const bookmark = bookmarks.find((item) => item.id === value)
           return bookmark ? (

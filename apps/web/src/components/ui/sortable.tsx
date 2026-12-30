@@ -14,6 +14,7 @@ import {
   type DropAnimation,
   type PointerActivationConstraint,
   KeyboardSensor,
+  type KeyboardCoordinateGetter,
   MouseSensor,
   type ScreenReaderInstructions,
   TouchSensor,
@@ -112,6 +113,7 @@ type SortableProps<T> = DndContextProps &
     orientation?: "vertical" | "horizontal" | "mixed";
     flatCursor?: boolean;
     touchActivationConstraint?: PointerActivationConstraint;
+    keyboardCoordinates?: KeyboardCoordinateGetter;
   };
 
 function Sortable<T>(props: SortableProps<T>) {
@@ -125,6 +127,7 @@ function Sortable<T>(props: SortableProps<T>) {
     orientation = "vertical",
     flatCursor = false,
     touchActivationConstraint,
+    keyboardCoordinates = sortableKeyboardCoordinates,
     getItemValue: getItemValueProp,
     accessibility,
     ...sortableProps
@@ -141,7 +144,7 @@ function Sortable<T>(props: SortableProps<T>) {
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, touchSensorOptions),
     useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+      coordinateGetter: keyboardCoordinates,
     }),
   );
   const config = React.useMemo(
@@ -214,16 +217,19 @@ function Sortable<T>(props: SortableProps<T>) {
   const announcements: Announcements = React.useMemo(
     () => ({
       onDragStart({ active }) {
+        if (active.data.current?.label) return `Picked up "${active.data.current.label}". Use up and down to choose a drop target.`;
         return `Grabbed sortable item "${active.id}". Position ${items.indexOf(active.id) + 1} of ${items.length}. Use arrow keys to move, space to drop.`;
       },
       onDragOver({ active, over }) {
         if (!over) return "No drop target. Press escape to cancel.";
+        if (over.data.current?.label) return over.data.current.label;
         const position = items.indexOf(over.id);
         return position < 0
           ? `Item "${active.id}" is over a drop target.`
           : `Item "${active.id}" moved to position ${position + 1} of ${items.length}.`;
       },
       onDragEnd({ active, over }) {
+        if (active.data.current?.label) return over?.data.current?.label ? `Dropped. ${over.data.current.label}.` : "No changes were made.";
         if (!over) return `Item "${active.id}" dropped. No changes were made.`;
         const position = items.indexOf(over.id);
         return position < 0
@@ -231,6 +237,7 @@ function Sortable<T>(props: SortableProps<T>) {
           : `Item "${active.id}" dropped at position ${position + 1} of ${items.length}.`;
       },
       onDragCancel({ active }) {
+        if (active.data.current?.label) return "Folder move cancelled.";
         return `Sorting cancelled. Item "${active.id}" returned to position ${items.indexOf(active.id) + 1} of ${items.length}.`;
       },
     }),
