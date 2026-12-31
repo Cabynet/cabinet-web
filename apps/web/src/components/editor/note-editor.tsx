@@ -89,7 +89,6 @@ import { ContextMenuPlugin } from "@/components/editor/plugins/context-menu-plug
 import { ReactFindReplaceExtension } from "@/components/editor/plugins/decorator/find-replace-panel";
 import { ReactReviewExtension } from "@/components/editor/plugins/decorator/review-plugin";
 import { MobileKeyboardToolbar } from "@/components/editor/plugins/mobile-keyboard-toolbar";
-import { MobileBlockPlugin } from "@/components/editor/plugins/mobile-block-plugin";
 import { DraggableBlockPlugin } from "@/components/editor/plugins/draggable-block-plugin";
 import { EmojiPickerPlugin } from "@/components/editor/plugins/emoji-picker-plugin";
 import { FloatingToolbarPlugin } from "@/components/editor/plugins/floating/floating-toolbar-plugin";
@@ -108,6 +107,7 @@ import { HR } from "@/components/editor/transformers/horizontal-rule-transformer
 import { IMAGE } from "@/components/editor/transformers/image-transformer";
 import { TABLE } from "@/components/editor/transformers/table-transformer";
 import { DirectionProvider } from "@/components/editor/ui/direction";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const EDITOR_TRANSFORMERS: Transformer[] = [
   TABLE,
@@ -126,6 +126,7 @@ export function NoteEditor({ value, editable, onChange }: {
   editable: boolean;
   onChange: (document: Record<string, unknown>, text: string) => void;
 }) {
+  const isMobile = useIsMobile();
   const [app] = useState(
     () =>
       defineExtension({
@@ -184,8 +185,9 @@ export function NoteEditor({ value, editable, onChange }: {
           <NoteStatePlugin editable={editable} onChange={onChange} />
           <NoteHeaderActions transformers={EDITOR_TRANSFORMERS} />
           <div className="relative min-w-0 flex-1 pb-48">
-            <ContentEditable variant="draggable" aria-label="Note content" placeholder={{ en: "Write something, or type / for blocks…" }} />
-            {editable && <><DraggableBlockPlugin /><MobileBlockPlugin /></>}
+            <ContentEditable variant="draggable" aria-label="Note content"
+              placeholder={{ en: isMobile ? "Write something…" : "Write something, or type / for blocks…" }} />
+            {editable && !isMobile && <DraggableBlockPlugin />}
             {editable && <EditableOnly><FloatingToolbarPlugin>
               <BlockFormatToolbarPlugin />
               <TextFormatToolbarPlugin formats="compact" />

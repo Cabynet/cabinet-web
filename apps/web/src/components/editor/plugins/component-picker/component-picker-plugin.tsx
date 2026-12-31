@@ -119,11 +119,8 @@ export function ComponentPicker({ children }: { children: React.ReactNode }) {
     minLength: 0,
   });
   const triggerFn = useCallback((text: string, lexicalEditor: LexicalEditor) => {
-    const match = checkForTriggerMatch(text, lexicalEditor);
-    if (match?.leadOffset && window.matchMedia("(width < 48rem)").matches) {
-      return null;
-    }
-    return match;
+    if (window.matchMedia("(width < 48rem)").matches) return null;
+    return checkForTriggerMatch(text, lexicalEditor);
   }, [checkForTriggerMatch]);
 
   const options = useMemo(() => {
